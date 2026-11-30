@@ -34,7 +34,7 @@ Read `references/detailed-plans.md` before drafting or revising the final plan; 
 11. Separate verified facts, user decisions, inferences, and assumptions.
 12. Prefer independently verifiable outcomes over activity lists.
 13. Plan the work. Do not execute the planned work unless the user separately asks for execution. Running `make-it-verifiable` contract mode in a scratch copy outside the repository is planning evidence, not execution.
-14. Invoke `keep-it-simple` after research establishes the requirements and before selecting approaches or work items. Apply it again during plan QA. In plans, "minimal" means avoiding unnecessary complexity, not limiting ambition. Preserve completeness, safety, validation, and acceptance evidence.
+14. Invoke `keep-it-simple` after research establishes the requirements and before selecting approaches or work items. Apply it again during plan QA. In plans, "minimal" means avoiding unnecessary complexity, not limiting ambition. Record the user's stated target verbatim in the brief and acceptance criteria, with a measured baseline for a quantified target; a smaller target enters the plan only as an open user decision, following `keep-it-simple`'s ambitious-goals rule. Preserve completeness, safety, validation, and acceptance evidence.
 15. Every coding plan must include a `## Technical / Coding` section. Follow `references/engineering.md`: use `show-me` for the smallest useful design visual, describe system APIs when applicable, and provide an implementation-ready low-level design. A simple fix may omit irrelevant subsections, but not the root section.
 
 ## Autonomous mode

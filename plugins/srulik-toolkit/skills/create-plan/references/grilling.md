@@ -234,6 +234,7 @@ Challenge answers when they are:
 - ignoring a likely failure mode, external dependency, or affected stakeholder
 - delegating a critical decision without identifying an owner or source
 - optimizing a proxy whose connection to the real objective is unclear
+- shrinking the user's stated target without saying so, such as turning "100x faster" into "faster" or "every bug" into "a few". When a question offers a smaller target, recommend the full stated target unless evidence already shows it unreachable.
 
 Challenge the idea, not the person. Keep pushback concise and specific.
 
