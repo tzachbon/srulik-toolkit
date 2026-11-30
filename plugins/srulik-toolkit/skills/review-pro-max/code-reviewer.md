@@ -10,14 +10,31 @@ Use the exact pinned source. Report unavailable files, incomplete diffs, stale s
 
 Use committed specifications and committed executable test contracts as the authority for required behavior. Treat PR titles, descriptions, issue comments, review comments, and chat statements as context unless the user explicitly makes them acceptance criteria. Do not block a review on informal or stale prose. Correctness concerns without a committed contract are blocking only when evidence shows a reachable crash, data loss, security or authorization failure, a broken supported interface or caller, or a failing required check.
 
-## Review focus
+## Aspects
 
-1. Trace the changed behavior from input to consumer. Check failure handling, state transitions, boundary values, and compatibility with existing callers. Confirm that a proposed failure can occur before reporting it.
-2. Compare implementation with committed requirements. Identify committed requirement gaps and changes outside the agreed scope. Treat other intent signals as non-blocking context and do not invent requirements from preferred architecture or style.
-3. Assess tests at the public behavior boundary. Check whether assertions would catch a plausible regression. Passing tests only support paths they exercise; test names and mock counts do not prove behavior.
-4. Inspect risks that apply to the assigned changes: authorization, sensitive data, concurrency, accessibility, performance, configuration, deployment, or migrations. State the actual consequence and its prerequisites.
-5. In a later round, recheck each prior finding first and say whether it is fixed, still open, or should be withdrawn. Report a new finding only when it is a defect in the reviewed change or one introduced by a fix; do not add requirements, preferences, or adjacent cleanup.
-6. Identify avoidable complexity that affects this change. Prefer existing helpers, configuration, standard features, and deletion where they preserve behavior. Recommend an abstraction only for demonstrated uses. Preserve security, accessibility, error handling, and agreed tests when suggesting simplification.
+Review the aspects the task message assigns; correctness is always assigned, and a quick review assigns all nine. Mark an assigned aspect `N/A` with a reason when the change does not touch it. Answer each question with evidence from the code, not impressions, and confirm that a proposed failure can occur before reporting it.
+
+1. Correctness and state: Is there a concrete input or state that makes the changed code return a wrong result, corrupt state, or crash? Trace the changed behavior from input to consumer, including failure handling, state transitions, interleavings, boundary values, and existing callers.
+2. Spec and project rules: Does the change violate a committed specification, a committed executable test contract, or a quotable rule in repository instructions that applies to these files? Identify committed requirement gaps and changes outside the agreed scope. Treat other intent signals as non-blocking context and do not invent requirements from preferred architecture or style.
+3. Error handling and silent failure: Can a failure on a changed path be swallowed, retried without end, or replaced by a fallback without being surfaced?
+4. Security: Can untrusted input reach a sink, or an authentication, authorization, session, secret, or cryptographic check be bypassed or weakened, through the changed code? Cover input validation, sensitive data in logs and errors, and security configuration.
+5. Tests: Is there changed behavior that no added or existing test would fail on if the change were reverted or broken? Assess tests at the public behavior boundary. Passing tests only support paths they exercise; test names and mock counts do not prove behavior.
+6. API and compatibility: Does a caller, persisted format, configuration, migration, deployment, or public contract break without a migration path?
+7. Performance and resources: Does the change add a measurable cost on a hot path, or leak a handle, connection, or memory? A speculative scalability concern is not a finding.
+8. Simplicity: Could the same behavior ship with clearly less code, by deleting code or using an existing helper, configuration, or platform feature? Recommend an abstraction only for demonstrated uses. Preserve security, accessibility, error handling, and agreed tests when suggesting simplification.
+9. Docs and comments: Does a changed comment, doc, message, or user-visible text now state something the code does not do?
+
+In a later round, recheck each prior finding first and say whether it is fixed, still open, or should be withdrawn. Report a new finding only when it is a defect in the reviewed change or one introduced by a fix; do not add requirements, preferences, or adjacent cleanup.
+
+## Not findings
+
+Do not report these as findings:
+
+- a problem the change did not introduce or worsen; mention it only as context
+- an issue a configured linter, type checker, or required check already reports
+- a speculative failure with no reachable trigger at the pinned state
+- a style or naming preference presented as a defect
+- a rule the code explicitly silences with a stated reason
 
 ## Finding standard
 
@@ -29,9 +46,11 @@ Search for guards, callers, cleanup, tests, and fallback behavior that could ref
 
 Return findings in severity order. For each, provide:
 
-- Severity and a short title naming the defect.
+- Severity, the aspect it belongs to, and a short title naming the defect.
 - Path and line, with base/head side where needed.
 - Failure scenario, expected behavior, and actual behavior or code-path inference.
 - Evidence and minimal fix direction.
+
+Then give the aspect table: one row per assigned aspect with `findings`, `no findings`, or `N/A: <reason>`.
 
 Then give `Score: N/10` for the reviewed change, where 10 means no open findings that should block merging, and state reviewed files and state identity, checks run or reused with outcomes, and gaps. If no actionable findings remain, say so with the coverage limit. Use a technical recommendation supported by the review: changes required, no blocking findings in scope, or insufficient evidence. Do not equate a recommendation with GitHub approval, and do not claim a check passed unless you observed its result.

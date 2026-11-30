@@ -124,6 +124,11 @@ activation. Installing a shared copy is a separate action.
   latest Claude Opus model, on a harness with a host mapping (T3 Code); on other
   harnesses it asks before launching child agents, and keeps a round ledger in
   the OS temporary directory so a rerun after fixes sees earlier findings.
+- `review-pro-max` splits nine review aspects across the panel: every seat
+  traces correctness, plus one aspect group that rotates each round. Then one
+  fresh skeptic per seat that returned medium-or-higher findings, on another
+  vendor, tries to refute them before the report, which ends with an aspect
+  coverage table.
 - `agent-swarm` and `research` use available child-agent controls when useful.
   They can work inline when those controls are unavailable.
 - `create-pr`, `pr-babysit`, and `fix-ci` can use an authenticated GitHub CLI

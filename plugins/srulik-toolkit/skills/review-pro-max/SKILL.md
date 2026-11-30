@@ -42,7 +42,9 @@ When the change touches HTML, CSS, or client-side JavaScript and the `modern-web
 
 If the harness can launch child agents, review with a panel of three: one strong model from each of three model vendors, at high reasoning effort. A vendor is the model's maker, not the harness that runs it. One seat is always the latest Claude Opus model, even when it shares the author's vendor or the user named other reviewers; if no runnable instance offers it, report that seat as a coverage limit instead of substituting. For the other seats, prefer reviewers on models from a different provider than the author; include the author's vendor only when no other vendor can fill a seat. If the user named reviewer models, use those, and report an unavailable one instead of substituting. When the user named three models and none is Claude Opus, seat it as a fourth reviewer. Named models fill their seats even when they repeat a vendor or share the author's vendor; the other seat rules in this paragraph, except the Claude Opus seat, apply only to seats the user left open. When fewer than three vendors are reachable, run the ones you can, never fill a seat with a second model from the same vendor, and report the empty seat as a coverage limit. A requested quick review uses one pass by one reviewer, not a panel; the seat rules in this paragraph do not apply to it.
 
-Give each reviewer the same pinned state, relevant requirements, assigned files, surrounding dependencies, prior ledger findings, the bundled brief, and the read-only boundary. Start reviewers in parallel; serialize expensive execution and respect the host's resource limits. Use a fresh reviewer for each round. If delegation is unavailable, perform the passes yourself and disclose the lack of independent review.
+Split the review aspects across the panel as [aspects.md](aspects.md) describes: every seat traces correctness on the changed paths as a shared baseline, plus one aspect group that rotates each round.
+
+Give each reviewer the same pinned state, relevant requirements, its assigned aspect groups, assigned files, surrounding dependencies, prior ledger findings, the bundled brief, and the read-only boundary. Start reviewers in parallel; serialize expensive execution and respect the host's resource limits. Use a fresh reviewer for each round. If delegation is unavailable, perform the passes yourself and disclose the lack of independent review.
 
 Host mappings:
 
@@ -53,11 +55,15 @@ On a harness without a mapping, show how its child-agent capability maps to the 
 
 Read all returned findings and resolve disagreements against the code before reporting. A reviewer failure or timeout is incomplete coverage, not a clean pass. Add passes beyond the panel only when the change is too large for one reviewer to cover.
 
+### Disprove pass
+
+After the panel returns, run the disprove pass in [aspects.md](aspects.md): one fresh skeptic per seat that returned critical, high, or medium candidates, on a vendor other than the seat that found them, tries to refute them before the report. A skeptic is not a panel seat and gets no score row.
+
 ### Rounds and ledger
 
 Each full panel pass is one round. A fresh review after fixes starts the next round. Keep a round ledger as `ledger.md` in the OS temporary directory, outside the worktree, in a folder named from the target so a later run finds it: `review-pro-max-<first 16 hex characters of the SHA-256 of the identity>`. The identity is host, owner, repository, and target joined by newlines. Take host, owner, and repository from the PR, or for a branch or local review from the repository's push remote; without a remote, use `local`, `local`, and the absolute repository root path. The target is `pr-<number>`, `branch-<name>`, or `local-<absolute repository root path>-<HEAD commit, or no-head>`, so a local ledger ends when HEAD moves. Write the identity as the ledger's first lines. Create the folder with owner-only access. Use an existing folder only when it is a real directory, not a link, owned by the current user, with owner-only access; otherwise skip the ledger and report the limit.
 
-Record each round's pinned state, each reviewer's model and score, the UI pass's coverage verdict or skip reason, the `modern-web-guidance` guide IDs retrieved and the pinned state they were checked against, and each finding with its status: `open`, `fixed`, `disputed`, or `withdrawn`. Store no secrets and no more source than a finding needs.
+Record each round's pinned state, each reviewer's model and score, the UI pass's coverage verdict or skip reason, each seat's aspect groups and each skeptic verdict, the `modern-web-guidance` guide IDs retrieved and the pinned state they were checked against, and each finding with its status: `open`, `fixed`, `disputed`, or `withdrawn`. Store no secrets and no more source than a finding needs.
 
 At the start of a review, read the target's existing ledger and compare its identity before changing anything. If the identity differs or the ledger is unreadable, report the limit and do not write to that ledger. If its recorded heads are no longer in the target's history, as after a rebase, record the rewritten history as a limit and continue. If the ledger is usable, recheck its open findings against the current state and update their status, then run the fresh pass. Start a new ledger, replacing the old file, only when the user asks or the target is merged or closed.
 
@@ -103,22 +109,12 @@ Rounds: 2
 | <vendor C model> | 6/10 | no score |
 ```
 
+After the score table, add the `## Aspect coverage` table and the disprove line that [aspects.md](aspects.md) defines.
+
 Summarize the useful findings, the disagreements between reviewers, and how the code resolved them. When findings remain, list the suggested fixes and advise rerunning this review after they are applied; the rerun reads the ledger. Stop advising reruns once every reviewer reports no open blocking findings.
 
 Lead with the findings, or state that no actionable defects were found in the reviewed scope. Include the target and pinned state, coverage, checks and outcomes, skipped tooling, and unresolved limits. Give a technical recommendation such as changes required, no blocking findings in scope, or insufficient evidence. This recommendation does not submit a GitHub approval or assert production readiness beyond the evidence.
 
 ## Authorized external delivery
 
-Return the review in the conversation by default. Posting requires the user's explicit authorization for the destination and action. A request to draft comments authorizes the draft only. A request to post findings may authorize that delivery without another confirmation, but it does not authorize an approval, change request, thread resolution, or source change that the user did not request.
-
-PR review comments and review bodies must not read back the change, tests, checks, or the author's explanation. Apply the following rules to drafts as well as submitted reviews:
-
-- Keep line-specific findings and their evidence in inline comments. Do not repeat, summarize, or list those findings in the overall (root) review body.
-- Keep the overall body to one or two short sentences: state the verdict and, when present, point to the inline comments. Add only a review-wide blocker or limitation that is necessary to interpret the verdict and is not already covered inline. Keep detailed validation in the conversational report.
-- For an approval with no additional note, the complete review body is `LGTM`. Any additional note must give the author new information to act on, without repeating an inline comment.
-
-For example, a non-blocking comment review can say: `No blocking findings. A few comments below on regression coverage.` A change-request review can say: `Please address the blocking findings inline before merging.` Match the wording to the findings and the authorized review event.
-
-Before an authorized submission, recheck the PR head, validate inline locations against the current diff, and choose the requested review event. Use a GitHub review record for a requested formal review, with the pinned commit and valid path/line/side anchors. Use a summary comment only when that is the requested action. Keep source edits outside this workflow unless authorized as a separate action.
-
-After submission, read the resulting review or comment and verify the repository, PR, content, and event. If the response is ambiguous, inspect existing records before retrying to avoid duplicates. Return the verified link or state the specific delivery failure.
+Return the review in the conversation by default. Posting requires the user's explicit authorization for the destination and action. Before drafting or posting any PR review or comment, read [delivery.md](delivery.md) and follow it.

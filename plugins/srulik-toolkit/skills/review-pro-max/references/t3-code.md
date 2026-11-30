@@ -21,8 +21,9 @@ Read `orchestrator_capabilities`. Seat the latest Claude Opus model on any insta
 1. Call `delegate_task` once per seat with `mode: "async"`, `role: "review"`, the default shared checkout, `target.providerInstanceId`, `target.model`, and high effort in `target.options`. Give each task a stable `clientRequestId` that includes the ledger folder name, round number, and seat.
 2. Put the whole brief in `task`: the pinned state, requirements, assigned files, round number, prior ledger findings, the read-only boundary, and the content of [code-reviewer.md](../code-reviewer.md). The child has no parent history. Include no secrets.
 3. Retain each `taskId`. Follow the returned `next`: while reviewers are still running, end the turn instead of polling with `task_status`, sleeps, or watchers. When a completion wakes this thread, record that reviewer's findings and score in the ledger, and finish the report once every seat has returned or failed.
-4. Start each new round with new `delegate_task` calls. Never send a new round to an earlier reviewer through `t3_thread_send`.
-5. Cancel a reviewer you replace or no longer need with `task_cancel`. A timed-out wait does not cancel a child; a failed or cancelled seat is incomplete coverage.
+4. After every seat of the round has returned or failed, launch the disprove pass: one `delegate_task` per skeptic with `role: "review"`, `mode: "async"`, and high effort, on an instance whose model vendor differs from the finding seat's, with a `clientRequestId` that includes the ledger folder name, round number, and `skeptic-<seat>`. Put the pinned state, that seat's candidates, the read-only boundary, and the content of [skeptic.md](../skeptic.md) in `task`. Wait for skeptics as for seats, by completion delivery.
+5. Start each new round with new `delegate_task` calls. Never send a new round to an earlier reviewer through `t3_thread_send`.
+6. Cancel a reviewer or skeptic you replace or no longer need with `task_cancel`. A timed-out wait does not cancel a child; a failed or cancelled seat is incomplete coverage.
 
 ## Ledger location
 
@@ -30,4 +31,4 @@ Use the OS temporary directory: `$TMPDIR` on macOS, `/tmp` when `TMPDIR` is unse
 
 ## Verification status
 
-This mapping follows the tool contracts listed by `orchestrator_capabilities` and `delegate_task`. A two-round, three-vendor panel was run through these tools when this mapping was added. Other harnesses have no mapping and are untested. The Claude Opus seat and its fourth-seat rule were added later and have not been run live through these tools.
+This mapping follows the tool contracts listed by `orchestrator_capabilities` and `delegate_task`. A two-round, three-vendor panel was run through these tools when this mapping was added. Other harnesses have no mapping and are untested. The Claude Opus seat and its fourth-seat rule were added later and have not been run live through these tools. The aspect groups and skeptic launch were added in 1.36.0; see `tests/evidence/review-pro-max-aspects.md` for the live run.
