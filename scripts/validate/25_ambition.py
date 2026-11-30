@@ -3,6 +3,7 @@
 ambition_contract = {
     "keep-it-simple/SKILL.md": [
         "## Ambitious goals",
+        "every bug the request names, drawn from all the evidence for it",
         "Minimal applies to the means, never to the goal.",
         "half of the non-test source lines gone with every existing check still present and green",
         "Never shrink a goal silently.",
@@ -10,7 +11,7 @@ ambition_contract = {
         "recommend the full target unless evidence already shows it unreachable",
         "it never adds goals, and it never relaxes security, authorization scope, honest measurement, or an agreed check",
     ],
-    "create-plan/SKILL.md": ["Record the user's stated target verbatim"],
+    "create-plan/SKILL.md": ["Record the user's stated target verbatim", "record the smaller target as the acceptance criterion and keep the original beside it"],
     "create-plan/references/grilling.md": [
         "shrinking the user's stated target without saying so",
         "recommend the full stated target unless evidence already shows it unreachable",
@@ -28,6 +29,7 @@ ambition_contract = {
         "agree the seam for each category of member",
         "instead of weakening the property",
         "fix it only when the request asks",
+        "get the user's approval before substituting another kind",
     ],
     "review-pro-max/SKILL.md": [
         "delivers less than its stated target without saying so",
