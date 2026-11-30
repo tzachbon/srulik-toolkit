@@ -19,7 +19,8 @@ ambition_contract = {
     "make-it-verifiable/SKILL.md": [
         "A quantified claim is checked at its stated quantity",
         "on the same agreed workload and environment over repeated runs",
-        "A result short of the quantity is never `verified`",
+        "keeps its normal contract-mode status, such as `pending-green`",
+        "falls short of the quantity is never `verified`",
     ],
     "tdd/SKILL.md": [
         "## Moonshot test requests",
