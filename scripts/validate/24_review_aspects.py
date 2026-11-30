@@ -12,7 +12,7 @@ rpa_contracts = {
     ],
     "aspects.md": [
         "Every seat traces correctness on the changed paths as a shared baseline",
-        "group A: security, error handling and silent failure, concurrency and state",
+        "group A: security, error handling and silent failure, concurrency and state depth within aspect 1",
         "group B: spec and project rules, API and compatibility, docs and comments",
         "group C: tests, performance and resources, simplicity",
         "Rotate the groups one seat each round",
@@ -26,6 +26,20 @@ rpa_contracts = {
         "the orchestrator performs the disprove step itself and reports it as a coverage limit",
         "## Aspect coverage",
         "`findings`, `no findings`, `N/A: <reason>`, or `not covered`",
+        "`not covered` is a coverage limit, never a pass",
+        "A requested quick review gives its one reviewer all nine aspects",
+        "When only one seat can run a full review, that seat covers all nine aspects",
+        "Count from the first ledger round that recorded aspect groups",
+        "deduplicate candidates within each seat only",
+        "keep every seat's candidates through the disprove pass",
+        "other than every seat that reported the same root cause",
+        "Before withdrawing a refuted candidate, confirm its cited evidence exists at the pinned state",
+        "Merge candidates that share a root cause only after their verdicts",
+        "is withdrawn only if every skeptic refuted it",
+        "one still unresolved is reported as an open question, not a blocker",
+        "A skeptic is not a panel seat and gets no score row",
+        "a skeptic failure leaves its candidates for you to verify and is a coverage limit",
+        "Finish reruns before the disprove pass",
     ],
     "delivery.md": [
         "Keep line-specific findings and their evidence in inline comments",
@@ -36,6 +50,16 @@ rpa_contracts = {
         "## Aspects",
         "Is there a concrete input or state that makes the changed code return a wrong result, corrupt state, or crash?",
         "Mark an assigned aspect `N/A` with a reason when the change does not touch it",
+        "requirements, assigned aspects, assigned files",
+        "Spec and project rules: Does the change violate a committed specification",
+        "Error handling and silent failure: Can a failure on a changed path be swallowed",
+        "Security: Can untrusted input reach a sink",
+        "Tests: Is there changed behavior that no added or existing test would fail on",
+        "API and compatibility: Does a caller, persisted format, configuration, migration, deployment, or public contract break",
+        "Performance and resources: Does the change add a measurable cost on a hot path",
+        "Simplicity: Could the same behavior ship with clearly less code",
+        "Docs and comments: Does a changed comment, doc, message, or user-visible text now state something the code does not do",
+        "Then give the aspect table: one row per assigned aspect",
         "## Not findings",
         "a problem the change did not introduce or worsen",
         "an issue a configured linter, type checker, or required check already reports",
@@ -45,10 +69,15 @@ rpa_contracts = {
         "Try to refute each candidate",
         "`kept`, `refuted`, or `unsure`",
         "Do not add new findings",
+        "a style or naming preference presented as a defect; a rule the code explicitly silences with a stated reason",
     ],
     "references/t3-code.md": [
         "one `delegate_task` per skeptic with `role: \"review\"`",
         "a `clientRequestId` that includes the ledger folder name, round number, and `skeptic-<seat>`",
+        "on an instance whose model vendor differs from the finding seat's",
+        "the seat's assigned aspect groups from [aspects.md](../aspects.md)",
+        "finish the report once every seat has returned or failed and every skeptic of step 4 has returned or failed",
+        "Put the pinned state, the relevant requirements, that seat's candidates",
     ],
 }
 for rpa_relative, rpa_phrases in rpa_contracts.items():
@@ -60,7 +89,7 @@ for rpa_relative, rpa_phrases in rpa_contracts.items():
         if rpa_phrase not in rpa_text:
             raise SystemExit(f"review-pro-max {rpa_relative} missing contract: {rpa_phrase}")
 for rpa_generic in ["skeptic.md", "aspects.md", "delivery.md"]:
-    if re.search(r"\b(?:Claude|Codex|Cursor|T3|Opus|GPT|Gemini|Grok)\b|t3_[a-z_]+|delegate_task", (rpa_dir / rpa_generic).read_text(encoding="utf-8")):
+    if re.search(r"\b(?:Claude|Codex|Cursor|T3|Opus|GPT|Gemini|Grok)\b|t3_[a-z_]+|delegate_task|orchestrator_capabilities|\$TMPDIR|%TEMP%", (rpa_dir / rpa_generic).read_text(encoding="utf-8")):
         raise SystemExit(f"review-pro-max {rpa_generic} must stay host-agnostic")
 if "one fresh skeptic per seat" not in " ".join((root / "docs" / "reference.md").read_text(encoding="utf-8").split()):
     raise SystemExit("docs/reference.md must describe the review-pro-max disprove pass")

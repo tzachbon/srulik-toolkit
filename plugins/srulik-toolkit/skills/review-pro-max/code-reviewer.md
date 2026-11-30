@@ -1,6 +1,6 @@
 # Reviewer brief
 
-Use this brief for your own pass or attach it to a delegated review. Supply the resolved target, pinned base and head or local snapshot, requirements, assigned files, round number, prior findings with their status, and any scope exclusions in the task message. Do not leave unresolved placeholders in a delegation.
+Use this brief for your own pass or attach it to a delegated review. Supply the resolved target, pinned base and head or local snapshot, requirements, assigned aspects, assigned files, round number, prior findings with their status, and any scope exclusions in the task message. Do not leave unresolved placeholders in a delegation.
 
 ## Authority and evidence
 
