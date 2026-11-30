@@ -23,3 +23,11 @@ During implementation, implement one default behavior for the active task. Follo
 Simplicity does not reduce the acceptance bar. Preserve requirements, requested behavior, security boundaries, accessibility, error handling, compatibility requirements, agreed tests, and acceptance evidence. If the task uses TDD, keep the agreed public-interface seam and complete one failing test followed by its minimum implementation for each behavior slice. Never skip, weaken, delete, or rewrite an agreed check to make the implementation pass.
 
 After the change, remove code introduced by the task that has no current purpose. Run the smallest verification that proves the requested behavior and its constraints.
+
+## Ambitious goals
+
+Minimal applies to the means, never to the goal. Take the user's stated target at its stated size: "100x faster" means a measured 100x, "delete half the codebase without breaking anything" means half of the non-test source lines gone with every existing check still present and green, "every bug" means every bug in the fix history, and "all invariants" means a full enumeration with a proof or counterexample for each. Assume the target is reachable until evidence says otherwise, then find the simplest path to all of it. That path often deletes more than it adds.
+
+Never shrink a goal silently. When evidence shows the full target is out of reach or would break a requirement, propose a smaller target openly: name the original target, the proposed one, and the evidence that changed it, then let the user choose. When you offer options, recommend the full target unless evidence already shows it unreachable; a cap, sample, top-N, or time window is a smaller target, not a first pass. Report the achieved result against the original target, with the remaining gap.
+
+Ambition scales the requested goal; it never adds goals, and it never relaxes security, authorization scope, honest measurement, or an agreed check.

@@ -28,6 +28,8 @@ This needs running commands, a scratch copy outside the workspace, and asking th
 
 Write the numbered claim list: every acceptance condition, and every observable effect on callers, data, UI, config, and docs that you find by tracing the change. Mark each claim new or invariant, and cite its source: the request, the plan, or an inspected caller. In audit mode, read the diff and its existing evidence; a check that cannot fail, such as a value compared with itself, leaves its claim open.
 
+A quantified claim is checked at its stated quantity: "100x faster" needs a baseline and a ratio on the same agreed workload and environment over repeated runs, with the command recorded; "half the codebase" needs a before and after count of the agreed measure; and "every" or "all" needs the enumerated set and a check for each member. A result short of the quantity is never `verified`: it stays `blocked` with the measured value recorded, and the claim changes to a smaller target only after the user accepts it, quoted verbatim.
+
 Done when no inspected caller or acceptance condition lacks a claim.
 
 ## 2. Build one tight check per claim
