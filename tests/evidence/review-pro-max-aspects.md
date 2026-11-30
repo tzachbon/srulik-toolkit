@@ -65,6 +65,24 @@ CodeRabbit raised 1, 4 (mixed verdicts) and 6. Codex review reported no findings
 
 No whole candidate was withdrawn. Every skeptic cited files and commands at the pinned head.
 
+## Aspect coverage (new skill, round 1)
+
+These rows are built from each seat's returned aspect table.
+
+| Aspect | Status | Covered by |
+| --- | --- | --- |
+| 1 Correctness and state | findings | all seats; seat 1 also covered concurrency and state depth (group A) |
+| 2 Spec and project rules | findings (S2-F4) | seat 2, group B |
+| 3 Error handling and silent failure | findings (S1-F1; lows on rotation fallback and lost group A depth) | seat 1, group A |
+| 4 Security | no findings | seat 1, group A |
+| 5 Tests | findings (S3-F5) | seat 3, group C |
+| 6 API and compatibility | findings (S2-F2; low on old-ledger rotation) | seat 2, group B |
+| 7 Performance and resources | no findings | seat 3, group C |
+| 8 Simplicity | no findings | seat 3, group C |
+| 9 Docs and comments | findings (S2-F5) | seat 2, group B |
+
+Disprove pass: 11 candidates; all 11 kept, 4 at lowered severity; 2 sub-claims of S3-F5 refuted with evidence (`24_review_aspects.py:24`, and `$TMPDIR` and `%TEMP%` being operating-system names); no unresolved questions.
+
 ## Result against the stop rule
 
 - **No real defect lost:** every root cause the old skill found (1–8), the new skill also found and kept.
@@ -91,6 +109,20 @@ Commit `fix(review-pro-max): address round-1 panel findings` fixes all 13 root c
 - **`skeptic.md`:** inlines all five "Not findings" rules.
 - **`code-reviewer.md`:** lists assigned aspects among the task inputs.
 - **`24_review_aspects.py`:** pins aspects 2–9, the aspect table, the withdrawal and merge rules, the quick-review and single-seat rules, rotation and reruns, and the T3 payloads. The host regex also bans `orchestrator_capabilities`.
+
+## Round 2 on `a64425d`
+
+Round 2 rotated the groups one seat: Opus took group B, GPT group C, and Gemini group A. The seats scored 9, 7 and 10 out of 10.
+
+- **Round-1 findings:** Opus and Gemini marked all 13 fixed. GPT marked 4, 8 and 10 still open, as follow-on cases:
+  - a single skeptic per seat can't avoid every vendor that reported a shared root cause;
+  - two rules were still unpinned;
+  - rotation had no seat-order anchor.
+- **New lows:**
+  - a rerun had no unique `clientRequestId` (Opus);
+  - this file lacked the aspect table (GPT).
+
+GPT's two medium candidates went to a Gemini skeptic. The skeptic kept both. All round-2 items were fixed in the commit after `a64425d`. That commit adds an eligibility rule that splits a seat's candidates across skeptics when no single vendor can take them all, or falls back to the orchestrator as a coverage limit.
 
 ## Limits
 
