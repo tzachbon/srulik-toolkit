@@ -81,7 +81,7 @@ $execute-task-end-to-end Add offline support and drive its PR to MERGE READY
 | [`stay-in-scope`](plugins/srulik-toolkit/skills/stay-in-scope/SKILL.md) | Pull drifting work back to the request. |
 | [`agent-swarm`](plugins/srulik-toolkit/skills/agent-swarm/SKILL.md) | Run work across child agents as a live graph. |
 | [`tdd`](plugins/srulik-toolkit/skills/tdd/SKILL.md) | Build test-first, red-green-refactor. |
-| [`keep-it-simple`](plugins/srulik-toolkit/skills/keep-it-simple/SKILL.md) | Find the smallest correct plan or change. |
+| [`keep-it-simple`](plugins/srulik-toolkit/skills/keep-it-simple/SKILL.md) | Find the smallest correct plan or change, without shrinking the goal. |
 | [`research`](plugins/srulik-toolkit/skills/research/SKILL.md) | Produce a cited report on a question. |
 | [`tour`](plugins/srulik-toolkit/skills/tour/SKILL.md) | Explain how something evolved, with visuals. |
 | [`show-me`](plugins/srulik-toolkit/skills/show-me/SKILL.md) | Explain a topic with diagrams. |

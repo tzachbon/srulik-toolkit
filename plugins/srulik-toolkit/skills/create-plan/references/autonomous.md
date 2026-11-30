@@ -23,7 +23,7 @@ The grill still runs in full: research, skill discovery, every wave from `grilli
 
 It answers every grill question. Its answer closes the Outcome and Definition of Done gate. Wherever the skill says to walk the user through findings or ask them to confirm, the stand-in confirms, except for the decisions kept for the user below.
 
-These stay with the user and never go to the stand-in, whatever its confidence: authority beyond the request (production changes, data deletion, spending, publishing, merging, installing a skill), accepting a `blocked` verification row, continuing a stalled review loop or one at a user-set cap, and confirming an undocumented host.
+These stay with the user and never go to the stand-in, whatever its confidence: authority beyond the request (production changes, data deletion, spending, publishing, merging, installing a skill), accepting a `blocked` verification row, accepting a target smaller than the user's stated target, continuing a stalled review loop or one at a user-set cap, and confirming an undocumented host.
 
 Skip the optional Smart Ralph offer in `skill-routing.md` and continue planning.
 
