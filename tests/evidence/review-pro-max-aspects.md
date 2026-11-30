@@ -124,6 +124,17 @@ Round 2 rotated the groups one seat: Opus took group B, GPT group C, and Gemini 
 
 GPT's two medium candidates went to a Gemini skeptic. The skeptic kept both. All round-2 items were fixed in the commit after `a64425d`. That commit adds an eligibility rule that splits a seat's candidates across skeptics when no single vendor can take them all, or falls back to the orchestrator as a coverage limit.
 
+## Round 3 on `d352a85`
+
+Groups rotated again: Opus took group C, GPT group A, and Gemini group B. The seats scored 9, 8 and 9 out of 10. All five round-2 items were confirmed fixed.
+
+All three seats found the same defect, introduced by the round-2 split rule:
+- split skeptics for one seat would share one `clientRequestId`;
+- "one more skeptic" cannot cover a four-vendor panel;
+- each split skeptic needs only its own subset of candidates.
+
+The commit after `d352a85` allows one skeptic per eligible vendor, as many as needed. Each one gets its own `skeptic-<seat>-<vendor>` ID and only its group's candidates. No reachable scenario was left without a rule.
+
 ## Limits
 
 - This is one PR, and the PR is about the skill itself. Several findings were about the skill's own text, so they are not a sample of ordinary code changes.

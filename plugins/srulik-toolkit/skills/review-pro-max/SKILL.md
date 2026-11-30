@@ -57,7 +57,7 @@ Read all returned findings and resolve disagreements against the code before rep
 
 ### Disprove pass
 
-After the panel returns, run the disprove pass in [aspects.md](aspects.md): one fresh skeptic per seat that returned critical, high, or medium candidates, on a vendor other than the seat that found them, tries to refute them before the report. A skeptic is not a panel seat and gets no score row.
+After the panel returns, run the disprove pass in [aspects.md](aspects.md): one fresh skeptic per seat that returned critical, high, or medium candidates, on a vendor other than the seat that found them, tries to refute them before the report; a seat whose candidates no single vendor can take gets one skeptic per eligible vendor. A skeptic is not a panel seat and gets no score row.
 
 ### Rounds and ledger
 

@@ -44,6 +44,7 @@ rpa_contracts = {
         "Finish reruns before the disprove pass",
         "Choose a vendor eligible for all of that seat's candidates when one exists",
         "report that candidate's disprove step as a coverage limit",
+        "launch one skeptic per group, as many as needed, each given only its group's candidates",
     ],
     "delivery.md": [
         "Keep line-specific findings and their evidence in inline comments",
@@ -77,7 +78,7 @@ rpa_contracts = {
     ],
     "references/t3-code.md": [
         "one `delegate_task` per skeptic with `role: \"review\"`",
-        "a `clientRequestId` that includes the ledger folder name, round number, and `skeptic-<seat>`",
+        "a `clientRequestId` that includes the ledger folder name, round number, and `skeptic-<seat>-<vendor>`",
         "on an instance whose model vendor differs from the finding seat's",
         "`rerun-<failed seat>`",
         "the seat's assigned aspect groups from [aspects.md](../aspects.md)",
