@@ -135,6 +135,18 @@ All three seats found the same defect, introduced by the round-2 split rule:
 
 The commit after `d352a85` allows one skeptic per eligible vendor, as many as needed. Each one gets its own `skeptic-<seat>-<vendor>` ID and only its group's candidates. No reachable scenario was left without a rule.
 
+## Round 4 on `8cd1194`
+
+Groups rotated back: Opus took group A, GPT group B, and Gemini group C.
+
+The GPT seat failed to start because the provider was missing an API key in its environment. Following the new rule, its groups were rerun on another seated vendor (Claude Opus) with the request ID `rerun-seat2`. This exercised the rerun path live. The loss of an independent GPT view of group B is a coverage limit for this round.
+
+- Scores: 9, 9 (rerun) and 9 out of 10, with no blocking findings. All three round-3 items were confirmed fixed.
+- One low wording defect was left, found by all three seats: `aspects.md` still had an older sentence that gave a split skeptic the whole candidate list.
+- Gemini also noted that the T3 payload phrase was pinned only by its prefix.
+
+The final commit fixes the sentence and pins both phrases. Each pin was broken once on purpose and went red.
+
 ## Limits
 
 - This is one PR, and the PR is about the skill itself. Several findings were about the skill's own text, so they are not a sample of ordinary code changes.

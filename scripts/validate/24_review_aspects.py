@@ -45,6 +45,7 @@ rpa_contracts = {
         "Choose a vendor eligible for all of that seat's candidates when one exists",
         "report that candidate's disprove step as a coverage limit",
         "launch one skeptic per group, as many as needed, each given only its group's candidates",
+        "the critical, high, and medium candidates assigned to it",
     ],
     "delivery.md": [
         "Keep line-specific findings and their evidence in inline comments",
@@ -83,7 +84,7 @@ rpa_contracts = {
         "`rerun-<failed seat>`",
         "the seat's assigned aspect groups from [aspects.md](../aspects.md)",
         "finish the report once every seat has returned or failed and every skeptic of step 4 has returned or failed",
-        "Put the pinned state, the relevant requirements, that seat's candidates",
+        "Put the pinned state, the relevant requirements, that seat's candidates assigned to this skeptic",
     ],
 }
 for rpa_relative, rpa_phrases in rpa_contracts.items():
