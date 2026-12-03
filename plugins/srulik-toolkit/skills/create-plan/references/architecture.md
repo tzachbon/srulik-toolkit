@@ -27,7 +27,7 @@ Establish:
 - existing capacity and bottlenecks when relevant
 - prior ADRs, rejected alternatives, and migration constraints
 
-Label observed current state separately from proposed target state. Do not present aspiration as implemented behavior.
+Label observed current state separately from proposed target state. Do not present aspiration as implemented behavior, because readers plan against what they believe exists.
 
 ## Architecture drivers
 
@@ -76,7 +76,7 @@ Capture:
 - risks
 - revisit trigger
 
-Do not use a pros/cons list without identifying which differences are decisive.
+Do not use a pros/cons list without identifying which differences are decisive, because an unweighted list does not explain the choice.
 
 ## Target state
 

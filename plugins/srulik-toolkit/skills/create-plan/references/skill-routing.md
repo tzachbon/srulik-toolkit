@@ -12,11 +12,11 @@ When the runtime exposes an installed skill catalog:
 4. Invoke a clearly matching skill before using its associated specialized workflow or tools when the platform requires it.
 5. Re-check the catalog if grilling reveals a new discipline, artifact type, connector, or execution mode.
 
-Do not fabricate skill names. Do not present a tool or connector as a skill.
+Do not fabricate skill names, because the executor cannot load a skill that does not exist. Do not present a tool or connector as a skill, because it cannot be loaded as one.
 
 Installed catalog inspection and external discovery are separate checks. An installed match does not cancel the external search required by `dynamic-skills.md`. If installed catalog inspection is unsupported, record that limitation in the handoff and identify needed capabilities generically.
 
-Redact or generalize confidential terms before external skill discovery. Never send secrets, private paths, proprietary requirements, customer names, or internal identifiers; if safe generalization is not possible, mark Skill discovery: `INCOMPLETE`.
+Redact or generalize confidential terms before external skill discovery. Never send secrets, private paths, proprietary requirements, customer names, or internal identifiers, because an external search service may retain queries; if safe generalization is not possible, mark Skill discovery: `INCOMPLETE`.
 
 ## Planning-time invocation
 
@@ -31,7 +31,7 @@ Invoke relevant skills during plan creation when they materially improve evidenc
 - security, privacy, compliance, or risk analysis
 - testing, debugging, migration, deployment, or review workflows
 
-Always invoke `keep-it-simple` after research establishes the requirements and before selecting approaches or work items. Invoke it again during plan QA. It removes unnecessary work; it must not remove requirements, safety controls, validation, or acceptance evidence.
+Always invoke `keep-it-simple` after research establishes the requirements and before selecting approaches or work items. Invoke it again during plan QA. It removes unnecessary work; it must not remove requirements, safety controls, validation, or acceptance evidence, because simplicity does not lower the acceptance bar.
 
 Obey every invoked skill's prerequisites. Do not use `create-plan` as a substitute for a specialist skill that should supply planning evidence.
 
@@ -106,7 +106,7 @@ For every non-trivial plan:
 1. Read `dynamic-skills.md` and run one focused external search per material discipline, even when installed skills cover the work.
 2. Keep installation separate from discovery and require explicit user authorization before installing anything.
 3. After the Expected outcome and Definition of Done are explicit, ask about planning-critical candidates; defer execution-only candidates to the closure wave.
-4. If installation is selected, record project or global scope and CLI-native `--agent` targets as an execution item. Do not install during planning.
+4. If installation is selected, record project or global scope and CLI-native `--agent` targets as an execution item. Do not install during planning, because installation needs explicit user authorization.
 5. Label candidates with insufficient quality evidence as `unverified`; do not recommend loading or installing them.
 6. Mark unavailable or inconclusive discovery as Skill discovery: `INCOMPLETE` and do not claim complete coverage.
 
@@ -122,9 +122,9 @@ Difficulty or multiple steps alone are not enough. Keep bounded or single-sessio
 
 When the criteria match, make one offer during initial skill routing:
 
-- If Smart Ralph is not installed, explain the fit and ask whether the user wants its official installation instructions. Never install it automatically.
+- If Smart Ralph is not installed, explain the fit and ask whether the user wants its official installation instructions. Never install it automatically, because installation changes the user's environment.
 - If the user accepts, link to the [first-party instructions](https://github.com/tzachbon/smart-ralph#installation), tell them to start a fresh task after installation, and stop this planning flow.
 - If the user declines, continue `create-plan` and do not offer again during the task.
 - If Smart Ralph is already available, offer one handoff without installation guidance. If accepted, direct the user to `$ralph-specum-start` in Codex or `/ralph-specum:start` in Claude Code and stop this planning flow; otherwise continue without another offer.
 
-This is a workflow-replacement exception to the rule against interrupting planning for optional execution-time candidates. Smart Ralph remains independently installed and versioned; do not copy its skills or hooks into the plan or project.
+This is a workflow-replacement exception to the rule against interrupting planning for optional execution-time candidates. Smart Ralph remains independently installed and versioned; do not copy its skills or hooks into the plan or project, because copies would drift from its own versions.

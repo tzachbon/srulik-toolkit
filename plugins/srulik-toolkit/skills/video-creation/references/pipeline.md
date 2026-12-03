@@ -37,10 +37,11 @@ Make each `record-*.mjs` safe before it runs against a real app:
   film against sample data.
 - Answer event, analytics and telemetry posts locally with `204`, so the take adds no
   views or usage.
-- Open confirmation dialogs, then cancel them. Never confirm a write.
+- Open confirmation dialogs, then cancel them. Never confirm a write, because confirming would change real data during the capture.
 - Blur people's names, emails and customer data with an init script before they render.
 - Sign in beforehand and pass a saved storage state. Read keys from the environment or
-  the OS secret store and never print them. Ask the user for access; never guess.
+  the OS secret store and never print them, because printed keys end up in logs and
+  recordings. Ask the user for access; never guess.
 
 Prefer a test or staging environment with sample data. Report the blocked-request log
 with the capture.
@@ -59,7 +60,7 @@ scene on a 1920x1080 stage. Footage scenes hold an `<img class="shot">` inside a
   scene shifts everything after it. A footage scene takes its duration from its clip.
 - `window.DURATION`, `window.SCENES` and `window.ready` are read by the renderer.
 - `window.seek(t)` sets the opacity, transform and text of every element in the active
-  scene from its local time. Never use CSS transitions, animations or timers: the
+  scene from its local time. Never use CSS transitions, animations or timers, because the
   renderer does not wait for them.
 - `appear` fades and rises, `draw` grows a rule, `clip` plays capture segments at chosen
   speeds (1x for a click, 4x for a page load) and holds the last frame, and `frameCard`

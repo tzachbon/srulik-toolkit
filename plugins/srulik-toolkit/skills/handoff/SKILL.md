@@ -17,7 +17,8 @@ Original copyright and MIT terms are retained in [LICENSE](LICENSE).
 Run only on an explicit request. Read the current conversation and available
 artifacts. If the user supplied a focus argument, tailor the handoff to it
 without discarding constraints that still apply. Do not invent missing history;
-label unavailable conversation or evidence as a gap.
+label unavailable conversation or evidence as a gap, because the next agent
+acts on the handoff as fact.
 
 This needs conversation access, temporary file creation, and saved-file readback.
 Read [host mappings](references/hosts.md) before writing. If a required capability
@@ -28,7 +29,7 @@ confirmation before acting.
 ## 2. Write the handoff
 
 Create a uniquely named Markdown file in the OS temporary directory outside the
-workspace. Never overwrite an existing handoff. If the temporary directory
+workspace. Never overwrite an existing handoff, because another session may still need it. If the temporary directory
 resolves inside the workspace, select another OS temporary location outside it
 or report the storage blocker.
 Require owner-only access, or an equivalent private ACL, at creation before

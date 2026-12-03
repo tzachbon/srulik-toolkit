@@ -17,7 +17,7 @@ capabilities, not requirements of this skill.
 
 Keep the parent focused on scope, routing, coordination, verification,
 integration, and synthesis. Delegate a task when a child can receive a
-self-contained brief and the handoff costs less than the work.
+self-contained brief and the handoff costs less than the work. When the running model is named in the [model notes](../../references/claude-models.md), read that file.
 
 The parent may perform a one-step lookup needed to choose the split, inspect
 live capabilities, resolve a dependency between tasks, or verify a returned
@@ -43,7 +43,8 @@ from another harness.
 If the environment exposes no child-agent transport, state that no swarm ran.
 Keep the task tree and execute ready tasks serially only when that remains
 inside the user's request. Never claim delegation from a plan, process launch,
-or child-local completion alone.
+or child-local completion alone, because none of them shows that a child did
+the work.
 
 Use the current plan or task tracker as the ledger. If none exists, keep a
 compact ledger in working context. Create durable files only when the user asks
@@ -238,14 +239,16 @@ another.
    `final: true`, which stops everything after it. `next` returns an open parent
    task again, marked `resumed`, until it is recorded. A `resumed` task is
    continued, never restarted: check the target first, such as whether the
-   comment, issue, PR or merge already exists. When only parent tasks that wait
+   comment, issue, PR or merge already exists, because a restart could repeat
+   a write that already happened. When only parent tasks that wait
    on a host event remain, end the turn with the watch active and call `next`
    when it wakes you. Loops start the next round on their own; rounds and
    `skipped` nodes need no action.
    Give each child its task's `graph` path, the run index of every node's status
    and output file, and tell it that it may return `attachments` beside its output.
 4. Apply each write that `done` or `exec` returns with `apply`. Writes declared by the
-   graph are applied automatically; never post one by other means. If `apply`
+   graph are applied automatically; never post one by other means, because a
+   second route would apply it twice. If `apply`
    reports an unknown outcome, check the target and record it with `--mark`
    instead of running the write again.
 5. Finish with `status` and report what completed, what degraded, what gates

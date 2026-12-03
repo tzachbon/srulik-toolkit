@@ -1,7 +1,7 @@
 # Graph spec
 
 A graph is a YAML file that `scripts/graph.js` checks, schedules and records.
-The parent agent runs the graph; the scripts never call a model.
+The parent agent runs the graph; the scripts call no model.
 [`graphs/pr-review.yaml`](../graphs/pr-review.yaml) and [`graphs/task.yaml`](../graphs/task.yaml) are the bundled graphs.
 
 ## Keys
@@ -11,10 +11,10 @@ The parent agent runs the graph; the scripts never call a model.
 | `name` | spec | `[a-z0-9-]+`, required. |
 | `loops` | spec | `<name>: {nodes, until, max_rounds}`. See [Loops](#loops). |
 | `inputs` | spec | Default input values. `inputs` and `prev` are reserved, so no node may use those names. Override with `next --input k=v`. Values starting with `-` are refused. |
-| `limits.max_agents` | spec | Required. The most agent instances the run may start. Retries and `run` nodes don't count. |
+| `limits.max_agents` | spec | Required. The most agent instances the run may start. Retries and `run` nodes are excluded. |
 | `limits.explore` | spec | `true` or `false`, default `true`. Allows sampling on gated nodes that aren't verifiers. |
 | `writes.<name>` | spec | Name matches `[a-z0-9-]+`. `{max, run}`. `run` is an argument list that may contain `"${inputs.<k>}"` and `"${file}"` as whole elements. |
-| `parent` | node | Work the orchestrator does itself, with this text as its instruction. See [Parent tasks](#parent-tasks). `${p.f}` and `{item}` are substituted, and its refs add edges. It can't use `for_each`, `pick`, `model` or `kind`, and never counts toward `max_agents`. |
+| `parent` | node | Work the orchestrator does itself, with this text as its instruction. See [Parent tasks](#parent-tasks). `${p.f}` and `{item}` are substituted, and its refs add edges. It can't use `for_each`, `pick`, `model` or `kind`, and is excluded from `max_agents`. |
 | `run` | node | An argument list run without a shell. Elements may be `"${inputs.<k>}"` as whole elements. Output: `{text: stdout}`, so `out` may list only `text`. |
 | `agent` | node | The child's prompt. `{item}` becomes the current item: a string as-is, anything else as JSON. `${p.f}` becomes the value from a single-instance producer, or the JSON list of surviving values from a fan-out producer. |
 | `kind` | agent node | `code`, `code-review`, `debugging` (debugging, reverse-engineering, configuring apps, working around restrictions), `architecture`, `ui-ux`, `agentic` (default), `reasoning`, `long-context` or `writing`. |
@@ -64,7 +64,7 @@ A child's JSON may add `attachments: [{name, text}]`: at most 10 text files, eac
 
 ## Node files and the run index
 
-Before recording a result, `done` writes the instance's output to `<run-dir>/nodes/<node>-<index>.md`: a `# <node>#<index>` line, the item and model, then `output.text` or `output.body` as-is, or the output as a JSON block. Attachments go to `<run-dir>/nodes/<node>-<index>/<name>`. The run log keeps the output, the file path, the summary and the attachment names, not the attachment text.
+Before recording a result, `done` writes the instance's output to `<run-dir>/nodes/<node>-<index>.md`: a `# <node>#<index>` line, the item and model, then `output.text` or `output.body` as-is, or the output as a JSON block. Attachments go to `<run-dir>/nodes/<node>-<index>/<name>`. The run log keeps the output, file path, summary and attachment names, not the attachment text.
 
 `<run-dir>/nodes/index.md` is rewritten after every event, including `pick` and `end`. It is a table of every instance in every round (a later round's rows are named `<node>#<index>.r<n>`), with its item, status (`waiting`, `running`, `waiting on orchestrator`, `retrying (attempt n)`, `done`, `dropped`, `failed`), model (`parent` for a parent task), summary or failure reason, and files, plus one row for each node not yet started, blocked or `skipped`. The rewrite is best-effort: if it fails, the event is still recorded.
 
@@ -72,7 +72,7 @@ Before recording a result, `done` writes the instance's output to `<run-dir>/nod
 
 `next` returns a parent task as `{node, index, attempt, round, taskType: "parent", item, prompt, input, graph}`, with no model to pick. The orchestrator does the work and records `{node, index, round, output}` with `done`; `out` and `gate` apply as for agent nodes. A parent `done` with `failed` and `final: true` blocks everything after it, which is how a rejection stops a run.
 
-An open parent task comes back from every `next`, marked `resumed: true`, until it is recorded, so the run picks up across turns, compaction and restarts. A `resumed` task is continued, never restarted: check the target first, such as whether the comment, issue, PR or merge already exists. The run index and the view show it as `waiting on orchestrator`.
+An open parent task comes back from every `next`, marked `resumed: true`, until it is recorded, so the run picks up across turns, compaction and restarts. A `resumed` task is continued, never restarted, because a restart can repeat a finished write: first check whether its comment, issue, PR or merge exists. The run index and view show it as `waiting on orchestrator`.
 
 ## Loops
 
@@ -92,13 +92,13 @@ When every node of a round has settled, in the same locked call that settled the
 - exit with reason `until` when the `until` condition holds;
 - exit with reason `failed` when the `until` node failed finally or was blocked; its consumers are blocked;
 - exit with reason `max_rounds` after the last round;
-- exit with reason `cap` when the next round's static agents don't fit `max_agents`.
+- exit with reason `cap` when the next round's static agents cannot fit within `max_agents`.
 
-Only an `until` exit releases the nodes outside the loop. After any other exit the loop never converged, so its consumers outside it are blocked with cause `<loop> (<reason>)`.
+Only an `until` exit releases the nodes outside the loop. After any other exit the loop did not converge, so its consumers outside it are blocked with cause `<loop> (<reason>)`.
 
-A `round` event moves the round's instances, picks, blocks, skips and failures into history, so each round starts clean. Earlier rounds' files stay as `nodes/<node>-<index>.md`; round n ≥ 2 writes `nodes/<node>-<index>.r<n>.md` and attachments under `nodes/<node>-<index>.r<n>/`. Node names have no dots, so these never collide.
+A `round` event moves the round's instances, picks, blocks, skips and failures into history, so each round starts clean. Earlier rounds' files stay as `nodes/<node>-<index>.md`; round n ≥ 2 writes `nodes/<node>-<index>.r<n>.md` and attachments under `nodes/<node>-<index>.r<n>/`. Node names have no dots, so these cannot collide.
 
-`dispatch`, every task and every `done` carry `round`; a report for another round is a duplicate. From round 2 on, `done` refuses a loop node's report without `round`, because attempt numbers restart each round. `pick` events carry the round too; a `pick` whose loop moved to another round while it ran is refused, so pick again. A node outside the loop treats a loop node as unsettled until `loop-exit`, then sees the final round. The round decision happens in the same locked call that settles a round, so `status` never sees a settled round without it.
+`dispatch`, every task and every `done` carry `round`; a report for another round is a duplicate. From round 2 on, `done` refuses a loop node's report without `round`, because attempt numbers restart each round. `pick` events carry the round too; a `pick` whose loop moved to another round while it ran is refused, so pick again. A node outside the loop treats a loop node as unsettled until `loop-exit`, then sees the final round. The round decision happens in the same locked call that settles a round, so that `status` never sees a settled round without it.
 
 Inside a loop, `${prev.<node>.<field>}` is that loop node's value from the previous round: `null` in round 1, a list for a fan-out node. It adds no edge, so an early node can read a later node's output from the last round. It is valid only in `agent` or `parent` text and only in this three-part form; `check` rejects `${prev.x}` and `prev` in `in` or `for_each`.
 
@@ -108,14 +108,14 @@ Inside a loop, `${prev.<node>.<field>}` is that loop node's value from the previ
 
 - A node is ready when every node it depends on has settled. A node is settled when it has a result, a final failure, a gate drop, or a block.
 - The first `next` records the working directory (`--cwd`, default the caller's). Every `run` node and every write executes there.
-- `next` and `done` hold `<run-dir>/run.lock` while they read and append, so parallel calls never act on the same stale state. A lock whose recorded process is gone is cleared under a short `run.lock.reclaim` guard, so two processes clearing the same dead lock never remove a lock one of them just took.
+- `next` and `done` hold `<run-dir>/run.lock` while they read and append, so that parallel calls never act on the same stale state. A lock whose recorded process is gone is cleared under a short `run.lock.reclaim` guard, so that two processes clearing the same dead lock never remove a lock one of them just took.
 - Each attempt is offered once. A failure report for an attempt already reported is ignored. Pass the task's `attempt` in every result, success or failure, so a late report for an older attempt is ignored.
-- Runtime fan-out is admitted once. Admission reserves the static instance count of every other agent node not yet admitted, so the total never passes `max_agents`. The overflow is logged as `cap-skipped`.
+- Runtime fan-out is admitted once. Admission reserves the static instance count of every other agent node not yet admitted, so that the total never passes `max_agents`. The overflow is logged as `cap-skipped`.
 - A final failure blocks a consumer only when the producer was a single instance, or when every one of its instances failed.
 - `status` returns `running` until every node settles. After that it returns:
   - `blocked`, when every sink failed or was blocked;
   - `partial`, after any final failure, cap skip or unapplied write in the current state, or a loop that exited for `max_rounds`, `cap` or `failed`;
-  - `done` otherwise. Skipped nodes count as completed, and failures in earlier loop rounds don't count.
+  - `done` otherwise. Skipped nodes count as completed, and failures in earlier loop rounds are excluded.
 - `status` also returns `skipped` (node names) and `loops: {<name>: {round, exit}}`.
 
 ## Writes
@@ -126,7 +126,7 @@ Inside a loop, `${prev.<node>.<field>}` is that loop node's value from the previ
 2. Logs `write-claimed`, which moves the write to `applying`, and runs the command.
 3. Logs `write-applied` or `write-failed`. A failed write may be applied again. A command killed by a timeout or a signal logs neither: its effect may have happened, so it stays an unknown outcome until the owner records it with `--mark`.
 
-The claim lock records the process that holds it. While that process is still running, `apply` reports the write as being applied and `--mark` is refused, so a slow write is never unlocked mid-run. If the process stopped between steps 2 and 3, the outcome is unknown and `apply` refuses to run the command again. Check the target, for example the PR's comments, then record what happened with `apply --mark applied` or `apply --mark failed`. Marking clears the leftover lock; a write marked failed can then be applied again.
+The claim lock records the process that holds it. While that process runs, `apply` reports the write as being applied and `--mark` is refused, so that a slow write is never unlocked mid-run. If the process stopped between steps 2 and 3, the outcome is unknown and `apply` refuses to run the command again. Check the target, for example the PR's comments, then record what happened with `apply --mark applied` or `apply --mark failed`. Marking clears the leftover lock; a write marked failed can then be applied again.
 
 ## Model resolution
 
@@ -155,7 +155,7 @@ The claim lock records the process that holds it. While that process is still ru
 
    Every kind then falls back to AA intelligence_index, arena.agent score, arena.webdev rating and AA humanitys_last_exam, skipping any already listed, so a model with a general score in either source gets a score. Most AA rows lack intelligence_index, so humanitys_last_exam is the last resort. A row with none of these four, such as one with only a kind-specific benchmark another kind uses, stays unscored for kinds that don't use it. Any other kind uses only these four.
 
-   A score is matched to the candidate's effort: an entry measured at that effort (such as `claude-opus-5-5-low`, or `Claude Opus 5.5 (Low)` on LMArena, for effort `low`) wins, then the unsuffixed entry. An entry measured at a different effort is never used. LMArena's other parenthesized notes, such as dates or `Codex Harness`, are ignored.
+   A score is matched to the candidate's effort: an entry measured at that effort (such as `claude-opus-5-5-low`, or `Claude Opus 5.5 (Low)` on LMArena, for effort `low`) wins, then the unsuffixed entry. An entry measured at a different effort is not used. LMArena's other parenthesized notes, such as dates or `Codex Harness`, are ignored.
 
 3. **Tier floor.** A candidate's percentile is computed against the whole population that has a score for that signal, not just the runnable candidates. The floors:
    - `standard`: 0.5 or higher;
@@ -215,7 +215,7 @@ State lives in `PLUGIN_DATA`. If that isn't set, it falls back to `CLAUDE_PLUGIN
 
 - `model-stats.jsonl` holds one `{t, model, kind, ok, src}` per line, with `src` set to `graph` or `thread`. It stores no text and no thread IDs.
 - `arena.json` holds the LMArena cache, refreshed at most daily or when `refresh` runs.
-- `score-watermark.json` records how far scoring has read: up to just before the oldest thread still undecided, so that thread is read again next time. Threads after the watermark wait too, so no outcome is counted twice. A thread waits only if it has a `model` and `kind` and was updated in the last 30 days, so one that never gets a signal can't stall scoring. `score` holds `score.lock` in the state directory while it reads the watermark, appends outcomes and moves it, so overlapping runs count each thread once. `graph.js watermark` prints it; the weekly job lists threads updated after that time, not after its own last run, so held-back threads are listed again.
+- `score-watermark.json` records how far scoring has read: up to just before the oldest thread still undecided, so that thread is read again next time. Threads after the watermark wait too, so no outcome is counted twice. A thread waits only if it has a `model` and `kind` and was updated in the last 30 days, so that a thread without a signal cannot stall scoring. `score` holds `score.lock` in the state directory while it reads the watermark, appends outcomes and moves it, so overlapping runs count each thread once. `graph.js watermark` prints it; the weekly job lists threads updated after that time, not after its own last run, so held-back threads are listed again.
 - The usage file passed with `--usage` has the same shape as `aa-models usage` output: `{accounts: [{provider, windows: [{used_percent}]}], notes: []}`.
 
 ## Thread scoring

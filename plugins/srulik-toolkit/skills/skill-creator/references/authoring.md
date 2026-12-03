@@ -21,6 +21,7 @@ needs both handoffs; reading this reference does not authorize a write.
    evidence, and important failure/stop conditions. Put substantial branch- or
    host-specific instructions in linked references with explicit reading
    conditions. Resolve relative paths from their owning document, not cwd.
+   Word the instructions as described in [Prompt wording](#prompt-wording).
 4. Bundle scripts only for repetitive deterministic operations, assets only
    when outputs need them, and examples only when they change interpretation.
    Reuse installed capabilities and native platform features. Explain fragile
@@ -28,12 +29,36 @@ needs both handoffs; reading this reference does not authorize a write.
 5. Use 2–3 realistic test prompts unless the approved plan chooses another
    justified set. Cover the primary behavior and a meaningful boundary. Share
    the prompts and observable expectations with the fixture owner before runs.
-   Subjective quality needs human judgment; do not disguise it as an objective
-   pass/fail assertion.
+   Leave subjective quality to human judgment, because an objective pass/fail
+   assertion would hide that judgment.
 6. Follow [evaluation](evaluation.md), inspect outputs and transcripts, and
    generalize feedback instead of overfitting a single example. If several
    runs independently reinvent the same useful helper, consider bundling it
    within the approved scope. A new uncovered requirement returns to planning.
+
+## Prompt wording
+
+Follow Anthropic's [prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)
+for skill text:
+
+- State the reason behind a rule. A model generalizes from the reason to cases
+  the rule does not name.
+- Say what to do first. Keep a prohibition only when no positive wording holds
+  the same meaning, and give it a reason. Some models read `never` as absolute,
+  so write "ask before deleting files" when the agent keeps the choice.
+- Write in normal case. All-caps imperatives make newer models over-trigger.
+- Number steps when order or completeness matters.
+- Wrap examples in `<example>` tags, and add one only where output format or
+  judgment is ambiguous.
+- Put tuning measured on one Claude model in the plugin's
+  [Claude model notes](../../../references/claude-models.md), and link it from
+  the core with this sentence:
+  `When the running model is named in the [model notes](../../references/claude-models.md), read that file.`
+
+`scripts/validate/25_prompting.py` fails a `SKILL.md` or `references/` file that
+uses all-caps imperatives or gives a reason for fewer than half its
+prohibitions. It skips code, inline code, frontmatter, `<example>` blocks, and
+the upstream copies that part 7 hash-pins.
 
 Minimum package:
 
@@ -47,5 +72,5 @@ skill-name/
 
 The additional directories are optional. A copied upstream resource retains its
 license/notices and a prominent modification notice. Validate authored scripts
-through their public interface and the repository's actual check; never claim
-that syntax/frontmatter checks prove behavioral quality.
+through their public interface and the repository's actual check. Syntax and
+frontmatter checks show structure only, so report behavioral quality from real runs.

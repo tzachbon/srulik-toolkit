@@ -27,7 +27,7 @@ The target skill can retain its agreed prompts in `evals/evals.json`:
 Each executed eval has `eval_metadata.json` with integer `eval_id`, descriptive
 `eval_name`, actual `prompt`, `files`, `expectations`, and the actual `provider`,
 `model`, `settings`, `permissions`, `skill_path` and `skill_sha256` when known.
-Do not invent unknown identity fields. Record baseline identity separately in
+Do not invent unknown identity fields, because runs are compared by them. Record baseline identity separately in
 the evidence receipt; an old snapshot is immutable throughout improvement.
 
 ## grading.json
@@ -51,7 +51,8 @@ and raw duration in the evidence receipt. Supported grading
 `execution_metrics.total_tokens` and `timing.total_duration_seconds` are
 fallback measurements when the sibling timing file omits them. Values must be
 finite nonnegative numbers; tokens must be an integer. Never use
-`output_chars` as a token estimate. Missing/null means unknown.
+`output_chars` as a token estimate, because characters do not convert to
+tokens at a fixed rate. Missing/null means unknown.
 
 ## benchmark.json / benchmark.md
 

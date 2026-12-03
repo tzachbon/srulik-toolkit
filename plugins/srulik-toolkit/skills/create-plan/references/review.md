@@ -19,7 +19,7 @@ Before reviewing, establish:
 
 Inspect the artifact and authoritative criteria before grilling. If the review concerns a change, inspect both the changed surface and the dependencies needed to understand impact.
 
-Do not infer a defect from preference. Establish the criterion first.
+Do not infer a defect from preference, because a defect breaks a stated criterion. Establish the criterion first.
 
 ## Review hypotheses
 

@@ -9,7 +9,8 @@ only to each process. Register the local checkout with
 `codex plugin marketplace add <checkout>`, then install
 `codex plugin add srulik-toolkit@srulik-toolkit --json` in that root. Supply
 authorized provider credentials through runtime secret references; do not copy
-credential stores, replace a shared cache, or mutate the parent environment.
+credential stores, replace a shared cache, or mutate the parent environment,
+because the test must leave the user's real setup untouched.
 
 Start a fresh conversation and inspect the actual loaded skill source. Record
 provider/model/permissions and assistant/file evidence. Native questions take
@@ -19,7 +20,7 @@ host's conversation surface before dependent writes.
 For multi-turn CLI verification, `codex exec --json` supplies the new session
 identifier, and `codex exec resume <id> -` accepts a follow-up on stdin. Do not
 disable session persistence when testing plan questions and implementation
-authorization. A fixture driver's answer is synthetic feedback, not a human's.
+authorization, because the follow-up turn resumes that saved session. A fixture driver's answer is synthetic feedback, not a human's.
 
 Use native subagents for independent target/baseline execution within capacity,
 or separate fresh sessions serially. Keep outputs distinct and preserve an old

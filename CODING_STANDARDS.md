@@ -28,6 +28,7 @@ recursively starting the request flow again.
 ## Keeping the boundaries
 
 - Encode each skill's contract in `scripts/validate.sh`: the phrases that carry its behavior, the phrases it must no longer contain, and, for a generic core, the host-specific names it must not mention. A reference gets its own contract.
+- Word skill text by the prompt-wording rules in [authoring guidance](plugins/srulik-toolkit/skills/skill-creator/references/authoring.md#prompt-wording). `scripts/validate/25_prompting.py` enforces two of them on every `SKILL.md` and skill `references/` file except the upstream copies that part 7 hash-pins: no all-caps imperatives, and a reason for at least half the prohibitions.
 - Break each new check once on purpose and confirm validation fails.
 - Test utilities in `scripts/validate.sh` against local fakes, never live paid services.
 - `scripts/validate.sh` is the repository's single check, run by CI on Linux, macOS and Windows. Its contract checks live in `scripts/validate/<n>_<area>.py`, run in order in one namespace; keep each part under 20 KB and add a part rather than grow one past that.

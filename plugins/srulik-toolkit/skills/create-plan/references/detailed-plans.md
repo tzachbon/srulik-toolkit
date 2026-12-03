@@ -17,9 +17,9 @@ Read this reference before drafting or revising a final plan. Apply the depth st
 
 Write for a skilled executor who has not seen the conversation and does not know the project's conventions. Give enough explanation to understand the problem and enough instruction to carry out the settled approach. A short objective and overview help navigation; follow them with the full reasoning and task detail.
 
-Use headings, tables, numbered tasks, and checkboxes to make a long plan usable. Do not impose a word count or pad small tasks. Expand where an omission would force another investigation, decision, or clarification. Keep precise language and remove generic advice even in a long document.
+Use headings, tables, numbered tasks, and checkboxes to make a long plan usable. Do not impose a word count or pad small tasks, because completeness, not length, sets the plan's size. Expand where an omission would force another investigation, decision, or clarification. Keep precise language and remove generic advice even in a long document.
 
-Keep one plan by default. Split into linked subplans only when independent workstreams or document size warrant it. Include shared constraints in the parent and repeat the critical subset in each independently consumed subplan. Name what each subplan consumes, produces, and must verify before integration. Do not create a spec framework or state machinery just to produce a detailed document.
+Keep one plan by default. Split into linked subplans only when independent workstreams or document size warrant it. Include shared constraints in the parent and repeat the critical subset in each independently consumed subplan. Name what each subplan consumes, produces, and must verify before integration. Do not create a spec framework or state machinery just to produce a detailed document, because the plan itself carries the detail.
 
 ## Context, requirements, and design
 
@@ -35,7 +35,7 @@ Explain the proposed design or delivery method in enough depth to expose the dec
 - Chosen approach, credible alternatives, and the reasons for the choice.
 - Constraints that apply across tasks and where they will be verified.
 
-An artifact map should identify the target, whether it exists or is proposed, the action, and its responsibility. Existing paths, commands, APIs, and signatures require inspection. A new path or interface may be a proposed design choice; label it as proposed and check that it fits existing conventions. Do not describe it as already present.
+An artifact map should identify the target, whether it exists or is proposed, the action, and its responsibility. Existing paths, commands, APIs, and signatures require inspection. A new path or interface may be a proposed design choice; label it as proposed and check that it fits existing conventions. Do not describe it as already present, because the executor would search for something that does not exist.
 
 ## Execution detail
 
@@ -55,11 +55,11 @@ Distinguish task completion from end-to-end success. After local task checks, in
 
 Name create/modify/test/configuration targets and their responsibilities. Use symbol names or stable regions when line numbers would become stale. State consumed and produced interfaces with exact names and types where the design requires them; check consistency across tasks.
 
-For code changes, include concrete code, a patch sketch, or a precise algorithm when it settles non-obvious behavior. Include representative test code or explicit input/action/expected-output cases. Complete code is useful for small, settled changes; do not copy entire unchanged files or fabricate implementation details to appear thorough. Label proposed code and distinguish tested snippets from unexecuted examples.
+For code changes, include concrete code, a patch sketch, or a precise algorithm when it settles non-obvious behavior. Include representative test code or explicit input/action/expected-output cases. Complete code is useful for small, settled changes; do not copy entire unchanged files or fabricate implementation details to appear thorough, because both mislead the executor about what changes. Label proposed code and distinguish tested snippets from unexecuted examples.
 
 When TDD fits the repository and change, spell out the failing test, focused command, expected failure reason, minimal implementation, and expected passing result. A red test should fail because the target behavior is missing, not because the test environment is broken. For other validation strategies, provide an equally concrete procedure appropriate to the change.
 
-For each command, specify the working directory, prerequisites, expected status or output, and what the result proves. Verify command syntax against inspected project scripts or documentation. Distinguish a command inspected during planning from a command actually run. Do not run state-changing execution commands merely to validate a plan.
+For each command, specify the working directory, prerequisites, expected status or output, and what the result proves. Verify command syntax against inspected project scripts or documentation. Distinguish a command inspected during planning from a command actually run. Do not run state-changing execution commands merely to validate a plan, because planning does not authorize execution.
 
 Avoid automatic commit steps, fixed minute estimates, or mandatory execution frameworks. Follow the user's instructions and project conventions for commits, review, isolation, resource limits, and deployment authority.
 
@@ -78,7 +78,7 @@ Do not turn these plans into software test cycles. Make their methods and eviden
 
 Research details that can be resolved now. An execution-time discovery step is appropriate only when the evidence cannot be obtained during planning or intentionally depends on an earlier deliverable. State the precise question, method or source, expected output, completion criterion, and which dependent work must wait. An unresolved choice that can change plan shape still fails the readiness gate.
 
-Put a feasibility experiment early when it resolves a consequential uncertainty. Define the hypothesis, bounded method, pass/fail evidence, and branch taken for each outcome. Do not require a prototype for every plan.
+Put a feasibility experiment early when it resolves a consequential uncertainty. Define the hypothesis, bounded method, pass/fail evidence, and branch taken for each outcome. Do not require a prototype for every plan, because only a consequential uncertainty justifies one.
 
 Mark tasks as parallel-safe only when their inputs exist, writes do not conflict, and contracts are settled. Name the integration checkpoint. Place validation at meaningful dependency boundaries; do not impose an arbitrary checkpoint cadence.
 

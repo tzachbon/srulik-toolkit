@@ -2,7 +2,7 @@
 
 Read this when choosing the look of a video. Take every value from the brand's own public
 sources: its website, design system, brand guidelines or press kit, and the product UI
-itself. Never invent a brand value. Brand fonts and logos stay in the user's project, added
+itself. Never invent a brand value, because an invented value misrepresents the brand. Brand fonts and logos stay in the user's project, added
 by the user with the right to use them; none ship with this skill. When a source is
 missing, keep the template's neutral tokens and say which value is unsourced.
 
@@ -52,7 +52,8 @@ Scale these by the brand's own ratio when its design system defines one.
 - Show footage inside a card: 32 px radius, 1 px outline in the rule color, black behind.
 - **Zoom into the region that matters** with a camera move between named regions
   (`frameCard` and `camera` in the template) instead of showing a whole page small.
-- Put the explanation in a text rail beside the card, never over the footage.
+- Put the explanation in a text rail beside the card, never over the footage, so that the
+  footage stays readable.
 - A footnote says what is real, for example "Real footage. Waiting time shortened."
 
 ## Motion vocabulary

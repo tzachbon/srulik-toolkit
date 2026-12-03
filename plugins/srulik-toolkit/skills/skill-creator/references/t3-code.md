@@ -13,7 +13,8 @@ Follow the current T3 orchestration instructions: discover capabilities with
 `orchestrator_capabilities` before the first `delegate_task`; set model options
 in `target.options`, and use `isolation: "worktree"` for separate writer
 checkouts. Same-provider native children are appropriate when the active rules
-allow them. Never create a top-level conversation as a substitute child.
+allow them. Never create a top-level conversation as a substitute child, because the parent
+cannot track or cancel it as a task.
 
 Retain task IDs and obey each delegated task's `next`. If completion wakes the
 parent, end the turn rather than polling. Use a new task for a new review

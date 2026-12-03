@@ -6,7 +6,7 @@ Adapted from Matt Pocock's domain-modeling skill (MIT); see NOTICE.md.
 
 For each relevant repository, [select the vocabulary file](GLOSSARY-FORMAT.md#select-the-vocabulary-file)
 and read it if present. Follow repository instructions and the existing domain map.
-Use project-specific terms. General programming concepts do not need glossary entries.
+Use project-specific terms. General programming concepts do not need glossary entries, because readers already know them.
 
 ## During the grill
 

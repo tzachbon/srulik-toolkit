@@ -35,13 +35,13 @@ For empirical work, include hypothesis, variables, controls, sample consideratio
 
 Prefer primary evidence when available. When a secondary source cites a consequential statistic, study, policy, standard, or dataset, trace it to the originating source before treating it as established evidence.
 
-Do not count multiple secondary sources that all depend on the same underlying source as independent corroboration.
+Do not count multiple secondary sources that all depend on the same underlying source as independent corroboration, because they repeat one source's claim.
 
 Record publication date, observation period, or version when freshness changes interpretation.
 
 ## Competing explanations
 
-Do not structure research only around confirming the leading hypothesis.
+Do not structure research only around confirming the leading hypothesis, because evidence against it would go unexamined.
 
 Plan to:
 

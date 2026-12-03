@@ -11,7 +11,7 @@ Create plans a capable executor can carry out without rediscovering the problem.
 
 ## Default depth: comprehensive
 
-Default to a substantial, self-contained plan, even when conversational replies should be brief. Comprehensive means decision-complete, not maximally large: completeness determines length. A short delivery message may link to the full artifact; the artifact itself stays complete, never an outline. Shorten the plan only when the user requests it.
+Default to a substantial, self-contained plan, even when conversational replies should be brief. Comprehensive means decision-complete, not maximally large: completeness determines length. A short delivery message may link to the full artifact; the artifact itself stays complete, never an outline, because the executor has no conversation history to fill gaps. Shorten the plan only when the user requests it.
 
 Write for an executor who is capable but has no conversation history and little familiarity with the project, domain, or local conventions. Explain the problem, current behavior, intended behavior, relevant vocabulary, constraints, design rationale, and how each deliverable will be produced and verified: every detail the executor would otherwise rediscover.
 
@@ -30,10 +30,10 @@ Read `references/detailed-plans.md` before drafting or revising the final plan; 
 7. After each answered grill wave, reconcile decisions and run targeted re-research before constructing the next wave when the answers expose verifiable facts or new planning surfaces.
 8. Continue research -> grill -> re-research -> grill until the readiness gate passes or unresolved items are explicitly deferred without invalidating the executable plan.
 9. Inspect installed skills and classify material disciplines early. For every non-trivial plan, run external skill discovery per material discipline. Discovery is mandatory; loading or installing a discovered skill is not.
-10. Take every skill name, file, command, API, owner, date, requirement, source fact, and implementation detail from evidence. Never invent one.
+10. Take every skill name, file, command, API, owner, date, requirement, source fact, and implementation detail from evidence. Never invent one, because the executor acts on every plan detail as fact.
 11. Separate verified facts, user decisions, inferences, and assumptions.
 12. Prefer independently verifiable outcomes over activity lists.
-13. Plan the work. Do not execute the planned work unless the user separately asks for execution. Running `make-it-verifiable` contract mode in a scratch copy outside the repository is planning evidence, not execution.
+13. Plan the work. Do not execute the planned work unless the user separately asks for execution, because planning does not authorize execution. Running `make-it-verifiable` contract mode in a scratch copy outside the repository is planning evidence, not execution.
 14. Invoke `keep-it-simple` after research establishes the requirements and before selecting approaches or work items. Apply it again during plan QA. In plans, "minimal" means avoiding unnecessary complexity, not limiting ambition. Preserve completeness, safety, validation, and acceptance evidence.
 15. Every coding plan must include a `## Technical / Coding` section. Follow `references/engineering.md`: use `show-me` for the smallest useful design visual, describe system APIs when applicable, and provide an implementation-ready low-level design. A simple fix may omit irrelevant subsections, but not the root section.
 
@@ -148,7 +148,7 @@ Check:
 
 Neither item may be deferred. The readiness gate cannot pass while the Expected outcome or Definition of Done is inferred, assumed, deferred, or unresolved.
 
-If the user explicitly forbids questions, run the same grill internally and research everything resolvable. If the Expected outcome or Definition of Done remains unstated, report it as a blocking interaction-dependent uncertainty; do not invent it or finalize the plan. Other non-blocking uncertainties may still be labeled as assumptions under the existing rules. The grill itself is still mandatory.
+If the user explicitly forbids questions, run the same grill internally and research everything resolvable. If the Expected outcome or Definition of Done remains unstated, report it as a blocking interaction-dependent uncertainty; do not invent it or finalize the plan, because only the user can state them. Other non-blocking uncertainties may still be labeled as assumptions under the existing rules. The grill itself is still mandatory.
 
 Done when every check above passes against current evidence.
 

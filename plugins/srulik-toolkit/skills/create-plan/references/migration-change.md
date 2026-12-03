@@ -82,4 +82,4 @@ Include checks for:
 - support load
 - lingering source dependencies
 
-Do not call a migration complete while fallback dependencies or shadow traffic remain unless the plan explicitly defines that as an accepted steady state.
+Do not call a migration complete while fallback dependencies or shadow traffic remain unless the plan explicitly defines that as an accepted steady state, because the source still carries load.

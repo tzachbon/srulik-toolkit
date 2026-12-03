@@ -11,7 +11,7 @@ Start the comment with this callout:
 The reply starts here.
 ```
 
-- Use the public model name the harness reports. If it reports none, use the harness name. Do not guess.
+- Use the public model name the harness reports. If it reports none, use the harness name. Do not guess, because a wrong model name misattributes the reply.
 - Use the user's name or provider login.
 - Keep the attribution inside the callout and the reply outside it. Add no heading, rule, signature, or second attribution.
 

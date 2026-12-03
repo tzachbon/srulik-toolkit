@@ -9,7 +9,8 @@ A janitor pass. Scan the project for rot, fix what is clearly safe, propose what
 is risky, then commit. The project keeps everything tracked, so the tree should
 be clean and committed when you finish.
 
-**Core principle:** a destructive step never runs unattended. Safe fixes apply
+**Core principle:** a destructive step waits for a person, since deleted work may
+still matter to them. Safe fixes apply
 automatically; anything that deletes tracked content or is ambiguous is proposed
 and waits for a yes.
 
@@ -47,6 +48,7 @@ and waits for a yes.
 4. Commit: `git add -A && git commit -m "tidy: <summary>"`. If nothing changed,
    say so and skip the commit.
 
-## Do not
-- Delete tracked content without explicit approval.
-- "Tidy" by deleting work you do not understand. When unsure, propose, never auto.
+## Pitfalls
+- Deleting tracked content without explicit approval.
+- "Tidying" by deleting work you cannot explain. When unsure, propose instead of
+  applying it, because a proposal costs one question and a wrong delete costs work.

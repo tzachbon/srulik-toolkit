@@ -5,7 +5,7 @@ Collect evidence before committing or publishing. Evidence proves the current in
 ## Validation
 
 - Discover required commands from repository instructions, CI configuration, package scripts, build files, and changed-surface documentation.
-- Inspect commands before running them. Do not use fixers, snapshot updates, code generation, deployments, or other state-changing checks unless they are ordinary authorized implementation steps.
+- Inspect commands before running them. Use fixers, snapshot updates, code generation, deployments, or other state-changing checks only when they are ordinary authorized implementation steps.
 - Run repository-required pre-PR checks plus the smallest focused check that proves the changed behavior.
 - After checks, inspect the worktree again. Classify generated changes and exclude or stop on anything unexpected.
 - Record the exact command, exit status, relevant outcome, and tested state. A passing unrelated suite is not evidence for the changed behavior.
@@ -20,9 +20,9 @@ Prefer the cheapest artifact that lets a reviewer verify success:
 3. Before/after metrics or structured output.
 4. Image or video for visual, rendered, interaction, or otherwise materially clearer results.
 
-For UI changes, the PR description must include UI proof: at least one screenshot or recording of the actual changed interface, embedded or linked with a durable URL reviewers can open. Capture the state being published and explain the screen, state, viewport, and reproduction steps. Include before/after views when they help demonstrate the change. Local paths, placeholders, test logs, and promises to attach proof later do not satisfy this gate.
+For UI changes, the PR description must include UI proof: at least one screenshot or recording of the actual changed interface, embedded or linked with a durable URL reviewers can open. Capture the state being published and explain the screen, state, viewport, and reproduction steps. Include before/after views when they help demonstrate the change. Local paths, placeholders, test logs, and promises to attach proof later do not satisfy this gate, because reviewers cannot open them.
 
-Stop before PR creation, including drafts, if UI proof cannot be captured safely or made accessible. Report the missing environment, access, or attachment capability. For non-UI changes, media remains optional; use it only when it communicates proof better than text. Never create a decorative terminal screenshot or other quota-filling artifact.
+Stop before PR creation, including drafts, if UI proof cannot be captured safely or made accessible. Report the missing environment, access, or attachment capability. For non-UI changes, media remains optional; use it only when it communicates proof better than text. Never create a decorative terminal screenshot or other quota-filling artifact, because it proves nothing about the change.
 
 For changed behavior, reproduce the same scenario against the baseline and the
 proposed state when safely possible. Match the application instance, project,

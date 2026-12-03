@@ -59,7 +59,7 @@ and resolving dependencies one by one. For each question, give your recommended
 answer. If a question is answerable from the input, answer it from the input
 instead of asking.
 
-Write decisions live, do not batch:
+Write each decision as soon as it is made, not in a batch, so that none is lost if the session ends early:
 - **Terminology** -> `GLOSSARY.md` glossary (format: [glossary format](../create-plan/references/GLOSSARY-FORMAT.md)). Devoid of
   implementation detail. A glossary, nothing else.
 - **Hard-to-reverse trade-offs** -> `docs/adr/NNNN-slug.md`, sparingly. File only
@@ -69,7 +69,7 @@ Grilling moves:
 - Challenge terms that conflict with what is already in `GLOSSARY.md`.
 - Sharpen fuzzy or overloaded words into one canonical term.
 - Stress-test relationships with concrete edge-case scenarios.
-- The input seeds questions, it never shortens the grill.
+- The input seeds questions, it never shortens the grill, because an input answers only what its author thought to cover.
 
 ### 4a. Glance at sibling projects (read-only)
 Before finalising the scaffold, look at the sibling directories of the new
@@ -78,7 +78,7 @@ and read-only: check only each sibling's top-level steering or readme file
 (`AGENTS.md`, `README.md`, or `CLAUDE.md`), first lines only, to judge
 relevance. If any are relevant to this project, note them for the AGENTS.md
 "Related projects" section (path + one-line why). If none are relevant, omit
-that section entirely. Do not traverse into sibling internals.
+that section entirely. Do not traverse into sibling internals, because the first lines of a steering file are enough to judge relevance.
 
 ### 5. Preview and confirm
 Before writing the remaining scaffold, show:
@@ -135,7 +135,7 @@ Write from templates.md:
 
 ### 7. Commit
 One commit, `Initial project scaffold`. Follow the user's commit conventions.
-Do not create a remote. Show the final tree.
+Do not create a remote, because publishing the repository is the user's decision. Show the final tree.
 
 ## Multi-agent contract (write into AGENTS.md)
 The default working model this skill assumes and documents:
@@ -143,7 +143,7 @@ The default working model this skill assumes and documents:
   loop, often on their own branch or git worktree.
 - `TASKS.md` is the coordination surface. Claim before working.
 - Shared files: re-read right before editing, keep edits narrow, never revert
-  another writer.
+  another writer, because their change may be in use by another session.
 - If a write is blocked or risks collision, work in a worktree and merge back
   (rebase onto moved main, then ff-only).
 - Converging a side session back into the main thread closes the loop; the main session stays the source of truth.

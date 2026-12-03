@@ -10,7 +10,8 @@ commit. The automation is in the routing: you decide a moment is worth keeping,
 the skill decides where it goes.
 
 **Core principle:** route by what the content *is*, into the file that already
-owns that kind of knowledge. Do not invent a new file or a catch-all log.
+owns that kind of knowledge. Skip new files and catch-all logs, because readers
+look for each kind of knowledge in its one owning file.
 
 ## Routing
 
@@ -36,12 +37,12 @@ otherwise route it as a fact or a task instead.
 1. Identify the one thing to capture and its type (table above). If several
    distinct things came up, file each into its own destination.
 2. Match the destination's voice. Keep the addition direct and free of filler.
-   Append or merge; never clobber existing entries.
+   Append or merge, and keep existing entries intact.
 3. If it came from a specific source already in `assets/`, cite that source.
 4. Commit: `git add -A && git commit -m "capture: <what>"`. The project keeps
-   everything tracked, so do not leave the write uncommitted.
+   everything tracked, so the write ends up committed.
 
-## Do not
-- Dump the raw transcript. Capture the resolved point, not the discussion.
-- Duplicate something already filed. Check the destination first.
-- Force a fit. If it is genuinely just notes, the dated `research/` note is correct.
+## Pitfalls
+- Dumping the raw transcript. Capture the resolved point, not the discussion.
+- Duplicating something already filed. Check the destination first.
+- Forcing a fit. If it is genuinely just notes, the dated `research/` note is correct.

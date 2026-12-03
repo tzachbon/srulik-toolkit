@@ -2,7 +2,8 @@
 
 This workflow uses a parent-owned PR watch and bounded read-only child tasks.
 Its ownership and completion rules override the standalone babysitter defaults;
-do not launch a separate top-level conversation.
+do not launch a separate top-level conversation, because it would become a
+competing owner of the PR.
 
 ## Ownership handoff before registration
 
@@ -19,7 +20,7 @@ do not launch a separate top-level conversation.
    maintenance and merging. Require the owning thread to cancel its verified
    PR-specific delegated writers with `task_cancel` and verify with `task_status`.
    Both tools are parent-scoped; the new main must not use the prior owner's
-   task IDs with them. The owner must return task IDs, child thread IDs, terminal
+   task IDs with them, since they act only on the caller's own tasks. The owner must return task IDs, child thread IDs, terminal
    task status and `hasPendingChildRuns: false` evidence before retirement.
    If the owner cannot cancel its writers or supply verifiable evidence, block;
    interrupting or retiring the parent alone does not prove its children stopped.
@@ -27,7 +28,8 @@ do not launch a separate top-level conversation.
    with `t3_thread_interrupt` instead of queuing STOP behind startup. Remove any
    remaining watch with `unwatch_pull_request` and that owner's explicit
    `threadId`.
-   Never interrupt a mixed-purpose thread or discard its dirty/unpublished work.
+   Never interrupt a mixed-purpose thread or discard its dirty/unpublished work,
+   because that thread holds work outside this PR.
 3. Wait once with `t3_thread_wait`, the retained `runId` and `timeoutMs: 60000`.
    A timeout or `interrupt_requested` is not retirement. Re-read `t3_thread_read`
    for the owner and each reported child: verify `parentThreadId` associations,
@@ -42,7 +44,8 @@ do not launch a separate top-level conversation.
    and its retirement state. Preserve unrelated owners and narrower authorization;
    previous merge authority is not transferred. A missing capability, unknown
    owner or unconfirmed stop is `BLOCKED: ownership handoff unverified`.
-   Do not register the main watch or write to the PR while this gate is blocked.
+   Do not register the main watch or write to the PR while this gate is blocked,
+   because a competing writer may still be active.
    Remove this workflow's existing main watch while blocked; leave unrelated
    watches untouched.
    Reuse an existing main-thread watch only after excluding competing writers.
@@ -64,13 +67,15 @@ do not launch a separate top-level conversation.
    and discovered effort in `target.options`, `mode: "async"`, and one stable `clientRequestId` per batch. Send the
    PR URL, base/head SHA, event batch, previous deduplication ledger and a read-only
    brief: return new findings, failed checks, conflicts, readiness or closure,
-   with source URLs and current-head evidence; never edit, push, reply or merge.
+   with source URLs and current-head evidence; never edit, push, reply or merge,
+   because the main agent owns every write.
    Retain `taskId`; a timeout does not cancel it. Keep one active child per PR.
 4. Native events wake the main agent. Child completion delivers the filtered
    result; it is not persistent child monitoring. Apply fixes in the main agent,
    then await native events. Use `task_status` for uncertain task state. Start a
    new batch with `delegate_task`, carrying the ledger; never continue a round
-   with `t3_thread_send` on `childThreadId`. Do not poll or schedule a watcher.
+   with `t3_thread_send` on `childThreadId`. Do not poll or schedule a
+   watcher, because native events already wake the main agent.
 5. Before `MERGE READY`, refresh provider evidence for the current head and base.
    Without merge authority, hand back readiness after cleanup; with explicit
    authority, merge only from fresh readiness and verify `MERGED` and issue closure.
