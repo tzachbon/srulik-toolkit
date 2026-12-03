@@ -37,7 +37,7 @@ Make each `record-*.mjs` safe before it runs against a real app:
   film against sample data.
 - Answer event, analytics and telemetry posts locally with `204`, so the take adds no
   views or usage.
-- Open confirmation dialogs, then cancel them. Never confirm a write, because the capture changes no data.
+- Open confirmation dialogs, then cancel them. Never confirm a write, because confirming would change real data during the capture.
 - Blur people's names, emails and customer data with an init script before they render.
 - Sign in beforehand and pass a saved storage state. Read keys from the environment or
   the OS secret store and never print them, because printed keys end up in logs and

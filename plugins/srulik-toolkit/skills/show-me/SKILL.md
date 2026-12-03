@@ -15,7 +15,7 @@ Choose the delivery format from the host's render capability for visuals shown i
 
 **Chat vs. file scope:** interactive HTML applies only to visuals shown in the chat reply. Visuals written into files (plans, PR descriptions, documentation, or temporary Markdown reports) stay Markdown (`mermaid` blocks and fenced text trees, pseudocode, or diffs).
 
-**No ASCII diagrams:** never draw flows, timelines, pipelines, or PR stacks with ASCII box-drawing or arrow art (`+---+`, `--->`, `<---`, `|---`, or Unicode box/arrow flowcharts such as `┌─┐` or `──▶`), because readable Mermaid source beats ASCII art. Reserve text trees (`├──`, `└──`) strictly for file, component, or call-tree shape.
+**No ASCII diagrams:** never draw flows, timelines, pipelines, or PR stacks with ASCII box-drawing or arrow art (`+---+`, `--->`, `<---`, `|---`, or Unicode box/arrow flowcharts such as `┌─┐` or `──▶`), because box-drawing art misaligns outside monospace fonts and screen readers cannot follow it. Reserve text trees (`├──`, `└──`) strictly for file, component, or call-tree shape.
 
 - Show logic or an algorithm as pseudocode:
 

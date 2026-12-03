@@ -55,9 +55,10 @@ for skill text:
   the core with this sentence:
   `When the running model is named in the [model notes](../../references/claude-models.md), read that file.`
 
-`scripts/validate/25_prompting.py` fails a `SKILL.md` or reference file that
+`scripts/validate/25_prompting.py` fails a `SKILL.md` or `references/` file that
 uses all-caps imperatives or gives a reason for fewer than half its
-prohibitions. It skips code, inline code, frontmatter, and `<example>` blocks.
+prohibitions. It skips code, inline code, frontmatter, `<example>` blocks, and
+the upstream copies that part 7 hash-pins.
 
 Minimum package:
 

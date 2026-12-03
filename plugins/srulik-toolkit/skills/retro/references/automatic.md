@@ -40,7 +40,8 @@ seen before and a small repository change would prevent it, such as a missing
 pointer in a steering file. Make the change in the working directory and leave
 it uncommitted. The merge step commits it on a local branch. Never rewrite a
 whole file, never edit files outside the working directory, and never commit,
-push or open a pull request yourself, because the merge step owns committing.
+push or open a pull request yourself, because only the merge step commits, and a push or
+pull request would publish the change outside it.
 
 ## Output
 
