@@ -18,7 +18,7 @@ def prompting_violations(path):
 
 
 prompting_upstream = {ui_review_dir / "references" / name for name in ui_sources} | {unslop_dir / name for name in unslop_sources}
-prompting_files = sorted(path for path in [*skill_root.glob("*/SKILL.md"), *skill_root.glob("*/references/**/*.md")]
+prompting_files = sorted(path for path in [*skill_root.glob("*/**/SKILL.md"), *skill_root.glob("*/references/**/*.md")]
                          if path not in prompting_upstream)
 if not prompting_files:
     raise SystemExit("prompting check found no skill files")
