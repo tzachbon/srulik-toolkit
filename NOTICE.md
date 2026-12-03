@@ -34,7 +34,7 @@ not bundled with this repository and remains subject to its own terms.
 The `stop-slop` skill adapts the Stop Slop skill by Hardik Pandya
 (https://hvpandya.com), distributed under the MIT License. Its original notice
 and full license terms are retained in
-[`skills/stop-slop/LICENSE`](plugins/srulik-toolkit/skills/stop-slop/LICENSE).
+[`skills/stop-slop/LICENSE.txt`](plugins/srulik-toolkit/skills/stop-slop/LICENSE.txt).
 
 Copyright (c) 2025 Hardik Pandya
 
@@ -45,7 +45,7 @@ The `show-me` skill is copied from HumanLayer's public skills repository
 (https://github.com/humanlayer/skills) at revision
 `3c2629142c5d437428269b1b722b08c0b87f574d` under the MIT License. Its original
 license is retained in
-[`skills/show-me/LICENSE`](plugins/srulik-toolkit/skills/show-me/LICENSE).
+[`skills/show-me/LICENSE.txt`](plugins/srulik-toolkit/skills/show-me/LICENSE.txt).
 
 Copyright (c) 2026 HumanLayer
 
@@ -57,7 +57,7 @@ The `retro` skill adapts Matt Pocock's public `retro` skill
 (https://github.com/mattpocock/skills) at revision
 `4588b32ecab9ecc9fc8cc6b6c5e7d675b6004b0d` under the MIT License. Its original
 license is retained in
-[`skills/retro/LICENSE`](plugins/srulik-toolkit/skills/retro/LICENSE).
+[`skills/retro/LICENSE.txt`](plugins/srulik-toolkit/skills/retro/LICENSE.txt).
 
 Copyright (c) 2026 Matt Pocock
 
@@ -73,7 +73,7 @@ The `ui-ux-review` skill adapts review priorities, UX guidelines, and profession
 UI checks from [Next Level Builder’s UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/28b3b8dee8c976df4fa3e94aed4e092ad43fcb03),
 originally published under the MIT License. Copyright (c) 2024 Next Level Builder.
 The original terms are retained in
-[`skills/ui-ux-review/LICENSE`](plugins/srulik-toolkit/skills/ui-ux-review/LICENSE).
+[`skills/ui-ux-review/LICENSE.txt`](plugins/srulik-toolkit/skills/ui-ux-review/LICENSE.txt).
 Design generation, search datasets, and implementation tooling are not bundled.
 The original skill file and its references from that pinned commit are retained
 unmodified as [`references/ui-ux-pro-max.md`](plugins/srulik-toolkit/skills/ui-ux-review/references/ui-ux-pro-max.md),
@@ -88,7 +88,10 @@ CC BY 4.0. Its skill file, references and reference images are copied
 unmodified under
 [`references/unslop/`](plugins/srulik-toolkit/skills/ui-ux-review/references/unslop/unslop.md),
 with the original skill file renamed to `unslop.md`. Its license is retained in
-[`skills/ui-ux-review/references/unslop/LICENSE`](plugins/srulik-toolkit/skills/ui-ux-review/references/unslop/LICENSE).
+[`skills/ui-ux-review/references/unslop/LICENSE.txt`](plugins/srulik-toolkit/skills/ui-ux-review/references/unslop/LICENSE.txt).
+Its reference images were relocated unmodified to
+[`assets/unslop-refs/`](assets/unslop-refs/), and the image links in
+`unslop.md` and `references/refs.md` were rewritten to absolute URLs.
 Its snapshot and story scripts and examples are not bundled. The review
 workflow uses it as a source reference for spotting generic AI-generated
 visuals and remains authoritative.
@@ -113,7 +116,7 @@ this adapted material.
 The `handoff` skill adapts [Matt Pocock's public handoff skill](https://github.com/mattpocock/skills/blob/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/productivity/handoff/SKILL.md)
 at revision `4ae2317ddb22b046e26455e4f9c9b3aaaf62212d` under the MIT License.
 The original copyright and terms are retained in
-[`skills/handoff/LICENSE`](plugins/srulik-toolkit/skills/handoff/LICENSE).
+[`skills/handoff/LICENSE.txt`](plugins/srulik-toolkit/skills/handoff/LICENSE.txt).
 
 Copyright (c) 2026 Matt Pocock
 
@@ -126,7 +129,7 @@ The `make-it-verifiable` skill adapts the feedback-loop material in
 [Matt Pocock's public diagnosing-bugs skill](https://github.com/mattpocock/skills/blob/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/diagnosing-bugs/SKILL.md)
 at revision `4ae2317ddb22b046e26455e4f9c9b3aaaf62212d` under the MIT License.
 The original copyright and terms are retained in
-[`skills/make-it-verifiable/LICENSE`](plugins/srulik-toolkit/skills/make-it-verifiable/LICENSE).
+[`skills/make-it-verifiable/LICENSE.txt`](plugins/srulik-toolkit/skills/make-it-verifiable/LICENSE.txt).
 
 Copyright (c) 2026 Matt Pocock
 

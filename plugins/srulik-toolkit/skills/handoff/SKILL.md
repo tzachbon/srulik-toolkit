@@ -10,7 +10,7 @@ license: MIT
 
 Adapted from [Matt Pocock's handoff](https://github.com/mattpocock/skills/blob/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/productivity/handoff/SKILL.md).
 Modified for portable skill invocation, verified output, and scoped continuation.
-Original copyright and MIT terms are retained in [LICENSE](LICENSE).
+Original copyright and MIT terms are retained in [LICENSE.txt](LICENSE.txt).
 
 ## 1. Gather the continuation context
 

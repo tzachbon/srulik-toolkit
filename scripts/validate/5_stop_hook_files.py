@@ -139,9 +139,9 @@ for relative in [
     "skills/review-pro-max/code-reviewer.md",
     "skills/tdd/tests.md",
     "skills/tdd/mocking.md",
-    "skills/stop-slop/LICENSE",
-    "skills/show-me/LICENSE",
-    "skills/retro/LICENSE",
+    "skills/stop-slop/LICENSE.txt",
+    "skills/show-me/LICENSE.txt",
+    "skills/retro/LICENSE.txt",
 ]:
     if not (plugin / relative).is_file():
         raise SystemExit(f"missing bundled resource: {relative}")
@@ -180,16 +180,16 @@ for path in skill_root.rglob("*"):
                 raise SystemExit(f"missing or external bundled resource {target!r}: {path.relative_to(root)}")
 
 notice = (root / "NOTICE.md").read_text(encoding="utf-8")
-license_text = (plugin / "skills" / "stop-slop" / "LICENSE").read_text(encoding="utf-8")
-show_me_license = (plugin / "skills" / "show-me" / "LICENSE").read_text(encoding="utf-8")
-retro_license = (plugin / "skills" / "retro" / "LICENSE").read_text(encoding="utf-8")
-if not all(token in notice for token in ["2024 Zach Bonfil", "CodeRabbit", "Hardik Pandya", "MIT", "stop-slop/LICENSE", "HumanLayer", "2026", "https://github.com/humanlayer/skills", "show-me/LICENSE"]):
+license_text = (plugin / "skills" / "stop-slop" / "LICENSE.txt").read_text(encoding="utf-8")
+show_me_license = (plugin / "skills" / "show-me" / "LICENSE.txt").read_text(encoding="utf-8")
+retro_license = (plugin / "skills" / "retro" / "LICENSE.txt").read_text(encoding="utf-8")
+if not all(token in notice for token in ["2024 Zach Bonfil", "CodeRabbit", "Hardik Pandya", "MIT", "stop-slop/LICENSE.txt", "HumanLayer", "2026", "https://github.com/humanlayer/skills", "show-me/LICENSE.txt"]):
     raise SystemExit("missing source attribution in NOTICE.md")
 if not all(token in license_text for token in ["MIT License", "2025 Hardik Pandya", "Permission is hereby granted", "THE SOFTWARE IS PROVIDED"]):
     raise SystemExit("missing retained stop-slop copyright or MIT terms")
 if not all(token in show_me_license for token in ["MIT License", "Copyright (c) 2026 HumanLayer", "Permission is hereby granted", "THE SOFTWARE IS PROVIDED"]):
     raise SystemExit("missing retained show-me copyright or MIT terms")
-if not all(token in notice for token in ["Matt Pocock", "https://github.com/mattpocock/skills", "retro/LICENSE"]):
+if not all(token in notice for token in ["Matt Pocock", "https://github.com/mattpocock/skills", "retro/LICENSE.txt"]):
     raise SystemExit("missing retro source attribution in NOTICE.md")
 no_prose = plugin / "skills" / "no-prose"
 # no-prose/SKILL.md is the upstream copy (blob fb8360ac759260d643a7e66bfb97d9ed2b7d07b4) with one change:

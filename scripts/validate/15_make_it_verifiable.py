@@ -33,7 +33,7 @@ miv_contracts = [
         "Images supplement red-capable checks; they do not replace red/green proof",
         "Link captured UI images in the contract's evidence columns",
         "Matt Pocock",
-        "[LICENSE](LICENSE)",
+        "[LICENSE.txt](LICENSE.txt)",
     ]),
     (miv_dir / "agents" / "openai.yaml", [
         "allow_implicit_invocation: true",
@@ -55,7 +55,7 @@ miv_contracts = [
         "| Claude Code |", "| Codex |", "| T3 Code |", "| Cursor |", "unverified",
     ]),
     (root / "NOTICE.md", [
-        "skills/make-it-verifiable/LICENSE",
+        "skills/make-it-verifiable/LICENSE.txt",
         "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/diagnosing-bugs",
         "writing-for-agents",
     ]),
@@ -100,9 +100,9 @@ if "disable-model-invocation" in miv_core:
 if re.search(r"\b(?:Claude|Codex|Cursor|T3)\b|t3_[a-z_]+|\bSkill tool\b|\$(?:TMPDIR|TEMP)\b|%TEMP%", miv_core):
     raise SystemExit("make-it-verifiable core must stay host-agnostic")
 # Git can check text out with CRLF on Windows; compare the unchanged license text.
-if hashlib.sha256((miv_dir / "LICENSE").read_text(encoding="utf-8").encode("utf-8")).hexdigest() != "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5":
+if hashlib.sha256((miv_dir / "LICENSE.txt").read_text(encoding="utf-8").encode("utf-8")).hexdigest() != "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5":
     raise SystemExit("make-it-verifiable must retain the exact pinned upstream MIT license")
 if {p.relative_to(miv_dir).as_posix() for p in miv_dir.rglob("*") if p.is_file()} != {
-    "SKILL.md", "LICENSE", "agents/openai.yaml", "references/feedback-loops.md", "references/hosts.md",
+    "SKILL.md", "LICENSE.txt", "agents/openai.yaml", "references/feedback-loops.md", "references/hosts.md",
 }:
     raise SystemExit("make-it-verifiable must contain only its skill, license, invocation metadata, and two references")
