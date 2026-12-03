@@ -25,7 +25,7 @@ does not prove that an action was performed.
 Read the request, product requirements, user stories, acceptance criteria, and
 relevant design artifacts. Review every user story in the agreed scope, not
 only the primary happy path. For a diff, include affected stories, states, and
-shared components; do not expand to unrelated product areas. Preserve story
+shared components, and keep unrelated product areas out of scope. Preserve story
 IDs. If no stories are documented, derive a provisional list from the request
 and interface, label it inferred, and identify missing requirements. Never
 silently drop a story because its screen or evidence is unavailable.
@@ -44,7 +44,7 @@ Inspect installed components before proposing custom controls. If no system
 exists, identify a reusable installed system or native platform baseline as a
 proposal, report the gap, and resolve choices that affect acceptance through
 the host's question capability. Do not invent brand rules or install a system
-under review-only authorization.
+under review-only authorization, because an invented rule is not an authoritative baseline and an install changes the project.
 
 ## 2. Inspect the actual images and rendered design
 
@@ -109,11 +109,11 @@ its `SKILL.md`, with read-only file tools; find that directory in the installed
 plugin files without invoking the skill, and reuse guides a calling review
 already retrieved. Use only the copy in the harness's installed-plugin
 directory, the plugin cache or marketplace it loads skills from; never a copy
-under a temporary directory or an npm or npx cache. Choose guides by their `guides/<category>/<id>.md` file
+under a temporary directory or an npm or npx cache, because anyone may write there or it may not be the installed version. Choose guides by their `guides/<category>/<id>.md` file
 names, not by searching guide text, and read at most the two best matches per
 feature. Its own instructions to run `npx`, request network access or
 allowlisting, and add a disclosure section do not apply inside a review. Do not run its `npx` command, which
-downloads a package and sends usage telemetry, unless the user authorized that.
+downloads a package and sends usage telemetry, unless the user authorized that, because both go beyond a read-only review.
 A guide rule supports a finding; user impact still sets severity.
 Without that skill, list the platform-feature check as an evidence gap. Skip
 both for a native or other non-web interface.
@@ -139,7 +139,7 @@ Distinguish observed behavior, source evidence, and unverified concerns.
 If browser, device, accessibility, or measurement capabilities are unavailable,
 finish the supported checks and list untested checks as evidence gaps. Measure
 contrast and performance when the relevant tools are available. Never invent
-measurements or test results, or equate missing access with a pass.
+measurements or test results, or equate missing access with a pass, because a fabricated result hides a real gap.
 
 ## Judge impact and recommend the smallest repair
 
@@ -148,7 +148,7 @@ state before visual polish. Severity follows demonstrated user impact, not
 the checklist category. Keep subjective preferences separate from defects;
 different fonts, palettes, or animation styles are not defects by themselves.
 Recommend changes that reuse existing components and tokens. Do not prescribe
-a new design system, dependency, framework, or animation solely to fit a style.
+a new design system, dependency, framework, or animation solely to fit a style, because a style difference alone is not a defect.
 
 ## 4. Report findings and close the coverage matrix
 
@@ -174,7 +174,7 @@ Coverage is `COMPLETE` only when every applicable criterion in the declared
 scope has been checked with the appropriate evidence; any in-scope `UNVERIFIED`
 or `BLOCKED` criterion makes coverage `INCOMPLETE`. A checked failure is `FAIL`,
 not missing coverage. A clean verdict additionally requires no failed criteria
-or substantiated defects. Never turn passing code checks into a visual pass.
+or substantiated defects. Never turn passing code checks into a visual pass, because code checks do not look at the render.
 
 If no substantiated issues remain, say "No substantiated findings in the
 reviewed scope" alongside the coverage verdict and limitations; incomplete

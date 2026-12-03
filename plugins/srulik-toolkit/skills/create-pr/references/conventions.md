@@ -24,7 +24,7 @@ When repository evidence is insufficient:
 - Keep the summary specific and omit a period.
 - Body: `Summary`, `Evidence`, `Merge danger`, and `Blast radius`; add `Why` only when the motivation is not evident. Use the review guidance below to fill them.
 - Create a non-draft PR unless the user requested a draft.
-- Do not assign reviewers, labels, milestones, or projects without repository evidence or a user request.
+- Assign reviewers, labels, milestones, or projects only with repository evidence or a user request.
 
 ## Title and body
 
@@ -33,7 +33,7 @@ Keep both as short as the repository permits. A title names the outcome and why 
 - Weak: `perf(server): negotiate permessage-deflate on the websocket`
 - Better: `perf(server): cut websocket frame size by 70%+ with compression`
 
-Open the body with the problem in the user's terms, then the fix. Do not lead with an inventory of removed functions and touched entry points:
+Open the body with the problem in the user's terms, then the fix. Do not lead with an inventory of removed functions and touched entry points, because it hides the problem the change solves:
 
 - Weak: "Removed implicit workspace carry-over from every new-thread entry point. Deleted buildContextualThreadOptions and the sidebar seed-context machinery."
 - Better: "My new-worktree default was ignored when starting threads from an existing worktree. Now the configured defaults always apply."
@@ -66,10 +66,12 @@ the nearest applicable heading.
 - **Merge danger:** state whether this is a two-way door or a one-way door and why.
   A code revert may not undo deleted data, migrations, public actions, or external
   side effects. Describe recovery prerequisites when they matter; do not run a
-  deployment or destructive action just to prove reversibility.
+  deployment or destructive action just to prove reversibility, because the
+  proof would cause the side effect it describes.
 - **Blast radius:** name the affected callers, users, data, or services and the
   boundaries supported by inspection or checks. Explain a risk that changes the
-  review decision; avoid unsupported claims that a change is safe or isolated.
+  review decision, and claim that a change is safe or isolated only when
+  inspection or checks support it.
 
 Do not repeat the title, list every changed file, narrate routine commands, add generic benefits, or claim safety, completeness, performance, or compatibility without evidence. Link an issue only when the relationship is verified. Use closing keywords only when merge should close that issue.
 

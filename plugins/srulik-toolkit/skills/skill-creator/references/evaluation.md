@@ -15,7 +15,8 @@ Use [schemas](schemas.md) as the single artifact contract.
 For creation compare `with_skill` with `without_skill`: the baseline is a fresh
 session with no target skill. For improvement preserve an immutable snapshot of the target before any
 edit and compare `with_skill` with `old_skill`. Do not reuse the authoring
-conversation as an independent baseline. Use identical inputs, provider,
+conversation as an independent baseline, because it already holds the skill's
+context. Use identical inputs, provider,
 model, settings and permissions within each pair. A provider/model change is a
 new comparison, not a way to turn a failed run into a pass.
 
@@ -26,14 +27,16 @@ output directory, and expected artifacts. Start paired runs together when
 capacity permits; otherwise run fresh isolated sessions serially. Keep child
 settings within the parent's authority and record the actual native mapping.
 If independent sessions are unavailable, disclose the limitation and do not
-claim a comparative benchmark.
+claim a comparative benchmark, because runs that share a session are not
+independent.
 
 Use `iteration-N/eval-ID-name/CONFIG/run-N/outputs/`; keep one shared
 `eval_metadata.json` in the eval directory. Save grades beside each `outputs/`
 with evidence from actual files. Capture timing/tokens when the host supplies
 them; omit unavailable fields. A measured zero is valid, an invented zero is
 not. Use scripts for deterministic assertions and [grader](../agents/grader.md)
-for judgment requiring evidence. Never grade only the final assistant claim.
+for judgment requiring evidence. Never grade only the final assistant claim, because the claim can differ from
+what the files show.
 
 From this skill's directory:
 
@@ -53,7 +56,7 @@ repair missing evidence rather than accepting a partial complete-looking run.
 ## Review before revising
 
 Use the bundled generator, not a custom replacement viewer. It writes a static,
-offline file, starts no server, and never stops another process. Present the
+offline file, starts no server, and leaves other processes running. Present the
 actual artifact through the host's supported file/HTML surface. The reviewer
 can inspect Outputs and Benchmark and export completed feedback as JSON.
 Validate completed feedback against the current run IDs before consuming it:
@@ -65,7 +68,8 @@ python3 eval-viewer/generate_review.py /absolute/path/iteration-1 \
 
 Synthetic feedback proves the round trip only. Record actual human acceptance
 or requested changes separately. Do not treat blank unsubmitted feedback as
-acceptance or claim to have opened an artifact that was merely written.
+acceptance or claim to have opened an artifact that was merely written,
+because only submitted feedback records a human decision.
 
 For covered revisions, execute within the approved plan through
 `implement-plan`, produce a new `iteration-N`, rerun affected actual tasks and

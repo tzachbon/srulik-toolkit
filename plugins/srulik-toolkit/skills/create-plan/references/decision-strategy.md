@@ -53,7 +53,7 @@ When alternatives are real, compare against explicit drivers. A compact decision
 Option | Outcome fit | Evidence | Cost | Time | Risk | Reversibility | Dependencies | Long-term burden
 ```
 
-Do not convert subjective scores into false precision. Explain decisive tradeoffs in prose.
+Do not convert subjective scores into false precision, because a numeric score implies a measurement that never happened. Explain decisive tradeoffs in prose.
 
 ## Plan structure additions
 

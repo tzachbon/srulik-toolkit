@@ -36,7 +36,7 @@ other layout and timing choices need evidence of a user problem.
   meaningful images need alternatives; decorative imagery should be ignored
   by assistive technology. Visible labels and accessible names should agree.
 - Walk keyboard order, visible focus, activation, modal containment and focus
-  return, and escape routes. Focused controls must not be hidden by sticky UI.
+  return, and escape routes. Focused controls must not be hidden by sticky UI, because a keyboard user then cannot see where focus is.
   Check headings, landmarks, reading order, and skip navigation where relevant.
 - Check zoom, text scaling, and reflow without lost content or functionality.
   For applicable web content, test WCAG text resize at 200% and reflow at
@@ -73,7 +73,7 @@ other layout and timing choices need evidence of a user problem.
 - Exercise loading, empty, no-results, partial, error, timeout, and success
   states. Preserve entered data on failure and make retry behavior clear.
 - Distinguish success from pending work. Important information must remain
-  available long enough to use; transient toasts must not be the sole record.
+  available long enough to use; transient toasts must not be the sole record, because they can vanish before a person reads them.
 - For destructive actions or unsaved input, check proportionate confirmation,
   undo, or recovery. Inspect behavior without executing unauthorized effects.
 
@@ -88,7 +88,7 @@ other layout and timing choices need evidence of a user problem.
   overflow disclosures should work by keyboard and pointer.
 - Assess hierarchy, grouping, reading order, text size, line length, and line
   spacing against real content and audience. Do not enforce arbitrary font,
-  spacing, or breakpoint values as universal accessibility requirements.
+  spacing, or breakpoint values as universal accessibility requirements, because no accessibility criterion sets them.
 - Compare repeated components with existing tokens: typography, color roles,
   spacing, alignment, icons, borders, elevation, and interaction states.
   Flag inconsistency when it obscures meaning or conflicts with the system.
@@ -107,7 +107,7 @@ other layout and timing choices need evidence of a user problem.
   waits. Reserve space for async content and media where relevant.
 - Recommend performance changes only for an observed problem or supported
   source finding. Record measurements and conditions when available; avoid
-  invented timings, mandatory animation, or arbitrary list-size thresholds.
+  invented timings, mandatory animation, or arbitrary list-size thresholds, because none of them is evidence of a user problem.
 
 ## Charts and data displays
 

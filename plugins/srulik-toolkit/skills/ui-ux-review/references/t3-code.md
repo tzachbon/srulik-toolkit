@@ -7,7 +7,7 @@
 | Stories, requirements, tokens, components | Native file reads and repository search; inspect supplied artifacts before connected sources. |
 | Direct image inspection | Native `view_image` for local images; inspect the returned image itself. Capture tools and image-generation success messages are not image inspection. |
 | Browser interaction requested by the user | `preview_status`, then `preview_open` when no tab can be automated; use snapshot locators and close tabs opened for the review. |
-| Validation of the agent's own edits | Never use `preview_*`; use the project's authorized browser/test harness, capture renders, then open the images with the native image viewer. |
+| Validation of the agent's own edits | Never use `preview_*`, since the row above limits them to browser interaction the user requested; use the project's authorized browser/test harness, capture renders, then open the images with the native image viewer. |
 | Device interaction | `device_list`, `device_open`, returned launcher, and `device_screenshot`; preserve the supplied launcher flags. |
 | Clarification | Native asynchronous question tool during ongoing work; follow its restrictions for approvals and secrets. |
 

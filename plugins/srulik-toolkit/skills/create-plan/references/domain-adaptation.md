@@ -2,7 +2,7 @@
 
 Use this reference when the planning domain is not covered by a specialist route, or when a mixed-domain task has a substantial surface outside the existing references.
 
-Do not invent a domain template first. Derive the specialist checks from the root planning contract.
+Do not invent a domain template first, because a template written before the route carries checks the domain may not need. Derive the specialist checks from the root planning contract.
 
 ## Derive the route
 
@@ -48,7 +48,7 @@ Use the pressure-test lenses from `grilling.md`.
 
 ## Build domain-specific validation
 
-Translate "done" into evidence native to the domain. Avoid generic validation such as "review" or "ensure quality".
+Translate "done" into evidence native to the domain. Avoid generic validation such as "review" or "ensure quality", because it names no observable evidence.
 
 Possible evidence classes include:
 

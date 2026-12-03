@@ -38,6 +38,7 @@ and blocked work, with the commit and evidence that justify each transition.
 ## 3. Choose isolation and delegation
 
 Invoke [agent-swarm](../agent-swarm/SKILL.md) when work benefits from children.
+When the running model is named in the [model notes](../../references/claude-models.md), read that file.
 Use its live capability discovery, bounded briefs, isolation, and return contract.
 Follow its [model selection](../agent-swarm/SKILL.md#model-selection) for executors
 and reviewers: assess task complexity and consequences, then remaining usage and
@@ -47,7 +48,8 @@ branch off the agreed base. Verify each child's actual workspace binding before
 dispatch; a path in its prompt does not change the harness's workspace binding.
 If isolation is unavailable, serialize writers. If children are unavailable or
 the handoff costs more than the task, execute ready tasks inline and disclose it.
-Respect machine resource limits; parallel tasks do not authorize parallel heavy jobs.
+Respect machine resource limits; parallel tasks do not authorize parallel heavy jobs,
+because concurrent heavy jobs can exhaust the machine.
 
 ## 4. Execute the ready frontier
 
@@ -61,14 +63,16 @@ commit or patch, exact checks and results, and remaining gaps through the parent
 For failures, inspect evidence and attempt a materially different authorized
 route. Keep dependent tasks blocked; continue independent work when safe.
 Escalate missing authority or a plan change instead of widening scope or claiming
-success. Do not repeat the same failing attempt indefinitely.
+success. Do not repeat the same failing attempt indefinitely, because a repeat without
+new evidence fails the same way.
 
 ## 5. Integrate and verify
 
 Inspect each result against the task contract before accepting it. Serialize
 integration into the agreed branch, preserve unrelated work, and resolve conflicts
 from both sides' intent using [resolving-merge-conflicts](../resolving-merge-conflicts/SKILL.md).
-Do not rewrite published history or merge into the base branch without authorization.
+Do not rewrite published history or merge into the base branch without authorization,
+because both change history other people depend on.
 Run the task's checks on the integrated state. If an earlier contract changes,
 revalidate affected tasks and refresh running executors before accepting stale work.
 Only then unblock dependents and dispatch the next ready frontier.
@@ -76,7 +80,8 @@ Only then unblock dependents and dispatch the next ready frontier.
 ## 6. Review, deliver, and clean up
 
 When all tasks are integrated, run the plan's final acceptance workflow and required
-repository checks. Local task passes alone do not prove the complete outcome.
+repository checks. Local task passes alone do not prove the complete outcome, because
+integration can break behavior no single task checked.
 Invoke [review-pro-max](../review-pro-max/SKILL.md) on the integrated diff, fix
 supported in-scope defects under implementation authority, and repeat review and
 fixes until the latest complete review of the current integrated state reports
@@ -110,7 +115,8 @@ evidence.
    other paths, rare cases, small costs, or extra tests and guards as optional
    unless evidence shows the changed flow or a supported caller reaches them;
    decline optional findings with a reason, and list them as follow-ups. If a round grew the
-   diff, cut first. Do not agree with a finding just to end the loop. When the
+   diff, cut first. Do not agree with a finding just to end the loop, because a finding
+   accepted without evidence can hide a real defect or add a needless change. When the
    same finding stays disputed after two replies, stop and show both sides to
    the user.
 3. After fixes, repeat affected checks and the final acceptance workflow, then

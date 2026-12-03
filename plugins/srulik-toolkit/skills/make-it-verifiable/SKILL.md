@@ -16,6 +16,8 @@ A change is **verifiable** when every **claim** it makes has a **check** you hav
 
 **Contract mode** runs before the change exists and returns the checks that will prove it. Run audit mode after a change to find every claim without a proven check and prove it. Contract mode writes check artifacts only and leaves application behavior as it is. When the caller keeps the workspace read-only, work in a scratch copy outside it and hand the artifacts back as the first task of the guarded work.
 
+When the running model is named in the [model notes](../../references/claude-models.md), read that file.
+
 ## Capabilities
 
 This needs running commands, a scratch copy outside the workspace, and asking the user. Read [host mappings](references/hosts.md) for the current host. On an undocumented host, show the capability mapping, label it untested, and act after the user confirms.
@@ -34,7 +36,7 @@ Done when no inspected caller or acceptance condition lacks a claim.
 
 Climb the ladder in [feedback loops](references/feedback-loops.md) and take the first rung that observes the claim directly. Assert the exact claim, not that the code ran. A check that reads a plan, spec, or other description of the change proves only that the text exists; a claim about behavior or an outcome needs a check of the effect itself, or a scripted human step. Hand a new test at a code seam to `tdd`, which owns the red-green loop there.
 
-For UI changes, plan screenshots of the actual interface, or a recording when interaction matters, so reviewers can see the claimed result. Record the screen, state, viewport, and capture steps; prefer before/after images when they make the change clearer. In audit mode, inspect the captured media and match it to the tested revision. Images supplement red-capable checks; they do not replace red/green proof. If capture is unavailable, report that evidence gap explicitly.
+For UI changes, plan screenshots of the actual interface, or a recording when interaction matters, so reviewers can see the claimed result. Record the screen, state, viewport, and capture steps; prefer before/after images when they make the change clearer. In audit mode, inspect the captured media and match it to the tested revision. Images supplement red-capable checks; they do not replace red/green proof, because an image cannot fail when its claim is false. If capture is unavailable, report that evidence gap explicitly.
 
 Done when each claim names one red-capable, tight check, or one scripted human step.
 

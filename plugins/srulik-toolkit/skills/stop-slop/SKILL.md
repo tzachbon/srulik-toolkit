@@ -10,9 +10,9 @@ Make the writing easier to understand without changing what the author means. Ap
 
 ## Protect the content
 
-Preserve facts, qualifications, attribution, technical terms, and the strength of the original claim. Keep uncertainty where the evidence requires it. Do not turn a possibility into a promise, correlation into causation, or one opinion into consensus.
+Preserve facts, qualifications, attribution, technical terms, and the strength of the original claim. Keep uncertainty where the evidence requires it. Do not turn a possibility into a promise, correlation into causation, or one opinion into consensus, because that claims more than the evidence supports.
 
-Retain the author's intended point of view, warmth, humor, and level of formality. Do not invent opinions, memories, experiences, or deliberate mistakes to make prose sound personal. Keep quotations faithful and leave code, commands, identifiers, and legal text intact unless their revision is within scope.
+Retain the author's intended point of view, warmth, humor, and level of formality. Do not invent opinions, memories, experiences, or deliberate mistakes to make prose sound personal, because readers would trust experiences that never happened. Keep quotations faithful and leave code, commands, identifiers, and legal text intact unless their revision is within scope.
 
 Keep headings, lists, alt text, descriptive link labels, and other structure that supports navigation or accessibility. Preserve required fields and destination-specific markup. Concision should reduce the reader's effort, not remove context they need.
 
@@ -24,7 +24,7 @@ Keep headings, lists, alt text, descriptive link labels, and other structure tha
 4. **Make sentences easier to follow.** Split dense clauses, vary sentence length where it helps, and prefer active voice when the actor matters and is known. Keep passive voice when it accurately emphasizes the result or the actor is unknown. Remove redundant modifiers without deleting meaningful degree, timing, or uncertainty.
 5. **Match the venue.** Use emphasis, punctuation, headings, and paragraph breaks to guide reading. Reduce decorative formatting and repetitive label-and-colon bullets; preserve structure that carries information. Follow the requested style instead of imposing universal bans on particular words or punctuation.
 
-For example, replace "The update represents a significant improvement in processing efficiency" with the measured change if it is available. If the evidence only says that an update occurred, say that. Do not invent a number to make a sentence more concrete.
+For example, replace "The update represents a significant improvement in processing efficiency" with the measured change if it is available. If the evidence only says that an update occurred, say that. Do not invent a number to make a sentence more concrete, because readers take a number as measured.
 
 ## Check evidence and output
 

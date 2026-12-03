@@ -5,7 +5,7 @@ description: Research any topic's history, context, decisions, and current flow,
 
 # Tour
 
-Turn a topic into an evidence-backed story: why it exists, how it evolved, and how it works now. Lead with the current state at a glance, then reveal the history and supporting detail. Do not trade accuracy for a smoother narrative.
+Turn a topic into an evidence-backed story: why it exists, how it evolved, and how it works now. Lead with the current state at a glance, then reveal the history and supporting detail. Do not trade accuracy for a smoother narrative, because the reader takes the story as the sourced record.
 
 ## Research the story
 
@@ -19,7 +19,7 @@ Invoke `$research` for every tour. Request **very thorough** depth and **chat-on
 
 After research, separate verified facts, user decisions, inferences, and unresolved gaps. Cite material claims where they appear. Commit history proves what changed; state motivation as fact only when an authoritative source supports it.
 
-If an unresolved gap would materially change the tour's scope, chronology, or interpretation, grill the user after the initial research: ask 1–3 independently answerable questions and recommend an interpretation when evidence supports one. Then invoke `$research` again for targeted follow-up. Do not interrupt for harmless omissions.
+If an unresolved gap would materially change the tour's scope, chronology, or interpretation, grill the user after the initial research: ask 1–3 independently answerable questions and recommend an interpretation when evidence supports one. Then invoke `$research` again for targeted follow-up. Do not interrupt for harmless omissions, because each question costs the user attention that only material gaps justify.
 
 ## Show the central idea
 
@@ -61,4 +61,4 @@ Use this shape, omitting only an empty uncertainty section:
 
 Write the complete tour to a collision-safe, OS-managed temporary Markdown file outside the repository. Use a safe topic slug in the filename when the runtime supports it. If writing fails, return the complete tour in chat and report the artifact failure.
 
-In chat, give the at-a-glance summary, include the visual or its artifact link, and link the complete temporary Markdown file with its absolute path. If evidence is insufficient, deliver a clearly bounded partial tour and preserve the gaps; never invent connective history.
+In chat, give the at-a-glance summary, include the visual or its artifact link, and link the complete temporary Markdown file with its absolute path. If evidence is insufficient, deliver a clearly bounded partial tour and preserve the gaps; never invent connective history, because an invented link reads as a sourced fact.

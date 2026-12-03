@@ -47,7 +47,7 @@ Every coding plan must include a `## Technical / Coding` section. Keep it propor
 
 ### High-Level Design
 
-Show the affected system or component boundaries and the relevant data or control flow. Invoke `show-me` during planning and use its smallest useful visual: Mermaid flow, call tree, component tree, file tree, pseudocode, or diff. Do not create a large diagram when a compact code-shape sketch communicates the design.
+Show the affected system or component boundaries and the relevant data or control flow. Invoke `show-me` during planning and use its smallest useful visual: Mermaid flow, call tree, component tree, file tree, pseudocode, or diff. Do not create a large diagram when a compact code-shape sketch communicates the design, because the larger diagram adds reading time without adding information.
 
 ### System APIs
 
@@ -61,7 +61,7 @@ For non-simple changes, apply these implementation constraints:
 
 - Reuse existing modules, standard-library or platform features, and installed dependencies before adding code.
 - Split code by cohesive responsibility when that improves readability or testing; move domain behavior out of inline handlers or orchestration code that mixes responsibilities.
-- Do not add one-use interfaces, factories, wrappers, or speculative extension points merely to satisfy SOLID terminology.
+- Do not add one-use interfaces, factories, wrappers, or speculative extension points merely to satisfy SOLID terminology, because each adds indirection that no second use pays for.
 - Prefer 50-80 lines for each authored production-code file. Tests, generated code, data, and configuration are excluded. A cohesive production file may exceed 80 lines only when the plan records why splitting it would make ownership or readability worse.
 
 ## Task boundaries
@@ -70,7 +70,7 @@ Use independently testable deliverables. Fold setup, configuration, scaffolding,
 
 For TDD-oriented repositories, make the red/green/refactor cycle explicit where it matches existing practice. Do not impose TDD when another validation strategy is more appropriate.
 
-Prefer steps small enough to execute reliably, but do not optimize for arbitrary minute counts. The right boundary is an outcome with its own evidence and review gate.
+Prefer steps small enough to execute reliably, but do not optimize for arbitrary minute counts, because a time estimate does not mark a reviewable outcome. The right boundary is an outcome with its own evidence and review gate.
 
 ## Execution detail
 
@@ -89,7 +89,7 @@ Prefer executable evidence:
 - performance measurements for performance-sensitive changes
 - deployment health checks and rollback verification for production changes
 
-Verification commands must be repository-specific and verified. Never invent commands.
+Verification commands must be repository-specific and verified. Never invent commands, because the executor runs them as written.
 
 ## High-risk changes
 

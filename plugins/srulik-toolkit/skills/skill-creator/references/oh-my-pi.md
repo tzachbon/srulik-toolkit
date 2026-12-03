@@ -20,5 +20,5 @@ launches local children.
 Isolated testing of an uninstalled revision through a disposable profile
 (`omp --profile <name>`) or a `--config` overlay whose `extensions` entry names
 the checkout's plugin directory is unverified. Never edit a shared profile to
-test. Record the OMP version, model and observed evidence; leave other
+test, because other sessions use it. Record the OMP version, model and observed evidence; leave other
 configurations unverified.

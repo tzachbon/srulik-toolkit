@@ -21,13 +21,13 @@ See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking g
 
 ## Seams: where tests go
 
-A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.
+A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals, so that a refactor behind the seam keeps them passing.
 
-**Test only at agreed seams.** Before writing a test, state the public seam under test and obtain the user's agreement unless the current request already names that seam. Do not write a test against an unconfirmed boundary. Agreement focuses the work on critical behavior instead of incidental implementation details.
+**Test only at agreed seams.** Before writing a test, state the public seam under test and obtain the user's agreement unless the current request already names that seam. Do not write a test against an unconfirmed boundary, because the boundary may still move. Agreement focuses the work on critical behavior instead of incidental implementation details.
 
 Ask: "What's the public interface, and which seams should we test?"
 
-If the interface shape is unsettled, choose the narrowest stable boundary that callers rely on. Keep implementation choices behind that boundary, contain the change in one area, and do not expose internals to make a test easier. Ask one concise question when two reasonable seams would produce different APIs or coverage.
+If the interface shape is unsettled, choose the narrowest stable boundary that callers rely on. Keep implementation choices behind that boundary, contain the change in one area, and do not expose internals to make a test easier, because callers start to depend on what is exposed. Ask one concise question when two reasonable seams would produce different APIs or coverage.
 
 ## Anti-patterns
 
@@ -40,4 +40,4 @@ If the interface shape is unsettled, choose the narrowest stable boundary that c
 - **Red before green.** Write one test and run it. Confirm that it fails for the expected missing behavior before changing implementation code.
 - **Minimum green.** Add only the implementation needed to pass that test. Run it and confirm the behavior passes.
 - **One slice at a time.** Finish one seam, one failing test, and one minimum implementation before starting the next cycle.
-- **Refactor after green.** Refactor only when the passing behavior stays unchanged and the agreed tests remain green. Do not add future behavior during cleanup.
+- **Refactor after green.** Refactor only when the passing behavior stays unchanged and the agreed tests remain green. Do not add future behavior during cleanup, because no failing test asked for it.

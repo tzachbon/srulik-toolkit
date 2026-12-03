@@ -30,7 +30,8 @@ before proceeding. Missing capabilities remain explicit limitations.
 Invoke `create-plan` for every skill creation or edit, including small changes.
 Its output must cover the target, expected behavior, fixtures, acceptance
 criteria, baseline, feedback revisions, and validation. Use the references as
-design evidence during planning; do not write target skill files then.
+design evidence during planning; do not write target skill files then, because
+planning alone does not authorize those writes.
 
 Planning alone does not authorize implementation. Obtain the required decisions
 and implementation authorization, then invoke `implement-plan` with that plan.
@@ -39,7 +40,8 @@ authorization within its scope.
 
 When executing an already approved authoring task, verify that it covers this
 change and consume these references **inside that task**. Do not recursively
-restart the top-level skill or ask for an identical plan. Every logical change
+restart the top-level skill or ask for an identical plan, because the approved
+task already carries that plan. Every logical change
 still needs an approved plan and execution through `implement-plan`; there is
 no small-edit exemption. New requirements or feedback outside the covered
 revision return to planning before another edit.
@@ -59,7 +61,8 @@ capacity; serial fresh sessions are valid when child concurrency is unavailable.
 Grade actual outputs with [grader guidance](agents/grader.md), then aggregate
 and inspect [analysis guidance](agents/analyzer.md). Missing runs or evidence
 are incomplete, not passes. Never substitute characters for tokens or fabricate
-unavailable telemetry.
+unavailable telemetry, because the benchmark would then report numbers nobody
+measured.
 
 Generate the bundled static review artifact and present it before revising
 from feedback. Distinguish synthetic fixture feedback from human acceptance.

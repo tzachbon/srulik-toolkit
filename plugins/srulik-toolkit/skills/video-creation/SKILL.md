@@ -10,7 +10,7 @@ frame, screenshots each frame, and ffmpeg joins them, so every rebuild is identi
 no video editor is needed.
 
 Copy the [starter template](assets/template/README.md) into the user's project; never
-edit the bundled copy. It needs Node, ffmpeg, and `playwright-core` with Chromium. If one
+edit the bundled copy, because every later video starts from it. It needs Node, ffmpeg, and `playwright-core` with Chromium. If one
 is missing, name it and stop before capture. Read [pipeline detail](references/pipeline.md)
 for each step and [match the brand](references/brand-feel.md) for the look.
 
@@ -23,7 +23,8 @@ for each step and [match the brand](references/brand-feel.md) for the look.
    loop with per-frame timestamps and named marks. The capture changes no data: abort
    every request that is not a read, answer event and analytics posts locally, cancel
    dialogs instead of confirming them, and blur people's names and customer data. Ask
-   the user for sign-in state; read secrets from the environment and never print them.
+   the user for sign-in state; read secrets from the environment and never print them,
+   because printed secrets end up in logs and recordings.
 3. **Scenes.** One scene section per scene on a 1920x1080 stage. Take fonts, palette,
    logo, type scale, margins and motion from the brand's own sources as tokens.
 4. **Timeline.** Scene durations compute the start times. `seek(t)` sets every element
@@ -40,7 +41,7 @@ for each step and [match the brand](references/brand-feel.md) for the look.
 
 ## Trust rules
 
-- **Real footage only.** Never mock up a screen that does not exist.
+- **Real footage only.** Never mock up a screen that does not exist, because the video claims to show the real product.
 - **Verbatim quotes.** Quoted text matches its source word for word; trims are marked.
 - **Sourced numbers.** Every number on screen has a written source.
 - **Capture changes no data.** A take that wrote real data is discarded and reported.

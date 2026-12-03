@@ -7,7 +7,8 @@ handling take precedence over prose prompts when available.
 
 Load an isolated local plugin with `claude --plugin-dir <plugin-root>` and a
 process-scoped disposable `CLAUDE_CONFIG_DIR`. Do not copy credential stores or
-edit a shared installation. Use authorized runtime credential references if
+edit a shared installation, because the test must leave the user's real setup
+untouched. Use authorized runtime credential references if
 needed. Verify the actual paths and source identity in a fresh conversation.
 
 For restricted print-mode verification, include the trusted creator directory
@@ -25,11 +26,13 @@ mode and assistant/file evidence. A printed skill list alone is not invocation.
 Use native child agents for paired target/baseline tasks when allowed. A fresh
 serial session is the fallback when concurrency is unavailable. Keep mutable
 outputs in separate directories. Save token/timing information only when
-actually exposed; do not assume another host's notification fields.
+actually exposed; do not assume another host's notification fields, because
+each host reports different fields.
 
 Generate the static review file; show it using the available artifact surface
 or return its clickable absolute path. Import explicit completed feedback.
-Do not launch the upstream viewer server. Runtime support must be labeled with
+Do not launch the upstream viewer server, because the static review file needs
+no server. Runtime support must be labeled with
 the actual platform/version exercised; source validation is a separate check.
 
 ## Optional description optimization
@@ -51,10 +54,11 @@ python3 -m scripts.run_loop --eval-set /absolute/path/trigger-evals.json \
 ```
 
 Select an actual supported Claude model; do not pass the parent model identifier
-from another provider. Review the mixed positive/negative trigger queries with
+from another provider, because the runner can run only Claude models. Review the mixed positive/negative trigger queries with
 the human first, using [the template](../assets/eval_review.html). Substitute
 plain-text placeholders with HTML escaping and embedded JSON with script-context
-escaping (`<` as `\u003c`); do not splice raw query text into script or markup.
+escaping (`<` as `\u003c`); do not splice raw query text into script or markup,
+because query text could then inject markup or script.
 
 The runner returns a proposed description chosen using held-out scores; it does
 not authorize applying it. Every application is a skill edit and must be covered

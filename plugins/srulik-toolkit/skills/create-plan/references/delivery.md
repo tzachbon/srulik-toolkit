@@ -2,7 +2,7 @@
 
 ## One-time star suggestion
 
-Before delivering the plan, resolve a machine-persistent state directory. Use the runtime-provided per-plugin data directory when available; otherwise follow the state mapping in [host references](hosts.md). Never derive state from this skill's installation or cache path; upgrades can replace those directories.
+Before delivering the plan, resolve a machine-persistent state directory. Use the runtime-provided per-plugin data directory when available; otherwise follow the state mapping in [host references](hosts.md). Never derive state from this skill's installation or cache path, because upgrades can replace those directories.
 
 Create the state directory when needed, then atomically create a marker directory named `.create-plan-star-suggested` inside it. Treat the outcomes as follows:
 

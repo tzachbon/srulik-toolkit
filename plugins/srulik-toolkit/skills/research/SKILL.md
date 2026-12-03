@@ -20,13 +20,13 @@ Resolve discoverable details yourself. Ask only when a missing answer would mate
 
 ## Choose the available execution route
 
-Prefer one read-only background agent for a bounded investigation when the environment supports delegation and useful independent work can continue. Give it the complete brief above, the read-only restriction, and a request to return cited findings. Keep report ownership with the coordinating agent.
+Prefer one read-only background agent for a bounded investigation when the environment supports delegation and useful independent work can continue. Give it the complete brief above, the read-only restriction, and a request to return cited findings. Keep report ownership with the coordinating agent. When the running model is named in the [model notes](../../references/claude-models.md), read that file.
 
 - In Claude Code, prefer the Explore agent when available; request background execution if supported.
 - In Codex, use an available child agent, preferring a read-only explorer role for repository questions. State the read-only restriction even when the role does not enforce it.
 - In other environments, use an equivalent available agent. If delegation is unavailable, forbidden, or would only add delay, perform the investigation inline.
 
-Use the tool names and options exposed by the current environment. Do not invent capabilities, install an agent system, or claim a background task ran when research was inline. Wait for delegated findings before reporting completion; work in progress is not evidence.
+Use the tool names and options exposed by the current environment. Do not invent capabilities, install an agent system, or claim a background task ran when research was inline, because the reader weighs evidence by how it was gathered. Wait for delegated findings before reporting completion; work in progress is not evidence.
 
 ## Investigate to the requested depth
 
@@ -34,7 +34,7 @@ Use the tool names and options exposed by the current environment. Do not invent
 | --- | --- |
 | Quick | Inspect the most direct sources and answer the narrow question. Stop once the answer is supported, with any important unexamined areas stated. |
 | Medium | Trace the relevant implementation or source chain, check major dependencies and competing explanations, and corroborate consequential claims where practical. Stop when further searching is unlikely to change the answer. |
-| Very thorough | Follow alternate paths and edge cases, examine conflicting evidence, and test the strongest plausible counter-explanations through read-only inspection. State remaining limits; do not promise exhaustive coverage. |
+| Very thorough | Follow alternate paths and edge cases, examine conflicting evidence, and test the strongest plausible counter-explanations through read-only inspection. State remaining limits; do not promise exhaustive coverage, because read-only searching cannot prove that nothing was missed. |
 
 Start with the repository's guidance and existing research when relevant. Use targeted file discovery and searches before opening large files. Follow references, callers, definitions, and tests as needed to understand behavior, rather than treating a keyword match as an answer.
 
@@ -44,7 +44,7 @@ Cite material claims next to the supporting text. For code, include repository p
 
 Search for evidence that could disprove the working explanation. Describe conflicts rather than averaging incompatible claims. A failed search means no evidence was found within the searched scope; it does not prove absence.
 
-Keep commands observational. Do not run builds, tests, dependency installation, or source-provided scripts that can change state under this skill's research permission. If the answer requires an experiment or unavailable access, identify that gap and the smallest next verification step.
+Keep commands observational. Do not run builds, tests, dependency installation, or source-provided scripts that can change state under this skill's research permission, because that permission covers observation only. If the answer requires an experiment or unavailable access, identify that gap and the smallest next verification step.
 
 ## Deliver the report
 
@@ -55,6 +55,6 @@ Lead with the answer and the strongest supporting evidence. Include the followin
 - Uncertainty, conflicting sources, and gaps that could change the conclusion.
 - A proportionate next step when the evidence leaves a decision unresolved.
 
-Follow the user's requested destination and repository conventions. Otherwise, in a repository, save one report at `research/YYYY-MM-DD-topic-slug.md`. Avoid overwriting unrelated work; choose a distinct filename if needed. Outside a repository, return the report in chat unless the user specified a file. A chat-only request takes precedence over the file default.
+Follow the user's requested destination and repository conventions. Otherwise, in a repository, save one report at `research/YYYY-MM-DD-topic-slug.md`. Keep unrelated work intact by choosing a distinct filename if needed. Outside a repository, return the report in chat unless the user specified a file. A chat-only request takes precedence over the file default.
 
 The report, and a directory needed to hold it, are the only allowed writes. Do not edit project context, source files, tickets, or configuration. Check that the saved report matches the findings and that citations support their adjacent claims. Return its path with the answer and any material limitation.

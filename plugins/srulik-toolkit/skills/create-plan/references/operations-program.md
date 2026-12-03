@@ -53,7 +53,7 @@ Identify the dependency chain that determines completion. Distinguish:
 - optional enhancements
 - external blockers
 
-Do not assign exact dates unless they are provided or can be verified. If dates are unknown, plan by dependency order and relative milestones.
+Do not assign exact dates unless they are provided or can be verified, because an unverified date reads as a commitment. If dates are unknown, plan by dependency order and relative milestones.
 
 ## Plan structure additions
 

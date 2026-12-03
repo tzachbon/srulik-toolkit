@@ -1,6 +1,6 @@
 # Dynamic skill discovery
 
-External discovery is mandatory for every non-trivial plan. Inspect installed skills first, but do not use an installed match as a reason to skip external discovery. Discovery is an evidence-gathering step; it does not require loading, recommending, or installing anything.
+External discovery is mandatory for every non-trivial plan. Inspect installed skills first, but do not use an installed match as a reason to skip external discovery, because an external skill may fit the work better. Discovery is an evidence-gathering step; it does not require loading, recommending, or installing anything.
 
 This reference embeds the relevant discovery behavior from `find-skills` so `create-plan` remains self-contained. It does not require `find-skills` to be installed or loaded.
 
@@ -12,7 +12,7 @@ Loading a discovered skill is optional. Never claim that an external candidate w
 
 ## Confidentiality boundary
 
-Redact or generalize confidential terms before external skill discovery. Never send secrets, credentials, private paths, proprietary code or requirements, customer names, internal identifiers, or other confidential context to an external search. Use generic capability terms that preserve the planning question. If safe generalization is not possible for useful discovery, do not transmit the context; record Skill discovery: `INCOMPLETE` and the omitted context category.
+Redact or generalize confidential terms before external skill discovery. Never send secrets, credentials, private paths, proprietary code or requirements, customer names, internal identifiers, or other confidential context to an external search, because an external search service may retain queries. Use generic capability terms that preserve the planning question. If safe generalization is not possible for useful discovery, do not transmit the context; record Skill discovery: `INCOMPLETE` and the omitted context category.
 
 ## Strict-trivial exception
 
@@ -40,11 +40,11 @@ If any condition is false or uncertain, the plan is non-trivial and external dis
    Use `--owner <owner>` only when the task or evidence identifies a trusted source.
 5. Try one focused synonym query only when the first result is weak or inconclusive. Stop after that retry; do not turn plan creation into a marketplace survey.
 
-Record each exact query and its result. A successful search may conclude that no candidate qualifies. If search is unavailable or remains inconclusive after the retry, continue planning but record Skill discovery: `INCOMPLETE` and do not claim complete skill coverage.
+Record each exact query and its result. A successful search may conclude that no candidate qualifies. If search is unavailable or remains inconclusive after the retry, continue planning but record Skill discovery: `INCOMPLETE` and do not claim complete skill coverage, because the unsearched gaps are unknown.
 
 ## Qualify before recommending
 
-Do not recommend a candidate from search rank alone. Verify:
+Do not recommend a candidate from search rank alone, because rank does not show quality or fit. Verify:
 
 - the skill's exact name, package source, purpose, and public installation reference;
 - evidence of adoption, including install count when available;
@@ -74,7 +74,7 @@ For each candidate include:
 
 Load installed candidates at the relevant phase only when they materially improve the work. Discovery alone does not require loading.
 
-After the Expected outcome and Definition of Done are explicit, ask about a planning-critical candidate in the next eligible grilling wave. Ask about execution-only candidates during the execution-and-closure wave. If the user declines, continue with a documented fallback when one exists; otherwise leave the affected decision unresolved. Do not recommend loading an `unverified` candidate.
+After the Expected outcome and Definition of Done are explicit, ask about a planning-critical candidate in the next eligible grilling wave. Ask about execution-only candidates during the execution-and-closure wave. If the user declines, continue with a documented fallback when one exists; otherwise leave the affected decision unresolved. Do not recommend loading an `unverified` candidate, because its quality evidence is missing or weak.
 
 When the user selects installation, ask next about project or global scope and which CLI-detected agents should receive the skill. Record the matching CLI-native action in the execution plan; `create-plan` does not execute it and does not force `.agents/skills` or another directory:
 

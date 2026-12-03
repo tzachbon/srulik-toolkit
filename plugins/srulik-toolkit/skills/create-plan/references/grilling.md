@@ -35,9 +35,9 @@ Every plan requires two explicit and separate foundation decisions:
 
 Before constructing the first wave, inspect the conversation, supplied plans or specifications, and authoritative project artifacts for direct statements of both decisions. An explicit statement in any of those sources closes that item. An inference, recommended answer, or labeled assumption does not. In autonomous mode, a stand-in answer closes the decision it answers and counts as an explicit statement for every check in this protocol, as [autonomous.md](autonomous.md) describes.
 
-Put each missing item on the earliest eligible foundation frontier and ask separate grill questions. When both are missing, ask both as distinct questions in the same first eligible wave; do not combine them or derive one from the other. They occupy two slots within the wave's hard cap of 4, so defer lower-priority frontier questions when needed. Skip only the question whose answer is already explicit in an authoritative source.
+Put each missing item on the earliest eligible foundation frontier and ask separate grill questions. When both are missing, ask both as distinct questions in the same first eligible wave; do not combine them or derive one from the other, because each needs its own explicit answer. They occupy two slots within the wave's hard cap of 4, so defer lower-priority frontier questions when needed. Skip only the question whose answer is already explicit in an authoritative source.
 
-Neither item may be deferred. If interaction is allowed, keep grilling until both are decided. If the user forbids questions and research cannot find an explicit answer, report the missing item as blocking and do not finalize the plan.
+Neither item may be deferred. If interaction is allowed, keep grilling until both are decided. If the user forbids questions and research cannot find an explicit answer, report the missing item as blocking and do not finalize the plan, because only an explicit statement closes the gate.
 
 ## Build the design tree first
 
@@ -53,13 +53,13 @@ For each decision, identify:
 
 The **frontier** is the set of material decisions whose prerequisites are already resolved and that still require user judgment. Only frontier decisions are eligible for the next wave.
 
-Never place two questions in the same wave when one answer could materially change how the other should be asked. Keep dependent questions for the next wave.
+Never place two questions in the same wave when one answer could materially change how the other should be asked, because the second question would rest on an unknown answer. Keep dependent questions for the next wave.
 
 ## Use question waves, not a serial interview
 
 Ask the currently useful frontier as a numbered wave. Default to 2-4 questions per wave, with a hard cap of 4. A one-question wave is valid only when a single decision dominates the frontier or when all other questions depend on it.
 
-Do not dump every unknown at once. Recompute the frontier after every answered wave.
+Do not dump every unknown at once, because many unknowns depend on answers not yet given. Recompute the frontier after every answered wave.
 
 If the frontier contains more than four viable questions, select the four with the highest combination of:
 
@@ -99,7 +99,7 @@ Once the foundation is stable, resolve the plan's shape:
 - success thresholds and acceptance evidence
 - dependencies, ownership, and integration with existing systems or processes
 
-Prefer 2-4 questions. Do not ask downstream shape questions whose wording depends on an unresolved foundation choice.
+Prefer 2-4 questions. Do not ask downstream shape questions whose wording depends on an unresolved foundation choice, because the foundation answer may change or remove them.
 
 ### Layer 3: edges and adversarial pressure
 
@@ -170,7 +170,7 @@ After the user answers a wave:
 7. Recompute the design-tree frontier.
 8. Build the next wave from the new frontier at the appropriate depth layer.
 
-Do not ask the next wave before completing steps 1-7.
+Do not ask the next wave before completing steps 1-7, because the next frontier depends on their results.
 
 ## Drill branches without violating wave discipline
 
@@ -263,7 +263,7 @@ Re-enter research between waves when an answer reveals:
 - a new edge case
 - a change large enough that earlier research may no longer apply
 
-Do not carry a factual uncertainty into another grill wave when available evidence can resolve it first.
+Do not carry a factual uncertainty into another grill wave when available evidence can resolve it first, because a discoverable fact wastes one of the wave's four slots.
 
 ## Completion test
 
