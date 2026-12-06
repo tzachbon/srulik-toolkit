@@ -4,10 +4,11 @@
 rs_dir = skill_root / "research"
 rs_contracts = {
     "SKILL.md": [
-        'Use it unprompted for "how does X work", "why does X" or "where is X" questions that span more than a few files',
-        "for comparing options, choosing a tool or library, or best-practice questions",
-        "as the evidence step before create-plan, diagnosing-bugs or a new feature",
-        "whenever you are about to guess an external fact such as an API, a version or an internal doc",
+        "Start this before searching or answering yourself whenever a question needs evidence you do not already have",
+        '"how does X work", "why does X" or "where is X" questions that span more than a few files',
+        "comparing options, choosing a tool or library, or best-practice questions",
+        "the evidence step before create-plan, diagnosing-bugs or a new feature",
+        "any external fact you would otherwise guess or recall, such as an API limit, a version or an internal doc",
         "## Check past research first",
         "the `research/` folder at the repository root, the `research/` folder in the current directory, and the notes vault",
         "split it into non-overlapping sub-questions, one worker each",

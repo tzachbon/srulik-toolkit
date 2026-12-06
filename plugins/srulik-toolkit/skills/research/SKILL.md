@@ -1,6 +1,6 @@
 ---
 name: research
-description: Investigate a question with cited evidence from code, internal docs and the web, using a few cheap parallel workers and an independent citation check, then save a dated report. Use it unprompted for "how does X work", "why does X" or "where is X" questions that span more than a few files; for comparing options, choosing a tool or library, or best-practice questions; as the evidence step before create-plan, diagnosing-bugs or a new feature; and whenever you are about to guess an external fact such as an API, a version or an internal doc.
+description: Start this before searching or answering yourself whenever a question needs evidence you do not already have: "how does X work", "why does X" or "where is X" questions that span more than a few files; comparing options, choosing a tool or library, or best-practice questions; the evidence step before create-plan, diagnosing-bugs or a new feature; and any external fact you would otherwise guess or recall, such as an API limit, a version or an internal doc. Runs a few cheap parallel workers, rechecks every citation, and saves a dated report with a short answer.
 ---
 
 # Research
