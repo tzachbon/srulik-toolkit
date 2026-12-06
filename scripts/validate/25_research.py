@@ -10,7 +10,8 @@ rs_contracts = {
         "the evidence step before create-plan, diagnosing-bugs or a new feature",
         "any external fact you would otherwise guess or recall, such as an API limit, a version or an internal doc",
         "## Check past research first",
-        "the `research/` folder at the repository root, the `research/` folder in the current directory, and the notes vault",
+        "the `research/` folder at the repository root and the `research/` folder in the current directory",
+        "any internal docs, ticket or chat search tools the environment provides",
         "split it into non-overlapping sub-questions, one worker each",
         "give one worker the counter-question",
         "| Quick | 0 to 2 | cheap tier |",
@@ -60,12 +61,13 @@ rs_contracts = {
         "Never pick a top-tier slug for a worker or the verifier",
     ],
     "references/sources.md": [
-        "Run `mcporter list` to see the configured servers. Server names differ per machine; pick servers by their tools, not by name.",
+        "Use any internal docs, ticket or chat search tools the environment provides",
+        "pick tools by what they do, not by name",
         "Use only tools that search, list, get, or read",
         "Never call a tool whose name or description creates, updates, writes, patches, moves, sends, or deletes",
-        "Read it; never write it.",
-        "`resolve-library-id` with the library name, then `query-docs`",
-        "`web_search_exa` with a description of the page you want",
+        "Optional example: Context7",
+        "Optional example: Exa",
+        "Use the host's web search and fetch tools",
         "Generalize confidential terms before any external search",
     ],
 }
@@ -83,6 +85,9 @@ if "Outside a repository, return the report in chat" in rs_core:
 for rs_generic in ["SKILL.md", "briefs.md"]:
     if re.search(r"claude-(?:haiku|sonnet|opus)|\b(?:Haiku|Sonnet|Opus|GPT|Gemini)\b|mcporter|[Cc]ontext7|\bExa\b|_exa\b|subagent_type|\bExplore\b|generalPurpose|general-purpose", (rs_dir / rs_generic).read_text(encoding="utf-8")):
         raise SystemExit(f"research {rs_generic} must stay host-agnostic")
+for rs_generic in ["SKILL.md", "briefs.md", "references/sources.md"]:
+    if re.search(r"(?i)obsidian|confluence|slack|jira|mcporter|vault", (rs_dir / rs_generic).read_text(encoding="utf-8")):
+        raise SystemExit(f"research {rs_generic} must describe internal sources generically, not name machine-specific tools")
 rs_handoffs = {
     skill_root / "create-plan" / "references" / "discovery-and-research.md": "run `research` as the evidence step and cite its report in `Context and evidence`",
     skill_root / "execute-task-end-to-end" / "SKILL.md": "run `$srulik-toolkit:research` first and give its report to the plan",
