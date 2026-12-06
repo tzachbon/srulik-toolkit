@@ -44,21 +44,23 @@ rs_contracts = {
         "give the strongest argument that the answer is wrong or incomplete",
     ],
     "references/claude-code.md": [
-        "Cheap tier, for quick depth and plain lookups: `claude-haiku-5-5`",
-        "Mid tier, for medium and very thorough depth: `claude-sonnet-5-5`",
-        "| Verifier | `general-purpose` | `claude-sonnet-5-5` |",
-        "Never pass the bare `haiku` alias, never run Haiku 4.5, and never run an Opus model",
-        "| Repository-only sub-question | `Explore` |",
+        "accepts only the aliases `sonnet`, `opus`, `haiku`, and `fable`",
+        "| Repository-only sub-question | `Explore` | `sonnet` |",
+        "| Verifier | `general-purpose` | `sonnet` |",
+        "every worker and the verifier use `sonnet`, at every depth",
+        "Never pass `haiku`, `opus`, or `fable` for a worker or the verifier",
     ],
     "references/codex.md": [
         "Untested: no research run has exercised this mapping yet",
         "Never choose the top or most expensive model tier for a worker or the verifier",
         "report the actual tier in the report's coverage section",
+        "If that model is the top tier, start no children",
     ],
     "references/cursor.md": [
         "Untested: the Task tool's schema was inspected",
         "accepts only the slugs the session lists as available subagent models",
         "Never pick a top-tier slug for a worker or the verifier",
+        "If the parent's model is the top tier, never use `inherit`",
     ],
     "references/sources.md": [
         "Use any internal docs, ticket or chat search tools the environment provides",

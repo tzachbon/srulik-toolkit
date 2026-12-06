@@ -8,16 +8,13 @@ Start each worker with the Agent tool, all workers in one message so they run in
 
 | Role | `subagent_type` | `model` |
 | --- | --- | --- |
-| Repository-only sub-question | `Explore` | tier below |
-| Sub-question needing internal sources, library docs, or the web | `general-purpose` | tier below |
-| Verifier | `general-purpose` | `claude-sonnet-5-5` |
+| Repository-only sub-question | `Explore` | `sonnet` |
+| Sub-question needing internal sources, library docs, or the web | `general-purpose` | `sonnet` |
+| Verifier | `general-purpose` | `sonnet` |
 
-Tiers:
+The Agent tool's `model` field accepts only the aliases `sonnet`, `opus`, `haiku`, and `fable`; a full slug such as `claude-sonnet-5-5` fails validation before the child starts. No alias pins the cheap tier: `haiku` has resolved to Haiku 4.5 in some sessions. So in Claude Code every worker and the verifier use `sonnet`, at every depth.
 
-- Cheap tier, for quick depth and plain lookups: `claude-haiku-5-5`.
-- Mid tier, for medium and very thorough depth: `claude-sonnet-5-5`.
-
-Always pass the full model slug. Never pass the bare `haiku` alias, never run Haiku 4.5, and never run an Opus model for a worker or the verifier. State the read-only boundary in every prompt; `general-purpose` can write files.
+Never pass `haiku`, `opus`, or `fable` for a worker or the verifier. State the read-only boundary in every prompt; `general-purpose` can write files. Report `sonnet` as the tier in the report's coverage section.
 
 ## Limits
 
