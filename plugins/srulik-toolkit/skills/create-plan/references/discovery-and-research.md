@@ -19,6 +19,8 @@ Use the strongest applicable sources available, such as:
 - current web sources when freshness matters
 - plans, ADRs, tickets, review findings, incident records, research artifacts, or operating documents
 
+When a question spans more than a few files or needs an external fact, run `research` as the evidence step and cite its report in `Context and evidence`.
+
 During research:
 
 - map the current state and constraints

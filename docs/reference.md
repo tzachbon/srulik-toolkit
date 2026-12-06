@@ -129,7 +129,7 @@ activation. Installing a shared copy is a separate action.
   fresh skeptic per seat that returned medium-or-higher findings, on another
   vendor, tries to refute them before the report, which ends with an aspect
   coverage table.
-- `agent-swarm` and `research` use available child-agent controls when useful.
+- `agent-swarm` and `research` use available child-agent controls when useful. `research` caps a run at four cheap workers plus one verifier that rechecks every citation.
   They can work inline when those controls are unavailable.
 - `create-pr`, `pr-babysit`, and `fix-ci` can use an authenticated GitHub CLI
   or an equivalent connector for checks, logs, and pull requests. Local checks
