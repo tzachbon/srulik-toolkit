@@ -1,4 +1,4 @@
 interface:
   display_name: "Research"
-  short_description: "Investigate questions with cited evidence"
-  default_prompt: "Use $research to investigate this question and report the evidence, uncertainty, and gaps."
+  short_description: "Investigate questions with cited, verified evidence"
+  default_prompt: "Use $research to investigate this question with parallel workers and a citation check, then save the report and give me the short answer."

@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 root = pathlib.Path(sys.argv[1])
 plugin = root / "plugins" / "srulik-toolkit"
 version = (plugin / "VERSION").read_text(encoding="utf-8").strip()
-if version != "1.36.0":
+if version != "1.37.0":
     raise SystemExit("wrong packaged VERSION")
 expected = {
     "can-you-help",
@@ -74,6 +74,9 @@ for skill_name in sorted(expected):
         raise SystemExit(f"wrong skill name: {skill_file.relative_to(root)}")
     if not re.search(r"^description:\s*\S", match.group(1), re.MULTILINE):
         raise SystemExit(f"missing skill description: {skill_file.relative_to(root)}")
+    # An unquoted ": " makes the YAML frontmatter invalid for hosts that parse it.
+    if re.search(r"^description:[ \t]*[^'\"\s>|].*: ", match.group(1), re.MULTILINE):
+        raise SystemExit(f"skill description has an unquoted ': ', which is invalid YAML: {skill_file.relative_to(root)}")
 
 end_to_end = (skill_root / "execute-task-end-to-end" / "SKILL.md").read_text(encoding="utf-8")
 end_to_end_t3 = (skill_root / "execute-task-end-to-end" / "references" / "t3-code.md").read_text(encoding="utf-8")
