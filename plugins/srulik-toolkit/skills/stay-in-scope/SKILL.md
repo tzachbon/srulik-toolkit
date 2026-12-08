@@ -1,6 +1,6 @@
 ---
 name: stay-in-scope
-description: Restore the active request's authorization boundary when work may be drifting or the user asks to stop scope creep.
+description: Check what was actually asked before doing extra work. Use when about to touch files, features or systems the user did not mention; turn review, diagnosis, a draft or a plan into fixes, sends or execution; add refactors, cleanups, dependencies or 'while I'm here' changes; or when the user says stop, too much, out of scope or only do X.
 ---
 
 # Stay in scope
