@@ -1,6 +1,6 @@
 ---
 name: stay-in-scope
-description: Restore the active request's authorization boundary when work may be drifting or the user asks to stop scope creep.
+description: "Load this first, before any Read, Edit, Bash, or reply, on every request to review, fix, implement, add, or draft something. Examples: review a file or PR, tell me what's wrong with this code, diagnose a bug, fix a typo or one bug, add a function or feature (even when told to use whatever libraries help), draft an email, message, or document. Pins the exact ask (target, action, bounds) so a review reports without editing, a fix or feature changes only what was asked with no unrequested dependency, refactor, or extra file, and a draft is not sent. Also use whenever the user says stop, too much, out of scope, or only do X, even when phrased as a question. Skip only plain questions about what code does and calculations."
 ---
 
 # Stay in scope
