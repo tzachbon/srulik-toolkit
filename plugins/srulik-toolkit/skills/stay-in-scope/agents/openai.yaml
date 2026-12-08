@@ -1,4 +1,4 @@
 interface:
   display_name: "Stay in scope"
-  short_description: "Pin the exact ask before review, fix or draft work"
+  short_description: "Pin the exact ask before review, fix, implement or draft work"
   default_prompt: "Use $stay-in-scope to re-establish the current request's scope before continuing."
