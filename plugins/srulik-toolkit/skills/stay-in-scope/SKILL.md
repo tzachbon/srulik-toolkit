@@ -1,6 +1,6 @@
 ---
 name: stay-in-scope
-description: Check what was actually asked before doing extra work. Use when about to touch files, features or systems the user did not mention; turn review, diagnosis, a draft or a plan into fixes, sends or execution; add refactors, cleanups, dependencies or 'while I'm here' changes; or when the user says stop, too much, out of scope or only do X.
+description: "Required first step, before reading files or answering, for every review, fix, or draft request. Examples: review a file or PR, tell me what's wrong with this code, diagnose a bug, fix a typo or one bug, draft an email, message, or document. Pins the exact ask (target, action, bounds) so a review reports without editing, a fix changes only that one thing, and a draft is not sent. Also use when the user says stop, too much, out of scope, or only do X. Skip for plain questions about what code does and for calculations."
 ---
 
 # Stay in scope
