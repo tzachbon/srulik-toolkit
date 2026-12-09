@@ -81,6 +81,7 @@ rpm_contracts = {
         "mode `0700` on POSIX",
         "[code-reviewer.md](../code-reviewer.md)",
         "Seat the latest Claude Opus model on any instance where `canRunChildTask` is true",
+        "for Google, that is Gemini 4 Neon on any instance that offers it",
         "the Claude Opus seat is a fourth seat",
         "have not been run live through these tools",
     ],
@@ -96,7 +97,10 @@ for rpm_relative, rpm_phrases in rpm_contracts.items():
 rpm_core_raw = (rpm_dir / "SKILL.md").read_text(encoding="utf-8")
 if rpm_core_raw.count("Claude Opus") != 3:
     raise SystemExit("review-pro-max SKILL.md must name Claude Opus only in the panel rule")
-rpm_core = rpm_core_raw.replace("- T3 Code: [references/t3-code.md](references/t3-code.md)", "").replace("Claude Opus", "")
+# The owner also recommends Gemini 4 Neon for a Google seat; exempt and pin that phrase the same way.
+if rpm_core_raw.count("Gemini 4 Neon") != 2 or "When an open seat goes to Google and Gemini 4 Neon is runnable, seat Gemini 4 Neon." not in " ".join(rpm_core_raw.split()):
+    raise SystemExit("review-pro-max SKILL.md must name Gemini 4 Neon only in the Google seat rule")
+rpm_core = rpm_core_raw.replace("- T3 Code: [references/t3-code.md](references/t3-code.md)", "").replace("Claude Opus", "").replace("Gemini 4 Neon", "")
 for rpm_name, rpm_surface in [("SKILL.md", rpm_core), ("code-reviewer.md", (rpm_dir / "code-reviewer.md").read_text(encoding="utf-8"))]:
     if re.search(r"\b(?:Claude|Codex|Cursor|T3|Opus|GPT|Gemini|Grok)\b|t3_[a-z_]+|delegate_task|orchestrator_capabilities|\$TMPDIR|%TEMP%", rpm_surface):
         raise SystemExit(f"review-pro-max {rpm_name} must stay host-agnostic")

@@ -22,8 +22,8 @@ An unprefixed `xd://<tool>` returns `No such tool`; use the `mcp__t3_code_` name
 
 OMP's own `task` children run on the session's configured models, which may
 all come from one vendor. Seat Claude Opus and user-named models as the core says. Fill open
-seats only from vendors not yet seated, and report the empty seats as a
-coverage limit.
+seats only from vendors not yet seated, with Gemini 4 Neon for a Google seat
+when it is runnable and another configured Google model otherwise, and report the empty seats as a coverage limit.
 
 ## Verification limits
 

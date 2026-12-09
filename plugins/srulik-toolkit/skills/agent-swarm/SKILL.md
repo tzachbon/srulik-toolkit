@@ -126,6 +126,15 @@ An explicit user choice or active routing rule takes precedence; apply the
 ranking below only to choices they leave open. If a required model is unavailable,
 report that constraint instead of substituting another model.
 
+The toolkit's recommended models are the Claude family and Gemini 4 Neon, on any
+host that runs them; Haiku-class models are excluded. For choices left open,
+prefer a runnable recommended model that fits the task ahead of the score
+ranking, and rank among them as below. Your own recorded outcomes still count:
+a recommended model that keeps failing a kind of work loses its preference for
+it. When none is runnable or fit, use the ranking below and record that no
+recommended model was available; never substitute one silently. Graph mode's
+`pick` applies this preference to every tier except `cheap`, which ranks by price.
+
 Run `node <plugin root>/scripts/models.js` before selecting a model; the plugin
 root is two directories above this skill file. It reads the public Artificial
 Analysis dataset without an API key, with a 24-hour cache and background refresh.
@@ -248,7 +257,8 @@ another.
    graph are applied automatically; never post one by other means. If `apply`
    reports an unknown outcome, check the target and record it with `--mark`
    instead of running the write again.
-5. Finish with `status` and report what completed, what degraded, what gates
+5. Finish with `status` and report what completed, what degraded (including
+   every pick whose reason carries `recommended_fallback`), what gates
    dropped, which writes applied, and which branches were blocked.
 
 When `pick` reports `BLOCKED` only because `differ_from` excluded every runnable

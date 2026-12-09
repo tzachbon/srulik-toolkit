@@ -45,6 +45,15 @@ function noteFor(notes, model) {
 const { providerKey } = require('../models.js');
 const PROVIDER_CREATORS = { anthropic: 'Anthropic', openai: 'OpenAI', google: 'Google' }; // keyed by providerKey (claudeAgent, codex, antigravity)
 const creatorKey = v => providerKey(String(v ?? ''));
+// The owner's recommended models, ranked ahead of every other eligible candidate on any route: the Claude family
+// except Haiku, and Gemini 4 Neon. A known creator decides Claude; the name decides only when the creator is unknown.
+// ponytail: a fixed list; make it a model-notes key when a second owner needs another.
+const recommended = c => {
+  const id = norm(c.model);
+  if (/(^|-)gemini-4-neon(-|$)/.test(id)) return true;
+  if (/(^|-)claude-haiku-/.test(id)) return false;
+  return c.creator === null ? /(^|-)claude-/.test(id) : creatorKey(c.creator) === 'anthropic';
+};
 const blendedPrice = m => [m?.input_usd_per_million_tokens, m?.output_usd_per_million_tokens].every(Number.isFinite)
   ? (3 * m.input_usd_per_million_tokens + m.output_usd_per_million_tokens) / 4 : Infinity;
 
@@ -137,24 +146,32 @@ function pick(node, candidates, data, ctx = {}) {
     c.beta = (p === null ? 3 : 1 + 4 * (1 - p)) + (c.evidence.w - c.evidence.ok);
     c.mean = c.alpha / (c.alpha + c.beta);
   }
+  // cheap ranks by price alone; other tiers rank only the recommended group when any of it is eligible. The owner's
+  // own record outranks the recommendation: 10+ decayed outcomes with a posterior below 0.5 leave the group.
+  const failing = eligible.filter(c => recommended(c) && c.evidence.w >= EVIDENCE_OVERRIDE && c.mean < 0.5);
+  const rec = eligible.filter(c => recommended(c) && !failing.includes(c));
+  const ranked = tier === 'cheap' || !rec.length ? eligible : rec;
+  const fallback = tier === 'cheap' || rec.length ? null : failing.length ? `outcomes below 0.5: ${failing.map(c => c.model).join(', ')}`
+    : pool.some(recommended) ? `none met tier ${tier}` : 'none runnable after filters';
   const prefer = c => (c.note.prefer ?? []).includes(kind) ? 1 : 0;
-  const order = (key) => [...eligible].sort((a, b) => key(b) - key(a) || prefer(b) - prefer(a) || a.price - b.price);
+  const order = (key) => [...ranked].sort((a, b) => key(b) - key(a) || prefer(b) - prefer(a) || a.price - b.price);
   const best = tier === 'cheap' ? [...eligible].sort((a, b) => a.price - b.price || b.mean - a.mean)[0] : order(c => c.mean)[0];
   const explore = !!data.explore && !!ctx.gated && !ctx.verifier && tier !== 'cheap';
   let chosen = best;
   if (explore) {
     const random = data.random ?? Math.random;
-    const draws = new Map(eligible.map(c => [c, betaSample(c.alpha, c.beta, random)]));
+    const draws = new Map(ranked.map(c => [c, betaSample(c.alpha, c.beta, random)]));
     chosen = order(c => draws.get(c))[0];
   }
-  return result(chosen, chosen, chosen !== best, kind, tier, filtered, data, independence);
+  return result(chosen, chosen, chosen !== best, kind, tier, filtered, data, independence, fallback);
 }
 
-function result(c, chosen, explored, kind, tier, filtered, data, independence = null) {
+function result(c, chosen, explored, kind, tier, filtered, data, independence = null, fallback = null) {
   return { provider: chosen.provider, model: chosen.model, effort: chosen.effort, creator: c.creator, explored,
     reason: { kind, signal: c.signal ?? 'notes-or-evidence', score: c.score, percentile: c.percentile, tier,
       evidence: Number(c.evidence.w.toFixed(2)), posterior: c.mean === undefined ? null : Number(c.mean.toFixed(3)),
-      notes: c.note, filtered, ...(independence ? { independence } : {}), quota: (data.usage?.accounts ?? []).length ? 'known' : 'unknown',
+      notes: c.note, filtered, ...(independence ? { independence } : {}), recommended: recommended(c),
+      ...(fallback ? { recommended_fallback: fallback } : {}), quota: (data.usage?.accounts ?? []).length ? 'known' : 'unknown',
       data_age: { aa: data.aa_fetched_at ?? null, arena: data.arena?.fetched_at ?? null, arena_stale: !!data.arena?.stale } } };
 }
 
