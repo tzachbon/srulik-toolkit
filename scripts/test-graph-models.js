@@ -83,7 +83,19 @@ module.exports = {
     assert.equal(below.reason.recommended_fallback, 'none met tier standard');
     assert.equal(pick({ kind: 'code', model: 'gpt-6.1-sol @ high' }, [gpt, neon], withGem).model, 'gpt-6.1-sol', 'a pinned model wins');
     assert.equal(pick({ kind: 'code', pick: { tier: 'cheap' } }, [cands[0], cands[2]], d).model, '9router/kimi/k3.1-pro', 'cheap ranks by price alone');
-    assert.equal(pick(std, [argon, { ...neon, model: 'gemini-4-neonx' }], withGem).reason.recommended, false, 'only Gemini 4 Neon, not a longer name');
+    const cheapOnly = c => pick({ kind: 'code', pick: { tier: 'cheap' } }, [c], withGem).reason.recommended;
+    assert.equal(cheapOnly({ ...neon, model: 'gemini-4-neonx' }), false, 'only Gemini 4 Neon, not a longer name');
+    assert.equal(cheapOnly({ provider: 'oh-my-pi', model: '9router/anthropic/claude-opus-5-5', effort: 'high' }), true, 'a proxy-routed Claude ID counts');
+    assert.equal(cheapOnly({ provider: 'claudeAgent', model: 'mystery-model', effort: 'high' }), true, 'an Anthropic creator counts without a claude- ID');
+    assert.equal(cheapOnly({ provider: 'claudeAgent', model: 'claude-haiku-5-5', effort: 'high' }), false, 'Haiku is not recommended');
+    const distill = { ...withGem, aa: [...withGem.aa, aaModel('qwen3-claude-opus-distill', 'Alibaba', 30, 0.3, 0.3, 1, 1)] };
+    assert.equal(pick({ kind: 'code', pick: { tier: 'cheap' } }, [{ provider: 'oh-my-pi', model: 'qwen3-claude-opus-distill', effort: 'high' }], distill).reason.recommended, false, 'a known creator beats a claude- name');
+    const losses = Array.from({ length: 12 }, () => ({ t: NOW, model: 'gemini-4-neon', kind: 'code', ok: false }));
+    const failing = pick(std, [argon, neon], { ...withGem, outcomes: losses });
+    assert.equal(failing.model, 'gemini-4-argon-high', 'a recommended model the owner\'s record rejects leaves the group');
+    assert.equal(failing.reason.recommended_fallback, 'outcomes below 0.5: gemini-4-neon-high');
+    const few = losses.slice(0, 5);
+    assert.equal(pick(std, [argon, neon], { ...withGem, outcomes: few }).model, 'gemini-4-neon-high', 'fewer than 10 outcomes keep it in the group');
     let seed = 3; const ex = { ...withGem, explore: true, random: () => (seed = (seed * 16807) % 2147483647) / 2147483647 };
     for (let i = 0; i < 20; i++) assert.equal(pick(std, [gpt, argon, neon], ex, { gated: true }).model, 'gemini-4-neon-high', 'exploration stays inside the recommended group');
   },

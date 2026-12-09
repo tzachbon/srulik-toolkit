@@ -95,7 +95,7 @@ $execute-task-end-to-end Add offline support and drive its PR to MERGE READY
 | [`takeover`](plugins/srulik-toolkit/skills/takeover/SKILL.md) | Verify and continue another agent's work. |
 | [`retro`](plugins/srulik-toolkit/skills/retro/SKILL.md) | Learn from a session. Adapted from Matt Pocock. |
 
-Recommended models: the Claude family and Gemini 4 Neon, on whichever host runs
+Recommended models: the Claude family (except Haiku) and Gemini 4 Neon, on whichever host runs
 them (Neon is available in Cursor and Antigravity, for example). When you leave
 the model open, `agent-swarm` puts a runnable one ahead of the benchmark ranking
 and `review-pro-max` seats Neon for its Google seat. A model you name still wins.

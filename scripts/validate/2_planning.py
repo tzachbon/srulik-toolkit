@@ -145,6 +145,9 @@ review_iteration_contracts = {
         "prefer a runnable recommended model that fits the task ahead of the score ranking",
         "record that no recommended model was available; never substitute one silently",
         "every tier except `cheap`, which ranks by price",
+        "Haiku-class models are excluded",
+        "a recommended model that keeps failing a kind of work loses its preference for it",
+        "including every pick whose reason carries `recommended_fallback`",
     ]),
     "host usage reference": ((skill_root / "agent-swarm" / "references" / "host-usage.md").read_text(encoding="utf-8"), [
         "optional `aa-models usage` command",

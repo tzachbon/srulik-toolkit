@@ -167,7 +167,7 @@ The claim lock records the process that holds it. While that process is still ru
 4. **Posterior.** The benchmark prior is α = 1 + 4p and β = 1 + 4(1 − p), or 3 and 3 when there's no score. Outcomes are added with a 30-day half-life.
 5. **Ranking.**
    - The `cheap` tier ranks by blended price, `(3·input + output) / 4`.
-   - Other tiers rank only the recommended models when any of them passed steps 1 and 3: the Claude family (a `claude-` model ID or an Anthropic creator) and Gemini 4 Neon (`gemini-4-neon`, any effort), on any provider route. Exploration samples inside that group too. When none passed, every eligible candidate is ranked and the reason carries `recommended_fallback`: `none runnable after filters` or `none met tier <tier>`. Every pick's reason carries `recommended: true|false`.
+   - Other tiers rank only the recommended models when any of them passed steps 1 and 3: the Claude family except Haiku, and Gemini 4 Neon (`gemini-4-neon`, any effort), on any provider route. A model is Claude when its creator is Anthropic, or, when its creator is unknown, when its ID contains a `claude-` segment. A recommended model with 10 or more decayed outcomes and a posterior below 0.5 for this kind leaves the group. Exploration samples inside that group too. When none is left, every eligible candidate is ranked and the reason carries `recommended_fallback`: `outcomes below 0.5: <models>`, `none met tier <tier>` or `none runnable after filters`. Every pick's reason carries `recommended: true|false`.
    - They rank by posterior mean, or by a Beta sample when exploring.
    - Ties go to `prefer`, then to the lower price.
 

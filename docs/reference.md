@@ -129,7 +129,7 @@ activation. Installing a shared copy is a separate action.
   fresh skeptic per seat that returned medium-or-higher findings, on another
   vendor, tries to refute them before the report, which ends with an aspect
   coverage table.
-- `agent-swarm` recommends the Claude family and Gemini 4 Neon: when the user
+- `agent-swarm` recommends the Claude family (except Haiku) and Gemini 4 Neon: when the user
   leaves the model open, a runnable one that fits the task goes ahead of the
   benchmark ranking, and `review-pro-max` seats Gemini 4 Neon for its Google
   seat. Explicit choices still win; when none is available the ranking applies
