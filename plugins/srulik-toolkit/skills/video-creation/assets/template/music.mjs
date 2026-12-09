@@ -1,12 +1,18 @@
 // Synthesizes an original background track timed to the scene cuts and writes out/music.wav.
 // No samples and no packages: everything is generated here, so there is nothing to license.
 // node music.mjs <video duration in seconds>
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-// Scene cuts in seconds, from the scene starts that render.mjs prints. Update after a timing change.
+// Scene cuts in seconds. After a render, the starts come from out/scenes.json; these are the fallback.
 const T = { demo: 4, stat: 10, end: 14 };
-// Pick BAR so bar lines land on the cuts: here every cut is a whole number of 2 s bars (120 BPM).
-const BAR = 2;
+// Bar lines land on the cuts: every cut is a whole number of 2 s bars (120 BPM). timeline.js owns BAR.
+let BAR = 2;
+const read = (name) => { const f = new URL(`out/${name}`, import.meta.url); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; };
+const scenes = read('scenes.json');
+for (const s of scenes ?? []) { if (s.id.slice(2) in T) T[s.id.slice(2)] = s.start; BAR = s.bar ?? BAR; }
+// Speech windows from narrate.mjs, so the music can dip under the voice.
+const narration = scenes && read('narration.json');
+const speech = (narration?.clips ?? []).map((c) => { const t0 = scenes.find((s) => s.id === c.scene).start + c.at; return [t0, t0 + c.dur]; });
 
 const SR = 44100;
 const DUR = Number(process.argv[2]);
@@ -145,8 +151,16 @@ if (T.end < DUR) {
   for (const [i, m] of FINAL.arp.entries()) tone({ t0: T.end + i * BEAT / 2, dur: 0.05, midi: m, amp: 0.05, pan: (i - 2) * 0.35, attack: 0.003, release: 1.2, tilt: 1.1, H: 6, hDecay: 4, decay: 1.6, send: 0.6 });
 }
 
-// Duck the bed under each kick.
-for (let i = 0; i < N; i++) { const g = 1 - 0.3 * kickEnv[i]; L[i] *= g; R[i] *= g; }
+// Duck the bed under each kick, and to a quarter of its level while someone speaks: the dip starts
+// 0.15 s before the first word and recovers over 0.4 s after the last.
+const voice = new Float32Array(N);
+for (const [a, b] of speech) {
+  for (let i = Math.max(0, Math.floor((a - 0.15) * SR)); i < Math.min(N, Math.ceil((b + 0.4) * SR)); i++) {
+    const t = i / SR;
+    voice[i] = Math.max(voice[i], clamp((t - a + 0.15) / 0.15) * clamp((b + 0.4 - t) / 0.4));
+  }
+}
+for (let i = 0; i < N; i++) { const g = (1 - 0.3 * kickEnv[i]) * (1 - 0.75 * voice[i]); L[i] *= g; R[i] *= g; }
 
 // Freeverb-style reverb on the send bus.
 function reverb(inp, spread) {
@@ -198,4 +212,4 @@ for (let i = 0; i < N; i++) {
 const outDir = new URL('out/', import.meta.url);
 mkdirSync(outDir, { recursive: true });
 writeFileSync(new URL('music.wav', outDir), pcm);
-console.log(`wrote out/music.wav ${DUR}s, cuts at ${Object.values(T).join(', ')}s`);
+console.log(`wrote out/music.wav ${DUR}s, cuts at ${Object.values(T).join(', ')}s${speech.length ? `, ducked under ${speech.length} spoken lines` : ''}`);

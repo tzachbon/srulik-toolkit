@@ -79,16 +79,21 @@ const demoShot = META ? $('demo-shot') : $('demo-ph');
 (META ? $('demo-ph') : $('demo-shot')).style.display = 'none';
 
 // ---------- Scenes: durations in seconds; starts are computed ----------
+// With narration, a scene lasts at least as long as its speech (out/narration.js from narrate.mjs),
+// rounded up to whole music bars so the cuts stay on bar lines. music.mjs takes BAR from here
+// through out/scenes.json; for uneven cuts pick a BAR that divides them, such as 38.9 / 16.
+const BAR = 2;
+const fit = (id, dur) => Math.max(dur, Math.ceil((window.NARRATION?.[id] ?? 0) / BAR) * BAR);
 const SCENES = [
-  { id: 's-title', dur: 4 },
-  { id: 's-demo', dur: DEMO.dur },
-  { id: 's-stat', dur: 4 },
-  { id: 's-end', dur: 4, last: true },
+  { id: 's-title', dur: fit('s-title', 4) },
+  { id: 's-demo', dur: fit('s-demo', DEMO.dur) },
+  { id: 's-stat', dur: fit('s-stat', 4) },
+  { id: 's-end', dur: fit('s-end', 4), last: true },
 ];
 let start = 0;
 for (const s of SCENES) { s.start = start; start += s.dur; }
 window.DURATION = start;
-window.SCENES = SCENES.map(({ id, start, dur }) => ({ id, start, dur }));
+window.SCENES = SCENES.map(({ id, start, dur }) => ({ id, start, dur, bar: BAR }));
 
 const scenes = {
   's-title'(lt) {

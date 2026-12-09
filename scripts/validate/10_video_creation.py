@@ -25,7 +25,7 @@ for token in [
     "Key footage cuts to named marks",
     "Render and inspect single frames before a full render",
     "bar lines land on the scene cuts",
-    "Update the cut map after any timing change",
+    "The cut map follows the scene starts each render writes",
     "Show the user the contact sheet and stills before calling the video done",
     "**Real footage only.**",
     "**Verbatim quotes.**",
@@ -66,7 +66,7 @@ video_files = {p.relative_to(video_dir).as_posix() for p in video_dir.rglob("*")
 video_expected = {"SKILL.md", "agents/openai.yaml", "references/brand-feel.md", "references/pipeline.md"} | {
     f"assets/template/{name}" for name in [
         "README.md", "build.sh", "index.html", "timeline.js", "render.mjs", "capture-lib.mjs",
-        "record-example.mjs", "music.mjs", "contact-sheet.mjs",
+        "record-example.mjs", "music.mjs", "contact-sheet.mjs", "narrate.mjs", "narration.example.json",
     ]}
 if video_files != video_expected:
     raise SystemExit(f"video-creation files differ: {sorted(video_files ^ video_expected)}")

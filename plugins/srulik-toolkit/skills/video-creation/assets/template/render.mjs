@@ -1,7 +1,7 @@
 // Renders index.html frame by frame: seek(t), screenshot, then ffmpeg joins the frames.
 // node render.mjs              writes out/video.mp4 and out/poster.png
 // node render.mjs --stills 2,8 writes out/stills/t2.0.png and out/stills/t8.0.png
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -22,6 +22,8 @@ await page.evaluate(() => window.ready);
 const duration = await page.evaluate(() => window.DURATION);
 const scenes = await page.evaluate(() => window.SCENES);
 mkdirSync(join(here, 'out'), { recursive: true });
+// music.mjs and narrate.mjs --place read the scene starts from here.
+writeFileSync(join(here, 'out/scenes.json'), JSON.stringify(scenes));
 
 if (stills) {
   mkdirSync(join(here, 'out/stills'), { recursive: true });
@@ -50,6 +52,5 @@ if (stills) {
   rmSync(dir, { recursive: true, force: true });
   process.stdout.write(`duration ${duration.toFixed(2)}s, ${total} frames\n`);
 }
-// Scene starts: copy these into the T map at the top of music.mjs after a timing change.
 process.stdout.write(`${scenes.map(s => `${s.id} ${s.start.toFixed(2)}-${(s.start + s.dur).toFixed(2)}`).join('\n')}\n`);
 await browser.close();
