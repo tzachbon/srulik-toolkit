@@ -141,6 +141,10 @@ review_iteration_contracts = {
         "Reassess the choice when review findings reveal greater complexity or usage limits change",
         "report that constraint rather than silently lowering the quality bar",
         "Record the selected model and effort, score evidence, usage limits, and rationale",
+        "recommended models are the Claude family and Gemini 4 Neon",
+        "prefer a runnable recommended model that fits the task ahead of the score ranking",
+        "record that no recommended model was available; never substitute one silently",
+        "every tier except `cheap`, which ranks by price",
     ]),
     "host usage reference": ((skill_root / "agent-swarm" / "references" / "host-usage.md").read_text(encoding="utf-8"), [
         "optional `aa-models usage` command",
@@ -181,7 +185,11 @@ for surface_name, (surface, phrases) in review_iteration_contracts.items():
     for phrase in phrases:
         if phrase not in normalized_surface:
             raise SystemExit(f"{surface_name} is missing review iteration contract: {phrase}")
-for surface_name, surface in [("create-plan", create_plan), ("implement-plan", implement_plan), ("agent-swarm", agent_swarm)]:
+# The owner recommends these models by name; exempt only that phrase, and pin its count so a new mention fails.
+recommended_phrase = "the Claude family and Gemini 4 Neon"
+if agent_swarm.count(recommended_phrase) != 1 or agent_swarm.count("Claude") != 1:
+    raise SystemExit("agent-swarm must name Claude only in its recommended-models sentence")
+for surface_name, surface in [("create-plan", create_plan), ("implement-plan", implement_plan), ("agent-swarm", agent_swarm.replace(recommended_phrase, ""))]:
     for token in ["Codex", "Claude", "T3 Code", "delegate_task", "clientRequestId", "<proposed_plan>", "aa-models"]:
         if token in surface:
             raise SystemExit(f"host-specific instruction in {surface_name} core: {token}")

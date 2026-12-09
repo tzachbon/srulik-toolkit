@@ -1,7 +1,7 @@
 // Graph contract: model resolution, CLI, live view, data sources and scoring. Part of the graph contract (see test-graph.js); all data is local fakes.
 'use strict';
 const { assert, writeFileSync, readFileSync, appendFileSync, existsSync, join, spawnSync, http, temp, PLUGIN, mod, CLI, log, NOW,
-  cands, aa, data } = require('./graph-fixtures.js');
+  cands, aaModel, aa, data } = require('./graph-fixtures.js');
 
 module.exports = {
   // C4: names across T3, Artificial Analysis and LMArena
@@ -50,11 +50,42 @@ module.exports = {
   // R8: outcomes outweigh priors; 30-day half-life
   C6() {
     const { pick } = mod('pick.js'); const d = data();
+    const others = cands.slice(1); // neither is recommended, so outcomes alone decide between them
     const wins = Array.from({ length: 12 }, () => ({ t: NOW, model: 'kimi-k3-1-pro', kind: 'code', ok: true }));
-    const losses = Array.from({ length: 12 }, () => ({ t: NOW, model: 'claude-opus-5-5', kind: 'code', ok: false }));
-    assert.equal(pick({ kind: 'code' }, cands, { ...d, outcomes: [...wins, ...losses] }).model, '9router/kimi/k3.1-pro');
+    const losses = Array.from({ length: 12 }, () => ({ t: NOW, model: 'gpt-6-1-sol', kind: 'code', ok: false }));
+    assert.equal(pick({ kind: 'code' }, others, { ...d, outcomes: [...wins, ...losses] }).model, '9router/kimi/k3.1-pro');
     const old = losses.map(o => ({ ...o, t: NOW - 365 * 864e5 }));
-    assert.equal(pick({ kind: 'code' }, cands, { ...d, outcomes: old }).model, 'claude-opus-5-5');
+    assert.equal(pick({ kind: 'code' }, others, { ...d, outcomes: old }).model, 'gpt-6.1-sol');
+  },
+
+  // The owner's recommended models (Claude family, Gemini 4 Neon) rank ahead of the score order, on any route
+  C51() {
+    const { pick } = mod('pick.js'); const d = data();
+    const neon = { provider: 'cursor', model: 'gemini-4-neon-high', effort: 'high' };
+    const argon = { provider: 'antigravity', model: 'gemini-4-argon-high', effort: 'high' };
+    const gpt = cands[1];
+    // Neon (0.59) clears the standard floor (4 of 7 rows below it); Argon (0.65) outscores it and every other row
+    const withGem = { ...d, notes: {}, aa: [...d.aa, aaModel('gemini-4-neon', 'Google', 56, 0.59, 0.45, 1, 5), aaModel('gemini-4-argon', 'Google', 60, 0.65, 0.65, 1, 5)] };
+    const std = { kind: 'code' };
+    const r = pick(std, [gpt, argon, neon], withGem);
+    assert.equal(r.model, 'gemini-4-neon-high', 'Neon through any host outranks higher-scored models');
+    assert.equal(r.reason.recommended, true); assert.equal(r.reason.recommended_fallback, undefined);
+    assert.equal(pick(std, [gpt, argon, neon, cands[0]], withGem).model, 'claude-opus-5-5', 'score ranks inside the recommended group');
+    assert.equal(pick(std, [gpt, { provider: 'cursor', model: 'claude-opus-5-5', effort: 'high' }], withGem).model, 'claude-opus-5-5', 'a Claude model on another route counts');
+    const none = pick(std, [gpt, argon], withGem);
+    assert.equal(none.model, 'gemini-4-argon-high', 'without a recommended model the existing ranking applies');
+    assert.equal(none.reason.recommended, false); assert.equal(none.reason.recommended_fallback, 'none runnable after filters');
+    const avoided = pick(std, [argon, neon], { ...withGem, notes: { 'gemini-4-neon*': { avoid: ['code'] } } });
+    assert.equal(avoided.model, 'gemini-4-argon-high', 'avoid still filters a recommended model');
+    const weak = { ...withGem, aa: withGem.aa.map(m => m.slug === 'gemini-4-neon' ? { ...m, benchmarks: { ...m.benchmarks, terminal_bench_4_0: 0.15 } } : m) };
+    const below = pick(std, [argon, neon], weak);
+    assert.equal(below.model, 'gemini-4-argon-high', 'the tier floor still applies to recommended models');
+    assert.equal(below.reason.recommended_fallback, 'none met tier standard');
+    assert.equal(pick({ kind: 'code', model: 'gpt-6.1-sol @ high' }, [gpt, neon], withGem).model, 'gpt-6.1-sol', 'a pinned model wins');
+    assert.equal(pick({ kind: 'code', pick: { tier: 'cheap' } }, [cands[0], cands[2]], d).model, '9router/kimi/k3.1-pro', 'cheap ranks by price alone');
+    assert.equal(pick(std, [argon, { ...neon, model: 'gemini-4-neonx' }], withGem).reason.recommended, false, 'only Gemini 4 Neon, not a longer name');
+    let seed = 3; const ex = { ...withGem, explore: true, random: () => (seed = (seed * 16807) % 2147483647) / 2147483647 };
+    for (let i = 0; i < 20; i++) assert.equal(pick(std, [gpt, argon, neon], ex, { gated: true }).model, 'gemini-4-neon-high', 'exploration stays inside the recommended group');
   },
 
   // R2/R5: CLI check exit codes and the pick handoff with run context (differ_from)

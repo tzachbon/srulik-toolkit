@@ -126,6 +126,13 @@ An explicit user choice or active routing rule takes precedence; apply the
 ranking below only to choices they leave open. If a required model is unavailable,
 report that constraint instead of substituting another model.
 
+The toolkit's recommended models are the Claude family and Gemini 4 Neon, on any
+host that runs them. For choices left open, prefer a runnable recommended model
+that fits the task ahead of the score ranking, and rank among them as below.
+When none is runnable or fit, use the ranking below and record that no
+recommended model was available; never substitute one silently. Graph mode's
+`pick` applies this preference to every tier except `cheap`, which ranks by price.
+
 Run `node <plugin root>/scripts/models.js` before selecting a model; the plugin
 root is two directories above this skill file. It reads the public Artificial
 Analysis dataset without an API key, with a 24-hour cache and background refresh.

@@ -167,7 +167,8 @@ The claim lock records the process that holds it. While that process is still ru
 4. **Posterior.** The benchmark prior is α = 1 + 4p and β = 1 + 4(1 − p), or 3 and 3 when there's no score. Outcomes are added with a 30-day half-life.
 5. **Ranking.**
    - The `cheap` tier ranks by blended price, `(3·input + output) / 4`.
-   - Other tiers rank by posterior mean, or by a Beta sample when exploring.
+   - Other tiers rank only the recommended models when any of them passed steps 1 and 3: the Claude family (a `claude-` model ID or an Anthropic creator) and Gemini 4 Neon (`gemini-4-neon`, any effort), on any provider route. Exploration samples inside that group too. When none passed, every eligible candidate is ranked and the reason carries `recommended_fallback`: `none runnable after filters` or `none met tier <tier>`. Every pick's reason carries `recommended: true|false`.
+   - They rank by posterior mean, or by a Beta sample when exploring.
    - Ties go to `prefer`, then to the lower price.
 
 ## Run log events
@@ -182,7 +183,7 @@ The claim lock records the process that holds it. While that process is still ru
 | `loop-exit` | loop, round, reason (`until`, `failed`, `max_rounds`, `cap`) |
 | `admit` | node, count, items |
 | `dispatch` | node, index, attempt, taskType (`run`, `agent` or `parent`), item, src, round (loop nodes) |
-| `pick` | node, index, round (loop nodes), provider, model, effort, creator, explored, reason (with `independence` when `differ_from` applied) |
+| `pick` | node, index, round (loop nodes), provider, model, effort, creator, explored, reason (with `independence` when `differ_from` applied, `recommended`, and `recommended_fallback` when no recommended model was eligible) |
 | `result` | node, index, output, file (absolute path of the output file), summary, attachments (names), model and provider (from `done`, else from this instance's latest `pick`), write (the reserved write, if any: id, name, file, argv), dropped (when the gate failed) |
 | `failed` | node, index, attempt, reason, final |
 | `gate-dropped` | node, index (for the live view; the result event's `dropped` is authoritative) |
