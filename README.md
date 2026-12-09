@@ -98,7 +98,8 @@ $execute-task-end-to-end Add offline support and drive its PR to MERGE READY
 Recommended models: the Claude family (except Haiku) and Gemini 4 Neon, on whichever host runs
 them (Neon is available in Cursor and Antigravity, for example). When you leave
 the model open, `agent-swarm` puts a runnable one ahead of the benchmark ranking
-and `review-pro-max` seats Neon for its Google seat. A model you name still wins.
+(except graph mode's `cheap` tier, which ranks by price) and `review-pro-max`
+seats Neon for its Google seat when it is runnable. A model you name still wins.
 
 More examples are in the [reference](docs/reference.md#example-prompts); how skills
 hand off to each other is in [docs/workflow.md](docs/workflow.md).

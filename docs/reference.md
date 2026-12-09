@@ -132,8 +132,10 @@ activation. Installing a shared copy is a separate action.
 - `agent-swarm` recommends the Claude family (except Haiku) and Gemini 4 Neon: when the user
   leaves the model open, a runnable one that fits the task goes ahead of the
   benchmark ranking, and `review-pro-max` seats Gemini 4 Neon for its Google
-  seat. Explicit choices still win; when none is available the ranking applies
-  and the pick records the fallback.
+  seat when it is runnable. Explicit choices still win; when none is available
+  the ranking applies and the pick records the fallback. Graph mode's `cheap`
+  tier is the exception: it ranks eligible models by price and records no
+  recommendation fallback.
 - `agent-swarm` and `research` use available child-agent controls when useful. `research` caps a run at four workers plus one verifier that rechecks every citation. Quick runs use a cheap model tier and deeper runs a mid tier, never the top tier.
   They can work inline when those controls are unavailable.
 - `create-pr`, `pr-babysit`, and `fix-ci` can use an authenticated GitHub CLI
