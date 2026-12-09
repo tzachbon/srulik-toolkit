@@ -67,6 +67,10 @@ with tempfile.TemporaryDirectory() as narr_tmp:
     if narr_missing.returncode != 2 or "kokoro-js" not in narr_missing.stderr or "TTS_URL" not in narr_missing.stderr:
         raise SystemExit("video-creation narration must name kokoro-js and TTS_URL and stop when no backend exists")
 
+    narr_down = narr_run("narrate.mjs", env={**narr_env, "TTS_URL": "http://127.0.0.1:9/v1/audio/speech"})
+    if narr_down.returncode != 2 or "TTS_URL" not in narr_down.stderr or "at " in narr_down.stderr:
+        raise SystemExit(f"video-creation narration must name an unreachable TTS_URL and stop: {narr_down.stderr}")
+
     narr_server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), NarrFakeTTS)
     threading.Thread(target=narr_server.serve_forever, daemon=True).start()
     try:

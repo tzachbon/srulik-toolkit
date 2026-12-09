@@ -32,7 +32,7 @@ for each step and [match the brand](references/brand-feel.md) for the look.
 5. **Stills while editing.** Render and inspect single frames before a full render.
 6. **Render.** 30 fps, H.264 in `yuv420p` with faststart, plus a poster frame.
 7. **Music timed to cuts.** Synthesize an original bed whose bar lines land on the
-   scene cuts, from the rendered duration. Update the cut map after any timing change.
+   scene cuts, from the rendered duration. The cut map follows the scene starts each render writes.
 8. **Narration (opt-in).** When the user wants a voice, write the spoken script per scene
    in `narration.json`. Edit narration with `stop-slop`. Spoken numbers and quotes follow
    the trust rules. Kokoro runs locally by default; `TTS_URL` points at any compatible

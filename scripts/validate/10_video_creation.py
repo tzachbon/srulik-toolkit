@@ -25,7 +25,7 @@ for token in [
     "Key footage cuts to named marks",
     "Render and inspect single frames before a full render",
     "bar lines land on the scene cuts",
-    "Update the cut map after any timing change",
+    "The cut map follows the scene starts each render writes",
     "Show the user the contact sheet and stills before calling the video done",
     "**Real footage only.**",
     "**Verbatim quotes.**",

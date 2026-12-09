@@ -62,8 +62,8 @@ async function backend() {
           method: 'POST',
           headers: { 'content-type': 'application/json', ...(process.env.TTS_KEY ? { authorization: `Bearer ${process.env.TTS_KEY}` } : {}) },
           body: JSON.stringify({ model, voice, input: text, response_format: 'wav' }),
-        });
-        if (!res.ok) throw new Error(`TTS_URL answered ${res.status}`);
+        }).catch((e) => fail(`TTS_URL could not be reached (${e.cause?.message ?? e.message}); start the speech server or unset TTS_URL to use kokoro-js`, 2));
+        if (!res.ok) fail(`TTS_URL answered ${res.status} ${(await res.text()).slice(0, 200)}`, 2);
         return readWav(Buffer.from(await res.arrayBuffer()));
       },
     };
@@ -119,6 +119,7 @@ async function synthesize() {
     }
     minimum[scene] = at - GAP + TAIL;
   }
+  if (!clips.length) throw new Error('narration.json has no text to speak; delete it for a video without narration');
   writeFileSync(out('narration.json'), JSON.stringify({ voice, model: tts.model, clips }, null, 2));
   writeFileSync(out('narration.js'), `window.NARRATION = ${JSON.stringify(minimum)};\n`);
   process.stdout.write(`narration: voice ${voice}, model ${tts.model}, ${clips.length} clips (${fresh} new)\n`);
