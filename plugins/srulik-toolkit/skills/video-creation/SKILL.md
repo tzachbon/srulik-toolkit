@@ -33,8 +33,15 @@ for each step and [match the brand](references/brand-feel.md) for the look.
 6. **Render.** 30 fps, H.264 in `yuv420p` with faststart, plus a poster frame.
 7. **Music timed to cuts.** Synthesize an original bed whose bar lines land on the
    scene cuts, from the rendered duration. Update the cut map after any timing change.
-8. **Mux.** Add the music as AAC, trimmed to the video.
-9. **Contact sheet review.** Check a frame every 5 s for pacing and broken frames, watch
+8. **Narration (opt-in).** When the user wants a voice, write the spoken script per scene
+   in `narration.json`. Edit narration with `stop-slop`. Spoken numbers and quotes follow
+   the trust rules. Kokoro runs locally by default; `TTS_URL` points at any compatible
+   speech endpoint instead. If neither is available, name it and stop. Each scene lasts at
+   least as long as its speech, clips are cached, and captions come from measured timing.
+   Without `narration.json` the video has no voice and nothing else changes.
+9. **Mux.** Add the music as AAC, trimmed to the video, ducked under the voice when
+   there is narration.
+10. **Contact sheet review.** Check a frame every 5 s for pacing and broken frames, watch
    once with sound, and check every number and quote against its source. Show the
    user the contact sheet and stills before calling the video done.
 
@@ -57,4 +64,4 @@ for each step and [match the brand](references/brand-feel.md) for the look.
 
 Report the video path and duration, the `ffprobe` streams (`h264` and `aac` at
 1920x1080), the contact sheet path, the number-to-source table, the capture's
-blocked-request log, and anything unverified.
+blocked-request log, and anything unverified. With narration, also report the narration voice and model, the caption file path, and that you listened to it.

@@ -1,0 +1,8 @@
+{
+  "voice": "af_heart",
+  "scenes": {
+    "s-title": "Here is the new report view, start to finish.",
+    "s-demo": "Open a report from the list. The detail page loads with the real data. Nothing is mocked.",
+    "s-stat": "Read the number and its source on the same card."
+  }
+}
