@@ -18,7 +18,7 @@ was written for this toolkit using the public Claude Explore documentation as
 design input.
 
 `scripts/models.js` reads model benchmarks and prices from the public
-[Artificial Analysis](https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index)
+[Artificial Analysis](https://artificialanalysis.ai/models)
 dataset without an API key, following the `aa-models` reader.
 Its data is not bundled and remains subject to Artificial Analysis terms, which
 require attribution.

@@ -61,14 +61,14 @@ function signalFor(kind, data) {
   const aa = field => ({ name: `aa.${field}`, values: data.aa.map(m => [m.slug, field === 'intelligence_index' ? m.intelligence_index : m.benchmarks?.[field]]) });
   const arena = (cfg, f) => ({ name: `arena.${cfg}`, values: (data.arena?.[cfg] ?? []).map(r => [r.model_name, r[f]]) });
   const chain = {
-    'ui-ux': [arena('webdev', 'rating')], 'code-review': [aa('terminal_bench_4_0')], architecture: [aa('intelligence_index')],
-    debugging: [aa('terminal_bench_4_0'), arena('agent', 'score')],
-    agentic: [arena('agent', 'score'), aa('automation_bench')], code: [aa('terminal_bench_4_0'), arena('agent', 'score')],
-    reasoning: [aa('humanitys_last_exam')], 'long-context': [aa('long_context_reasoning')], writing: [aa('gdpval_elo')],
+    'ui-ux': [arena('webdev', 'rating')], 'code-review': [aa('terminal_bench_4_1'), aa('terminal_bench_4_0')], architecture: [aa('intelligence_index')],
+    debugging: [aa('terminal_bench_4_1'), aa('terminal_bench_4_0'), arena('agent', 'score')],
+    agentic: [arena('agent', 'score'), aa('automation_bench')], code: [aa('terminal_bench_4_1'), aa('terminal_bench_4_0'), arena('agent', 'score')],
+    reasoning: [aa('hle_diamond'), aa('humanitys_last_exam')], 'long-context': [aa('long_context_reasoning')], writing: [aa('gdpval_elo'), aa('briefcase_elo')],
   }[kind] ?? [];
   // a model with a general or reasoning score in either source must get a score: end every chain with general signals from both;
-  // the AA reasoning benchmarks last, since most AA rows lack intelligence_index
-  chain.push(...[aa('intelligence_index'), arena('agent', 'score'), arena('webdev', 'rating'), aa('humanitys_last_exam'), aa('critpt'), aa('long_context_reasoning')].filter(s => !chain.some(c => c.name === s.name)));
+  // the AA reasoning benchmarks last, since most AA rows lack intelligence_index; a benchmark's newer version goes first
+  chain.push(...[aa('intelligence_index'), arena('agent', 'score'), arena('webdev', 'rating'), aa('hle_diamond'), aa('humanitys_last_exam'), aa('critpt_agentic_hard'), aa('critpt'), aa('long_context_reasoning')].filter(s => !chain.some(c => c.name === s.name)));
   return chain.map(s => ({ ...s, values: s.values.filter(([, v]) => Number.isFinite(v)) })).filter(s => s.values.length);
 }
 
@@ -146,14 +146,16 @@ function pick(node, candidates, data, ctx = {}) {
     c.beta = (p === null ? 3 : 1 + 4 * (1 - p)) + (c.evidence.w - c.evidence.ok);
     c.mean = c.alpha / (c.alpha + c.beta);
   }
-  // cheap ranks by price alone; other tiers rank only the recommended group when any of it is eligible. The owner's
-  // own record outranks the recommendation: 10+ decayed outcomes with a posterior below 0.5 leave the group.
-  const failing = eligible.filter(c => recommended(c) && c.evidence.w >= EVIDENCE_OVERRIDE && c.mean < 0.5);
-  const rec = eligible.filter(c => recommended(c) && !failing.includes(c));
-  const ranked = tier === 'cheap' || !rec.length ? eligible : rec;
-  const fallback = tier === 'cheap' || rec.length ? null : failing.length ? `outcomes below 0.5: ${failing.map(c => c.model).join(', ')}`
-    : pool.some(recommended) ? `none met tier ${tier}` : 'none runnable after filters';
+  // cheap ranks by price alone; other tiers rank only the models the owner prefers for this kind when any is eligible,
+  // else only the recommended group. The owner's own record outranks both: 10+ decayed outcomes with a posterior
+  // below 0.5 leave the group.
   const prefer = c => (c.note.prefer ?? []).includes(kind) ? 1 : 0;
+  const failing = eligible.filter(c => (recommended(c) || prefer(c)) && c.evidence.w >= EVIDENCE_OVERRIDE && c.mean < 0.5);
+  const preferred = eligible.filter(c => prefer(c) && !failing.includes(c));
+  const rec = eligible.filter(c => recommended(c) && !failing.includes(c));
+  const ranked = tier === 'cheap' ? eligible : preferred.length ? preferred : rec.length ? rec : eligible;
+  const fallback = tier === 'cheap' || preferred.length || rec.length ? null : failing.length ? `outcomes below 0.5: ${failing.map(c => c.model).join(', ')}`
+    : pool.some(recommended) ? `none met tier ${tier}` : 'none runnable after filters';
   const order = (key) => [...ranked].sort((a, b) => key(b) - key(a) || prefer(b) - prefer(a) || a.price - b.price);
   const best = tier === 'cheap' ? [...eligible].sort((a, b) => a.price - b.price || b.mean - a.mean)[0] : order(c => c.mean)[0];
   const explore = !!data.explore && !!ctx.gated && !ctx.verifier && tier !== 'cheap';

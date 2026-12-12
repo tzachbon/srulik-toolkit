@@ -134,6 +134,8 @@ a recommended model that keeps failing a kind of work loses its preference for
 it. When none is runnable or fit, use the ranking below and record that no
 recommended model was available; never substitute one silently. Graph mode's
 `pick` applies this preference to every tier except `cheap`, which ranks by price.
+The owner's own `prefer` notes for a kind of work rank ahead of the recommended
+models for that kind.
 
 Run `node <plugin root>/scripts/models.js` before selecting a model; the plugin
 root is two directories above this skill file. It reads the public Artificial

@@ -29,7 +29,8 @@ const raw = [
     deprecated: false, intelligenceIndexIsEstimated: false,
     medianCanonicalAnswerOutputSpeed: 100, terminalBench40: 0.8, scicode: 0.7,
     lcr: 0.6, hle: 0.5, critpt: 0.4, automationBenchPartialScore: 0.3,
-    briefcaseElo: 1500, gdpval: 1600 },
+    terminalBench41: 0.85, hleDiamond: 0.55, critptAgenticHard: 0.45,
+    briefcaseBreakdown: { overall: { elo: 1500 } }, gdpval: 1600 },
   rawModel('cheap', 40, 0.2), rawModel('dominated', 39, 5),
   rawModel('unpriced', 50, null, 'Google'), rawModel('unscored', null, 1, 'SpaceXAI'),
 ];
@@ -41,7 +42,8 @@ function encrypt(plaintext) {
   return Buffer.concat([cipher.update(gzipSync(plaintext)), cipher.final(), cipher.getAuthTag()]);
 }
 function html(value = manifest) {
-  const flight = `1:${JSON.stringify({ slug: 'artificial-analysis-intelligence-index', initialModels: [], manifest: value })}\n`;
+  // the models page also carries a hosts manifest without initialModels, which must be ignored
+  const flight = `1:${JSON.stringify([{ manifest: { path: '/data/0.txt', key } }, { initialModels: [], manifest: value }])}\n`;
   return `<script>self.__next_f.push(${JSON.stringify([1, flight])})</script>`;
 }
 function setFixture(data = raw, options = {}) {
@@ -112,8 +114,9 @@ async function main() {
     release: 'Opus', release_date: '2026-10-01', effort_variant: 'high', deprecated: false,
     intelligence_index: 60, intelligence_is_estimated: false,
     input_usd_per_million_tokens: 10, output_usd_per_million_tokens: 10, answer_tokens_per_second: 100,
-    benchmarks: { terminal_bench_4_0: 0.8, scicode: 0.7, long_context_reasoning: 0.6,
-      humanitys_last_exam: 0.5, critpt: 0.4, automation_bench: 0.3, briefcase_elo: 1500, gdpval_elo: 1600 },
+    benchmarks: { terminal_bench_4_1: 0.85, terminal_bench_4_0: 0.8, scicode: 0.7, long_context_reasoning: 0.6,
+      hle_diamond: 0.55, humanitys_last_exam: 0.5, critpt_agentic_hard: 0.45, critpt: 0.4, automation_bench: 0.3,
+      briefcase_elo: 1500, gdpval_elo: 1600 },
   });
   assert.deepEqual(normalized.map(m => m.id), ['opus-high', 'unpriced', 'cheap', 'dominated', 'unscored']);
   assert.deepEqual(models.manifestFromHTML(html()), manifest);
@@ -200,6 +203,17 @@ async function main() {
   }
   assert.equal(models.readCache(cache).models[0].intelligence_index, 61);
   assert.equal(fetchCount(), 4);
+
+  // A cache from the old source page is still served at once, but as stale, so the upgrade refreshes it in the background.
+  const legacy = { ...models.readCache(cache), source: 'https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index' };
+  writeFileSync(cache, JSON.stringify(legacy));
+  const upgraded = await json(['--frontier']);
+  assert.equal(upgraded.stale, true);
+  assert.equal(upgraded.models[0].intelligence_index, 61);
+  const until = Date.now() + 10000;
+  while (!models.isFresh(models.readCache(cache)) && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(models.readCache(cache).source, models.SOURCE);
+  assert.equal(fetchCount(), 6);
 
   // Failed public refreshes preserve the last usable cache byte for byte.
   const saved = JSON.stringify(oldCache);
