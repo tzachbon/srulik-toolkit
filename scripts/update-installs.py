@@ -198,10 +198,10 @@ def repoint_projects(home, stale, install, version):
     fresh = registry.with_name(registry.name + ".srulik-update")
     fresh.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     shutil.copymode(registry, fresh)
+    registry.with_name(registry.name + ".srulik-before").write_bytes(before)
     if registry.read_bytes() != before:  # Claude wrote it meanwhile
         fresh.unlink()
         return fail("claude: installed_plugins.json changed during the update; rerun")
-    registry.with_name(registry.name + ".srulik-before").write_bytes(before)
     os.replace(fresh, registry)
     say(f"  repointed {len(stale)} project records the native update left old")
 
