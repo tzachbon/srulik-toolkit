@@ -152,7 +152,7 @@ activation. Installing a shared copy is a separate action.
   [`plugins/srulik-toolkit/skills/pr-babysit/references/t3-code.md`](../plugins/srulik-toolkit/skills/pr-babysit/references/t3-code.md).
 - `agent-swarm` and `pr-babysit` use
   `plugins/srulik-toolkit/scripts/models.js` for model facts from the public
-  [Artificial Analysis](https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index)
+  [Artificial Analysis](https://artificialanalysis.ai/models)
   dataset without an API key. Like `aa-models`, it lists effort variants, prices
   and benchmarks, filters by provider or model name, and caches for 24 hours
   with background refresh. `list` includes usage from the host's `aa-models usage`

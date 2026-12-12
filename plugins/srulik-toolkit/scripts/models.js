@@ -7,7 +7,7 @@ const { tmpdir, userInfo } = require('node:os');
 const { dirname, isAbsolute, join } = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 
-const SOURCE = 'https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index';
+const SOURCE = 'https://artificialanalysis.ai/models';
 const TTL = 86400;
 const MAX_BYTES = 32 * 1024 * 1024;
 const SELF = realpathSync(__filename);
@@ -21,7 +21,7 @@ function manifestFromHTML(html) {
   let manifest;
   function walk(value) {
     if (!value || typeof value !== 'object') return;
-    if (value.slug === 'artificial-analysis-intelligence-index' && value.initialModels && value.manifest) {
+    if (value.initialModels && value.manifest) { // the models table's props; other manifests on the page are hosts and leaderboards
       manifest = value.manifest;
     }
     for (const child of Object.values(value)) walk(child);
@@ -79,10 +79,10 @@ function normalizeModels(data) {
       output_usd_per_million_tokens: number(m.price1mOutputTokens),
       answer_tokens_per_second: number(m.medianCanonicalAnswerOutputSpeed),
       benchmarks: {
-        terminal_bench_4_0: number(m.terminalBench40), scicode: number(m.scicode),
-        long_context_reasoning: number(m.lcr), humanitys_last_exam: number(m.hle),
-        critpt: number(m.critpt), automation_bench: number(m.automationBenchPartialScore),
-        briefcase_elo: number(m.briefcaseElo), gdpval_elo: number(m.gdpval),
+        terminal_bench_4_1: number(m.terminalBench41), terminal_bench_4_0: number(m.terminalBench40), scicode: number(m.scicode),
+        long_context_reasoning: number(m.lcr), hle_diamond: number(m.hleDiamond), humanitys_last_exam: number(m.hle),
+        critpt_agentic_hard: number(m.critptAgenticHard), critpt: number(m.critpt), automation_bench: number(m.automationBenchPartialScore),
+        briefcase_elo: number(m.briefcaseBreakdown?.overall?.elo ?? m.briefcaseElo), gdpval_elo: number(m.gdpval),
       },
     };
   });

@@ -16,16 +16,16 @@ Part of the [graph spec](graph-spec.md).
    | kind | signal |
    | --- | --- |
    | ui-ux | arena.webdev rating |
-   | code-review | AA terminal_bench_4_0 |
-   | debugging | AA terminal_bench_4_0, then arena.agent score |
+   | code-review | AA terminal_bench_4_1, then terminal_bench_4_0 |
+   | debugging | AA terminal_bench_4_1, then terminal_bench_4_0, then arena.agent score |
    | architecture | AA intelligence_index |
    | agentic | arena.agent score, then AA automation_bench |
-   | code | AA terminal_bench_4_0, then arena.agent score |
-   | reasoning | AA humanitys_last_exam |
+   | code | AA terminal_bench_4_1, then terminal_bench_4_0, then arena.agent score |
+   | reasoning | AA hle_diamond, then humanitys_last_exam |
    | long-context | AA long_context_reasoning |
-   | writing | AA gdpval_elo |
+   | writing | AA gdpval_elo, then briefcase_elo |
 
-   Every kind then falls back to AA intelligence_index, arena.agent score, arena.webdev rating, then the AA reasoning benchmarks humanitys_last_exam, critpt and long_context_reasoning, skipping any already listed, so a model with a general or reasoning score in either source gets a score. Most AA rows lack intelligence_index, so the reasoning benchmarks are the last resort. A row with none of these six, such as one with only a coding or agentic benchmark, stays unscored for kinds that don't use it, since a coding score says nothing about UI or writing work. Any other kind uses only these six.
+   Every kind then falls back to AA intelligence_index, arena.agent score, arena.webdev rating, then the AA reasoning benchmarks hle_diamond, humanitys_last_exam, critpt_agentic_hard, critpt and long_context_reasoning, skipping any already listed, so a model with a general or reasoning score in either source gets a score. Most AA rows lack intelligence_index, so the reasoning benchmarks are the last resort. A row with none of these eight, such as one with only a coding or agentic benchmark, stays unscored for kinds that don't use it, since a coding score says nothing about UI or writing work. Any other kind uses only these eight.
 
    A score is matched to the candidate's effort: an entry measured at that effort (such as `claude-opus-5-5-low`, or `Claude Opus 5.5 (Low)` on LMArena, for effort `low`) wins, then the unsuffixed entry. An entry measured at a different effort is never used. LMArena's other parenthesized notes, such as dates or `Codex Harness`, are ignored.
 
