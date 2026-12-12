@@ -28,6 +28,11 @@ with tempfile.TemporaryDirectory() as update_tmp:
     (update_source / "skills" / "alpha" / "run.sh").write_text("#!/bin/sh\n", encoding="utf-8")
     os.chmod(update_source / "skills" / "alpha" / "run.sh", 0o755)
     (update_source / "VERSION").write_text("2.0.0\n", encoding="utf-8")
+    (update_tmp / "quoted" / "plugins" / "srulik-toolkit" / "skills" / "q").mkdir(parents=True)
+    (update_tmp / "quoted" / "plugins" / "srulik-toolkit" / "skills" / "q" / "SKILL.md").write_text('---\nname: q\ndescription: "Use when: a \\"quoted\\" one"\n---\n', encoding="utf-8")
+    (update_tmp / "quoted" / "plugins" / "srulik-toolkit" / "VERSION").write_text("1\n", encoding="utf-8")
+    if update_module.expected(update_tmp / "quoted")[2] != {"q": 'Use when: a "quoted" one'}:
+        raise SystemExit("update-installs.py must unquote a quoted skill description")
     plugin_path, update_version, update_skills = update_module.expected(update_tmp / "source")
     if update_version != "2.0.0" or update_skills != {"alpha": "new alpha", "beta": "new beta"}:
         raise SystemExit("update-installs.py misreads the source skills")
@@ -230,3 +235,32 @@ with tempfile.TemporaryDirectory() as update_tmp:
             else:
                 os.environ[update_name] = update_value
 print("update-installs passed")
+
+# A live project record the native updater left old is repointed at the verified user install.
+with tempfile.TemporaryDirectory() as repoint_tmp:
+    repoint_home = pathlib.Path(repoint_tmp)
+    (repoint_home / "plugins").mkdir()
+    repoint_new = repoint_home / "plugins" / "cache" / "srulik-toolkit" / "srulik-toolkit" / "2.0.0"
+    repoint_new.mkdir(parents=True)
+    (repoint_new / "VERSION").write_text("2.0.0\n", encoding="utf-8")
+    repoint_records = [
+        {"scope": "user", "installPath": str(repoint_new), "version": "2.0.0"},
+        {"scope": "project", "projectPath": "/live", "installPath": "/old", "version": "1.0.0", "installedAt": "kept", "gitCommitSha": "abc"},
+        {"scope": "project", "projectPath": "/gone", "installPath": "/old", "version": "1.0.0"}]
+    repoint_registry = repoint_home / "plugins" / "installed_plugins.json"
+    repoint_registry.write_text(json.dumps({"version": 2, "plugins": {update_module.PLUGIN: repoint_records, "other@x": [{"scope": "user"}]}}), encoding="utf-8")
+    update_module.problems.clear()
+    update_module.repoint_projects(repoint_home, [repoint_records[1]], repoint_new, "2.0.0")
+    repoint_after = json.loads(repoint_registry.read_text(encoding="utf-8"))
+    repoint_live, repoint_gone = repoint_after["plugins"][update_module.PLUGIN][1:]
+    if update_module.problems or repoint_live["version"] != "2.0.0" or repoint_live["installPath"] != str(repoint_new) \
+            or repoint_live["installedAt"] != "kept" or "gitCommitSha" in repoint_live:
+        raise SystemExit(f"update-installs.py must repoint a stale live project record: {update_module.problems} {repoint_live}")
+    if repoint_gone["version"] != "1.0.0" or repoint_after["plugins"]["other@x"] != [{"scope": "user"}]:
+        raise SystemExit("update-installs.py must leave other records alone")
+    if not (repoint_home / "plugins" / "installed_plugins.json.srulik-before").is_file():
+        raise SystemExit("update-installs.py must keep the previous registry")
+    update_module.repoint_projects(repoint_home, [repoint_gone], repoint_home / "missing" / "2.0.0", "2.0.0")
+    if len(update_module.problems) != 1 or json.loads(repoint_registry.read_text(encoding="utf-8"))["plugins"][update_module.PLUGIN][2]["version"] != "1.0.0":
+        raise SystemExit("update-installs.py must not repoint to an unverified install")
+    update_module.problems.clear()

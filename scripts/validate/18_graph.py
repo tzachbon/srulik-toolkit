@@ -1,7 +1,7 @@
 # agent-swarm graph mode: skill text contracts, host boundary, attribution, no dependencies, then the
 # behavioral contract test (scripts/test-graph.js) against local fakes.
 graph_skill = (skill_root / "agent-swarm" / "SKILL.md").read_text(encoding="utf-8")
-graph_spec_ref = (skill_root / "agent-swarm" / "references" / "graph-spec.md").read_text(encoding="utf-8")
+graph_spec_ref = "".join((skill_root / "agent-swarm" / "references" / name).read_text(encoding="utf-8") for name in ["graph-spec.md", "model-resolution.md"])
 live_view_ref = (skill_root / "agent-swarm" / "references" / "live-view.md").read_text(encoding="utf-8")
 if "[Live view](live-view.md)" not in graph_spec_ref:
     raise SystemExit("graph-spec reference must link live-view.md")
@@ -24,7 +24,7 @@ graph_core = graph_skill.split("## Graph mode", 1)[1].split("\n## ", 1)[0]
 for graph_host_name in ["delegate_task", "orchestrator_capabilities", "schedule_task", "preview_open", "sudo"]:
     if graph_host_name in graph_core:
         raise SystemExit(f"agent-swarm graph mode core must not name host tool: {graph_host_name}")
-for graph_phrase in ["the Claude family except Haiku, and Gemini 4 Neon", "`outcomes below 0.5: <models>`, `none met tier <tier>` or `none runnable after filters`", "10 or more decayed outcomes and a posterior below 0.5", "Exploration samples inside that group too", "| ui-ux | arena.webdev", "a model with a general score in either source gets a score", "30-day half-life", "whole population", "`partial`",
+for graph_phrase in ["the Claude family except Haiku, and Gemini 4 Neon", "`outcomes below 0.5: <models>`, `none met tier <tier>` or `none runnable after filters`", "10 or more decayed outcomes and a posterior below 0.5", "Exploration samples inside that group too", "| ui-ux | arena.webdev", "a model with a general or reasoning score in either source gets a score", "30-day half-life", "whole population", "`partial`",
                      "`input.p = [{index, item, file, summary}]`", "Every agent task carries `graph`", "## Node files and the run index",
                      "`attachments: [{name, text}]`", "Node names match `[a-z0-9_-]+`", "top-down by default", "follows the system", "only when the real path stays inside `<run-dir>/nodes`",
                      "## Loops", "## Parent tasks", "| `after` |", "| `when` |", "`skipped`", "`resumed: true`", "continued, never restarted", "${prev.<node>.<field>}",
@@ -63,4 +63,4 @@ graph_e2e_core = e2e_skill.split("## Workflow", 1)[1]
 for graph_host_name in ["delegate_task", "watch_pull_request", "preview_open"]:
     if graph_host_name in graph_e2e_core:
         raise SystemExit(f"execute-task-end-to-end workflow must not name host tool: {graph_host_name}")
-subprocess.run([node, str(root / "scripts" / "test-graph.js")], check=True, timeout=120, stdout=subprocess.DEVNULL)  # also loads test-graph-run.js, test-graph-models.js, test-graph-review.js, test-graph-e2e.js, test-graph-later.js, test-graph-view.js and test-graph-flow.js
+subprocess.run([node, str(root / "scripts" / "test-graph.js")], check=True, timeout=120, stdout=subprocess.DEVNULL)  # also loads test-graph-run.js, test-graph-models.js, test-graph-review.js, test-graph-e2e.js, test-graph-later.js, test-graph-view.js, test-graph-flow.js and test-graph-signals.js

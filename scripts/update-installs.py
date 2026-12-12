@@ -6,9 +6,10 @@ Usage: update-installs.py [--check] [--via COMMAND ...]
 --check verifies without changing anything. --via runs this script through a command that
 starts Python elsewhere, e.g. "ssh my-pc python" or "sudo -n -u other-user -H python3".
 Exits 1 when any update or check fails. See docs/reference.md "Every installation at once".
-One file on purpose: --via sends it to the other Python on standard input.
+--via sends this file and update_installs_copies.py to the other Python on standard input.
 """
 import argparse
+import datetime
 import getpass
 import json
 import os
@@ -28,6 +29,11 @@ PREFIX = "srulik-toolkit:"
 CACHE_LINK = re.compile(r"^(.*[\\/]plugins[\\/]cache[\\/]srulik-toolkit[\\/]srulik-toolkit[\\/])([^\\/]+)([\\/]skills[\\/].+)$")
 RUNTIME = re.compile(r"^\.in_use/|^\.orphaned_at$|(^|/)__pycache__/")  # Claude and Python add these
 problems = []
+
+
+if "refresh_copies" not in globals():  # --via sends the helper ahead of this file
+    _copies = Path(__file__).with_name("update_installs_copies.py")
+    exec(compile(_copies.read_text(encoding="utf-8"), str(_copies), "exec"), globals())
 
 
 def link_target(path):
@@ -63,7 +69,8 @@ def expected(marketplace_root):
     skills = {}
     for skill in sorted(plugin.glob("skills/*/SKILL.md")):
         match = re.search(r"^description:[ \t]*(.*)$", skill.read_text(encoding="utf-8"), re.M)
-        skills[skill.parent.name] = match.group(1).strip() if match else ""
+        text = match.group(1).strip() if match else ""
+        skills[skill.parent.name] = json.loads(text) if text[:1] == '"' else text.strip("'")  # a YAML quoted scalar
     return plugin, (plugin / "VERSION").read_text(encoding="utf-8").strip(), skills
 
 
@@ -159,9 +166,10 @@ def update_claude(check, cache_roots, later):
         report_installed("claude " + entry["scope"], installed, version, plugin, version)
         cache_roots[CACHE_LINK.match(str(installed / "skills" / "x")).group(1)] = installed.name
     stale = [entry for entry in entries if entry in live and entry["version"] != version]
-    if stale:
-        say(f"  note: {len(stale)} project records list an older version after the native update; "
-            "discovery tells versions apart only where a skill description changed")
+    if stale and user and not check:
+        repoint_projects(claude_home(), stale, Path(user["installPath"]), version)
+    elif stale:
+        say(f"  note: {len(stale)} project records list an older version after the native update")
     targets = ([(None, user)] if user else []) + [(Path(entry["projectPath"]), entry) for entry in live]
     places = [place for place, entry in targets if entry.get("enabled", True)]
     if len(places) < len(targets):
@@ -169,6 +177,33 @@ def update_claude(check, cache_roots, later):
     if places:
         later.append(lambda: verify_claude(exe, places, skills))
     return plugin
+
+
+def claude_home():
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+
+
+def repoint_projects(home, stale, install, version):
+    """Point live project records the native update left old at the verified user install."""
+    if install.name != version or not (install / "VERSION").is_file() or (install / "VERSION").read_text(encoding="utf-8").strip() != version:
+        return fail(f"claude: {len(stale)} project records are old and user install {install} is not {version}")
+    registry = home / "plugins" / "installed_plugins.json"
+    before = registry.read_bytes()
+    data, paths = json.loads(before), {entry["projectPath"] for entry in stale}
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    for record in data["plugins"].get(PLUGIN, []):
+        if record.get("scope") == "project" and record.get("projectPath") in paths and record.get("version") != version:
+            record.update(installPath=str(install), version=version, lastUpdated=now)
+            record.pop("gitCommitSha", None)
+    fresh = registry.with_name(registry.name + ".srulik-update")
+    fresh.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    shutil.copymode(registry, fresh)
+    if registry.read_bytes() != before:  # Claude wrote it meanwhile
+        fresh.unlink()
+        return fail("claude: installed_plugins.json changed during the update; rerun")
+    registry.with_name(registry.name + ".srulik-before").write_bytes(before)
+    os.replace(fresh, registry)
+    say(f"  repointed {len(stale)} project records the native update left old")
 
 
 def verify_claude(exe, places, skills):
@@ -255,137 +290,14 @@ def update_codex(check, cache_roots):
     return plugin
 
 
-def repoint_aliases(folders, cache_roots, check):
-    """Repoint skill symlinks into an older toolkit cache."""
-    # ponytail: symlinks only, not Windows junctions; add those if one turns up.
-    for folder in folders:
-        if not folder.is_dir():
-            continue
-        for link in sorted(folder.iterdir()):
-            match = CACHE_LINK.match(link_target(link)) if link.is_symlink() else None
-            if not match or match.group(1) not in cache_roots or match.group(2) == cache_roots[match.group(1)]:
-                continue
-            target = match.group(1) + cache_roots[match.group(1)] + match.group(3)
-            if not Path(target).exists():
-                fail(f"alias {link} points at {match.group(2)}; {target} does not exist")
-            elif check:
-                fail(f"alias {link} points at {match.group(2)}, not {cache_roots[match.group(1)]}")
-            else:
-                temporary = link.with_name("." + link.name + ".srulik-update")
-                if temporary.is_symlink() or temporary.exists():
-                    temporary.unlink()
-                os.symlink(target, temporary, target_is_directory=True)
-                try:
-                    os.replace(temporary, link)
-                except PermissionError:  # Windows keeps a directory symlink
-                    os.unlink(link)
-                    os.replace(temporary, link)
-                say(f"  alias {link} now points at {target}")
-
-
-def skill_differs(source, copy):
-    """Whether a copy's files differ from source, except its own name line."""
-    files = sorted(file.relative_to(source) for file in source.rglob("*") if file.is_file())
-    if files != sorted(file.relative_to(copy) for file in copy.rglob("*") if file.is_file()):
-        return True
-    for relative in files:
-        a, b = ((root / relative).read_bytes().replace(b"\r\n", b"\n") for root in (source, copy))
-        if relative == Path("SKILL.md"):  # not bundled skills
-            a, b = (re.sub(rb"^name:.*$", b"", text, count=1, flags=re.M) for text in (a, b))
-        if a != b:
-            return True
-    return False
-
-
-def refresh_copies(folders, plugin, cache_roots, check):
-    """Refresh copies of toolkit skills that match an installed version."""
-    versions = [Path(root) / version for root in cache_roots for version in os.listdir(root)]
-    seen = set()
-    for folder in folders:
-        for skill in sorted(folder.iterdir()) if folder.is_dir() else []:
-            source = plugin / "skills" / skill.name
-            try:
-                if not source.is_dir() or (skill.is_symlink() and CACHE_LINK.match(link_target(skill))):
-                    continue
-                real = skill.resolve()
-                if real in seen or not (real / "SKILL.md").is_file() or not skill_differs(source, real):
-                    continue
-            except OSError as error:  # a Windows junction
-                say(f"  note: skipped {skill}: {error}")
-                continue
-            seen.add(real)
-            if not any((old / "skills" / skill.name).is_dir() and not skill_differs(old / "skills" / skill.name, real) for old in versions):
-                say(f"  note: {skill} matches no installed toolkit version, left as is")
-            elif check:
-                fail(f"copied skill {skill} is out of date")
-            elif not os.access(real.parent, os.W_OK):
-                fail(f"copied skill {real} is out of date and not writable here; run as its owner to refresh it")
-            else:
-                name = re.search(rb"^name:.*$", (real / "SKILL.md").read_bytes(), re.M)
-                fresh = real.with_name(f".{real.name}.srulik-update")
-                try:
-                    shutil.rmtree(fresh, ignore_errors=True)
-                    shutil.copytree(source, fresh)
-                    if name:
-                        top = fresh / "SKILL.md"
-                        top.write_bytes(re.sub(rb"^name:.*$", name.group(0), top.read_bytes(), count=1, flags=re.M))
-                    shutil.copymode(real, fresh)  # e.g. a shared copy
-                    shutil.rmtree(swap(fresh, real), ignore_errors=True)
-                    say(f"  copied skill {real} refreshed")
-                except OSError as error:
-                    shutil.rmtree(fresh, ignore_errors=True)
-                    fail(f"could not refresh copied skill {real}: {error}")
-
-
-def swap(fresh, target):
-    """Rename fresh into target's place, restoring target on failure. Returns the old copy."""
-    old = target.with_name(f".{target.name}.srulik-before")
-    if old.exists():
-        raise OSError(f"{old} is left from an interrupted run")
-    os.replace(target, old)
-    try:
-        os.replace(fresh, target)
-    except OSError:
-        os.replace(old, target)
-        raise
-    return old
-
-
-def sync_cursor(plugin, check):
-    """Cursor has no plugin updater: replace its local copy (CONTRIBUTING.md)."""
-    copy = Path.home() / ".cursor" / "plugins" / "local" / "srulik-toolkit"
-    if not copy.is_dir():
-        return
-    if plugin is None:
-        fail(f"cursor copy {copy} not checked: no Claude Code or Codex source here")
-        return
-    if not differing_files(plugin, copy) and not differing_files(copy, plugin):
-        say(f"cursor: {copy} matches the source")
-        return
-    if check:
-        fail(f"cursor copy {copy} differs from the source")
-        return
-    fresh = copy.with_name(".srulik-toolkit.update")
-    try:
-        shutil.rmtree(fresh, ignore_errors=True)
-        shutil.copytree(plugin, fresh)
-        old = swap(fresh, copy)
-        backup = Path(tempfile.mkdtemp(prefix="srulik-cursor-before-")) / "srulik-toolkit"
-        shutil.move(str(old), str(backup))
-    except OSError as error:
-        shutil.rmtree(fresh, ignore_errors=True)
-        return fail(f"cursor copy {copy}: {error}; a previous copy may remain beside it")
-    say(f"cursor: replaced {copy} (previous copy at {backup}); reload Cursor windows")
-
-
 def update_here(check):
     cache_roots, later = {}, []
     plugin = update_claude(check, cache_roots, later)
     plugin = update_codex(check, cache_roots) or plugin
     home = Path.home()
-    claude_home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or home / ".claude")
+    claude_dir = claude_home()
     codex_home = Path(os.environ.get("CODEX_HOME") or home / ".codex")
-    folders = [claude_home / "skills", home / ".agents" / "skills", codex_home / "skills", home / ".cursor" / "skills"]
+    folders = [claude_dir / "skills", home / ".agents" / "skills", codex_home / "skills", home / ".cursor" / "skills"]
     repoint_aliases(folders, cache_roots, check)
     if plugin:
         refresh_copies(folders, plugin, cache_roots, check)
@@ -396,7 +308,7 @@ def update_here(check):
 
 def main():
     sys.stdout.reconfigure(errors="replace")
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "Update every Srulik Toolkit install").split("\n")[0])
     parser.add_argument("--check", action="store_true", help="verify only and change nothing")
     parser.add_argument("--via", action="append", default=[], metavar="COMMAND",
                         help='also run through a command that starts Python elsewhere, e.g. "ssh my-pc python"')
@@ -410,7 +322,7 @@ def main():
     for command in args.via:
         say(f"\n== via {command}")
         rerun = subprocess.run(shlex.split(command) + ["-"] + (["--check"] if args.check else []),
-                               input=Path(__file__).read_bytes())
+                               input=Path(__file__).with_name("update_installs_copies.py").read_bytes() + b"\n" + Path(__file__).read_bytes())
         results.append((command, rerun.returncode == 0))
     say("\n" + "\n".join(f"{'ok    ' if ok else 'FAILED'} {name}" for name, ok in results))
     sys.exit(0 if all(ok for _, ok in results) else 1)
