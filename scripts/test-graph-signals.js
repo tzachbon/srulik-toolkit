@@ -20,4 +20,18 @@ module.exports = {
     assert.equal(pick({ kind: 'writing' }, cands, only('briefcase_elo')).reason.signal, 'aa.briefcase_elo');
     assert.equal(pick({ kind: 'ui-ux' }, cands, only('critpt_agentic_hard')).reason.signal, 'aa.critpt_agentic_hard');
   },
+  // an owner's prefer note ranks that model ahead of higher-scored and recommended models for that kind; score decides among preferred
+  C54() {
+    const { pick } = mod('pick.js'); const d = data(); const std = { kind: 'code', pick: { tier: 'standard' } };
+    assert.equal(pick(std, cands, d).model, 'claude-opus-5-5', 'without a note the recommended model wins');
+    const sol = { ...d, notes: { 'gpt-6.1-sol': { prefer: ['code'] } } }; // ranks below Opus, above the standard floor
+    assert.equal(pick(std, cands, sol).model, 'gpt-6.1-sol', 'the preferred model wins over a higher score and the recommended group');
+    assert.equal(pick({ kind: 'writing' }, cands, sol).model, 'claude-opus-5-5', 'only for the kinds it names');
+    const kimi = { ...d, notes: { '*kimi*': { prefer: ['code'] } } };
+    assert.equal(pick(std, cands, kimi).model, 'claude-opus-5-5', 'a note does not lift a model over the tier floor');
+    const both = { ...d, notes: { 'gpt-6.1-sol': { prefer: ['code'] }, 'claude-opus-*': { prefer: ['code'] } } };
+    assert.equal(pick(std, cands, both).model, 'claude-opus-5-5', 'the score decides between preferred models');
+    const failing = { ...sol, outcomes: Array.from({ length: 12 }, () => ({ t: d.now, model: 'gpt-6.1-sol', kind: 'code', ok: false })) };
+    assert.equal(pick(std, cands, failing).model, 'claude-opus-5-5', 'a preferred model the owner\'s record rejects loses its place');
+  },
 };

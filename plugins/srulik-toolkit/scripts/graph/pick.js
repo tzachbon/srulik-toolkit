@@ -146,14 +146,16 @@ function pick(node, candidates, data, ctx = {}) {
     c.beta = (p === null ? 3 : 1 + 4 * (1 - p)) + (c.evidence.w - c.evidence.ok);
     c.mean = c.alpha / (c.alpha + c.beta);
   }
-  // cheap ranks by price alone; other tiers rank only the recommended group when any of it is eligible. The owner's
-  // own record outranks the recommendation: 10+ decayed outcomes with a posterior below 0.5 leave the group.
-  const failing = eligible.filter(c => recommended(c) && c.evidence.w >= EVIDENCE_OVERRIDE && c.mean < 0.5);
-  const rec = eligible.filter(c => recommended(c) && !failing.includes(c));
-  const ranked = tier === 'cheap' || !rec.length ? eligible : rec;
-  const fallback = tier === 'cheap' || rec.length ? null : failing.length ? `outcomes below 0.5: ${failing.map(c => c.model).join(', ')}`
-    : pool.some(recommended) ? `none met tier ${tier}` : 'none runnable after filters';
+  // cheap ranks by price alone; other tiers rank only the models the owner prefers for this kind when any is eligible,
+  // else only the recommended group. The owner's own record outranks both: 10+ decayed outcomes with a posterior
+  // below 0.5 leave the group.
   const prefer = c => (c.note.prefer ?? []).includes(kind) ? 1 : 0;
+  const failing = eligible.filter(c => (recommended(c) || prefer(c)) && c.evidence.w >= EVIDENCE_OVERRIDE && c.mean < 0.5);
+  const preferred = eligible.filter(c => prefer(c) && !failing.includes(c));
+  const rec = eligible.filter(c => recommended(c) && !failing.includes(c));
+  const ranked = tier === 'cheap' ? eligible : preferred.length ? preferred : rec.length ? rec : eligible;
+  const fallback = tier === 'cheap' || preferred.length || rec.length ? null : failing.length ? `outcomes below 0.5: ${failing.map(c => c.model).join(', ')}`
+    : pool.some(recommended) ? `none met tier ${tier}` : 'none runnable after filters';
   const order = (key) => [...ranked].sort((a, b) => key(b) - key(a) || prefer(b) - prefer(a) || a.price - b.price);
   const best = tier === 'cheap' ? [...eligible].sort((a, b) => a.price - b.price || b.mean - a.mean)[0] : order(c => c.mean)[0];
   const explore = !!data.explore && !!ctx.gated && !ctx.verifier && tier !== 'cheap';
