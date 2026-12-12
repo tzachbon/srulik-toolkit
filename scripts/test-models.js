@@ -204,6 +204,17 @@ async function main() {
   assert.equal(models.readCache(cache).models[0].intelligence_index, 61);
   assert.equal(fetchCount(), 4);
 
+  // A cache from the old source page is still served at once, but as stale, so the upgrade refreshes it in the background.
+  const legacy = { ...models.readCache(cache), source: 'https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index' };
+  writeFileSync(cache, JSON.stringify(legacy));
+  const upgraded = await json(['--frontier']);
+  assert.equal(upgraded.stale, true);
+  assert.equal(upgraded.models[0].intelligence_index, 61);
+  const until = Date.now() + 10000;
+  while (!models.isFresh(models.readCache(cache)) && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(models.readCache(cache).source, models.SOURCE);
+  assert.equal(fetchCount(), 6);
+
   // Failed public refreshes preserve the last usable cache byte for byte.
   const saved = JSON.stringify(oldCache);
   for (const options of [{ html: '<html>changed</html>' }, { status: 503 }, { encrypted: corrupted.toString('base64') }]) {

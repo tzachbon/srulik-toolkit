@@ -8,6 +8,7 @@ const { dirname, isAbsolute, join } = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 
 const SOURCE = 'https://artificialanalysis.ai/models';
+const LEGACY_SOURCE = 'https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index'; // caches before 1.39.2: served, but stale
 const TTL = 86400;
 const MAX_BYTES = 32 * 1024 * 1024;
 const SELF = realpathSync(__filename);
@@ -95,7 +96,7 @@ function normalizeModels(data) {
 function readCache(path) {
   try {
     const value = JSON.parse(readFileSync(path, 'utf8'));
-    if (value.source !== SOURCE || !Number.isFinite(Date.parse(value.fetched_at)) || !Array.isArray(value.models) || !value.models.length) return null;
+    if (![SOURCE, LEGACY_SOURCE].includes(value.source) || !Number.isFinite(Date.parse(value.fetched_at)) || !Array.isArray(value.models) || !value.models.length) return null;
     return value;
   } catch (error) {
     if (error.code === 'ENOENT' || error instanceof SyntaxError) return null;
@@ -105,7 +106,7 @@ function readCache(path) {
 
 function isFresh(cache, now = Date.now()) {
   const age = cache ? (now - Date.parse(cache.fetched_at)) / 1000 : Infinity;
-  return age >= 0 && age < TTL;
+  return cache?.source !== LEGACY_SOURCE && age >= 0 && age < TTL;
 }
 
 async function updateCache(path, load = async () => {
