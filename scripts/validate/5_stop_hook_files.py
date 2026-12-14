@@ -192,8 +192,9 @@ if not all(token in show_me_license for token in ["MIT License", "Copyright (c) 
 if not all(token in notice for token in ["Matt Pocock", "https://github.com/mattpocock/skills", "retro/LICENSE"]):
     raise SystemExit("missing retro source attribution in NOTICE.md")
 no_prose = plugin / "skills" / "no-prose"
-# .gitattributes pins this file to LF so the raw bytes match upstream on every OS.
-for path, expected_blob in [(no_prose / "SKILL.md", "fb8360ac759260d643a7e66bfb97d9ed2b7d07b4"),
+# no-prose/SKILL.md is the upstream copy (blob fb8360ac759260d643a7e66bfb97d9ed2b7d07b4) with one change:
+# disable-model-invocation set to false. .gitattributes pins it to LF so the blob matches on every OS.
+for path, expected_blob in [(no_prose / "SKILL.md", "127c13f529d86ec9d120788cf27bf783704f2798"),
                             (skill_root / "principle-encode-lessons-in-structure" / "SKILL.md", "4a96f77fe70e36cb030f9c5efa142f66877bf58a")]:
     content = path.read_bytes()
     header = f"blob {len(content)}\0".encode("ascii")

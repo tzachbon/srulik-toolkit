@@ -150,9 +150,10 @@ The `video-creation` narration step can use the
 `kokoro-js` package, both Apache-2.0. Neither is bundled: the user installs
 `kokoro-js`, which downloads the model on first use.
 
-The `no-prose` skill is copied byte-for-byte from Cursor's public plugins
+The `no-prose` skill is copied from Cursor's public plugins
 repository (https://github.com/cursor/plugins/blob/main/pstack/skills/no-prose/SKILL.md)
-at revision `0a7e681e52d45436846fd182ca728e7d5b5f7435` under the MIT License.
+at revision `0a7e681e52d45436846fd182ca728e7d5b5f7435` under the MIT License,
+with one change: `disable-model-invocation` is set to `false`.
 Its original license is retained in
 [`skills/no-prose/LICENSE`](plugins/srulik-toolkit/skills/no-prose/LICENSE).
 
