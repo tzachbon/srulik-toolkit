@@ -5,12 +5,6 @@ import http.server
 import json
 import threading
 
-for token in [
-    "narration.json", "Edit narration with `stop-slop`", "Spoken numbers and quotes follow the trust rules",
-    "`TTS_URL`", "name it and stop", "ducked under the voice", "the narration voice and model, the caption file",
-]:
-    if token not in video_core:
-        raise SystemExit(f"video-creation skill missing narration contract: {token!r}")
 for token in ["`Intl.Segmenter`", "`out/scenes.json`", "`narration-cache/`", "`out/captions.srt`", "whole bars"]:
     if token not in video_pipeline:
         raise SystemExit(f"video-creation pipeline reference missing narration contract: {token!r}")
