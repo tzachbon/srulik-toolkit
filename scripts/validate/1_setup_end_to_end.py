@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 root = pathlib.Path(sys.argv[1])
 plugin = root / "plugins" / "srulik-toolkit"
 version = (plugin / "VERSION").read_text(encoding="utf-8").strip()
-if version != "1.39.2":
+if version != "1.41.0":
     raise SystemExit("wrong packaged VERSION")
 expected = {
     "can-you-help",
@@ -33,6 +33,8 @@ expected = {
     "tour",
     "show-me",
     "stop-slop",
+    "no-prose",
+    "principle-encode-lessons-in-structure",
     "pr-babysit",
     "resolving-merge-conflicts",
     "fix-ci",
@@ -47,8 +49,12 @@ expected = {
 
 skill_root = plugin / "skills"
 actual = {path.name for path in skill_root.iterdir() if path.is_dir()}
-if actual != expected:
-    raise SystemExit(f"skill directories differ: expected={sorted(expected)} actual={sorted(actual)}")
+expected_dirs = expected | {"poteto-mode"}
+if actual != expected_dirs:
+    raise SystemExit(f"skill directories differ: expected={sorted(expected_dirs)} actual={sorted(actual)}")
+# The verbatim no-prose link needs this path; it does not install poteto-mode as a skill.
+if {p.relative_to(skill_root / "poteto-mode").as_posix() for p in (skill_root / "poteto-mode").rglob("*") if p.is_file()} != {"LICENSE", "playbooks/eval.md"}:
+    raise SystemExit("poteto-mode must provide only the bundled evaluation playbook and its license")
 
 # create-plan keeps whole workflow sections in these references; later parts check SKILL.md plus each linked one.
 create_plan = (skill_root / "create-plan" / "SKILL.md").read_text(encoding="utf-8")
