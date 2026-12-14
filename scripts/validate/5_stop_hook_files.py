@@ -194,8 +194,9 @@ if not all(token in show_me_license for token in ["MIT License", "Copyright (c) 
 if not all(token in notice for token in ["Matt Pocock", "https://github.com/mattpocock/skills", "retro/LICENSE"]):
     raise SystemExit("missing retro source attribution in NOTICE.md")
 no_prose = plugin / "skills" / "no-prose"
-if (no_prose / "SKILL.md").stat().st_size != 4332 or (no_prose / "SKILL.md").read_bytes().count(b"\r"):
-    raise SystemExit("no-prose SKILL.md must stay a byte-for-byte upstream copy (4332 bytes, LF)")
+# Windows checkouts may use CRLF; the committed blob is LF.
+if len((no_prose / "SKILL.md").read_bytes().replace(b"\r\n", b"\n")) != 4332:
+    raise SystemExit("no-prose SKILL.md must stay a byte-for-byte upstream copy (4332 bytes)")
 if not all(token in notice for token in ["Lauren Tan", "https://github.com/cursor/plugins", "0a7e681e52d45436846fd182ca728e7d5b5f7435", "no-prose/LICENSE"]):
     raise SystemExit("missing no-prose source attribution in NOTICE.md")
 if not all(token in (no_prose / "LICENSE").read_text(encoding="utf-8") for token in ["MIT License", "Copyright (c) 2026 Lauren Tan", "Permission is hereby granted", "THE SOFTWARE IS PROVIDED"]):
