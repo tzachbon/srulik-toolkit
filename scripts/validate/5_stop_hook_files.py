@@ -1,3 +1,4 @@
+import hashlib
 
 stop_input = {"hook_event_name": "Stop", "stop_hook_active": False}
 for message in [
@@ -174,9 +175,6 @@ for path in skill_root.rglob("*"):
         for target in re.findall(r"\]\(([^)\s]+)\)", prose):
             if re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", target) or target.startswith("#"):
                 continue
-            # ponytail: verbatim upstream link to poteto-mode, which is not vendored; drop when it is.
-            if (path.relative_to(skill_root).as_posix(), target) == ("no-prose/SKILL.md", "../poteto-mode/playbooks/eval.md"):
-                continue
             resource = (path.parent / target.split("#", 1)[0]).resolve()
             if not resource.is_relative_to(plugin.resolve()) or not resource.exists():
                 raise SystemExit(f"missing or external bundled resource {target!r}: {path.relative_to(root)}")
@@ -195,8 +193,12 @@ if not all(token in notice for token in ["Matt Pocock", "https://github.com/matt
     raise SystemExit("missing retro source attribution in NOTICE.md")
 no_prose = plugin / "skills" / "no-prose"
 # .gitattributes pins this file to LF so the raw bytes match upstream on every OS.
-if (no_prose / "SKILL.md").stat().st_size != 4332 or b"\r" in (no_prose / "SKILL.md").read_bytes():
-    raise SystemExit("no-prose SKILL.md must stay a byte-for-byte upstream copy (4332 bytes, LF)")
+for path, expected_blob in [(no_prose / "SKILL.md", "fb8360ac759260d643a7e66bfb97d9ed2b7d07b4"),
+                            (skill_root / "principle-encode-lessons-in-structure" / "SKILL.md", "4a96f77fe70e36cb030f9c5efa142f66877bf58a")]:
+    content = path.read_bytes()
+    header = f"blob {len(content)}\0".encode("ascii")
+    if hashlib.sha1(header + content).hexdigest() != expected_blob:
+        raise SystemExit(f"{path.parent.name}/SKILL.md must match its pinned upstream blob")
 if not all(token in notice for token in ["Lauren Tan", "https://github.com/cursor/plugins", "0a7e681e52d45436846fd182ca728e7d5b5f7435", "no-prose/LICENSE"]):
     raise SystemExit("missing no-prose source attribution in NOTICE.md")
 if not all(token in (no_prose / "LICENSE").read_text(encoding="utf-8") for token in ["MIT License", "Copyright (c) 2026 Lauren Tan", "Permission is hereby granted", "THE SOFTWARE IS PROVIDED"]):

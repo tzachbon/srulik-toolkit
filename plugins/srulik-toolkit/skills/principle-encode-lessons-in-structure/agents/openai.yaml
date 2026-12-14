@@ -1,0 +1,5 @@
+interface:
+  display_name: "Encode Lessons in Structure"
+  short_description: "Turn recurring instructions into checks and constraints"
+policy:
+  allow_implicit_invocation: false
