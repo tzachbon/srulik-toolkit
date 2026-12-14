@@ -149,3 +149,14 @@ The `video-creation` narration step can use the
 [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) speech model through the
 `kokoro-js` package, both Apache-2.0. Neither is bundled: the user installs
 `kokoro-js`, which downloads the model on first use.
+
+The `no-prose` skill is copied byte-for-byte from Cursor's public plugins
+repository (https://github.com/cursor/plugins/blob/main/pstack/skills/no-prose/SKILL.md)
+at revision `0a7e681e52d45436846fd182ca728e7d5b5f7435` under the MIT License.
+Its original license is retained in
+[`skills/no-prose/LICENSE`](plugins/srulik-toolkit/skills/no-prose/LICENSE).
+
+Copyright (c) 2026 Lauren Tan
+
+Its text links the pstack `principle-encode-lessons-in-structure` and
+`poteto-mode` skills, which this toolkit does not bundle.

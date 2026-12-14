@@ -174,6 +174,9 @@ for path in skill_root.rglob("*"):
         for target in re.findall(r"\]\(([^)\s]+)\)", prose):
             if re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", target) or target.startswith("#"):
                 continue
+            # ponytail: verbatim upstream link to poteto-mode, which is not vendored; drop when it is.
+            if (path.relative_to(skill_root).as_posix(), target) == ("no-prose/SKILL.md", "../poteto-mode/playbooks/eval.md"):
+                continue
             resource = (path.parent / target.split("#", 1)[0]).resolve()
             if not resource.is_relative_to(plugin.resolve()) or not resource.exists():
                 raise SystemExit(f"missing or external bundled resource {target!r}: {path.relative_to(root)}")
@@ -190,6 +193,13 @@ if not all(token in show_me_license for token in ["MIT License", "Copyright (c) 
     raise SystemExit("missing retained show-me copyright or MIT terms")
 if not all(token in notice for token in ["Matt Pocock", "https://github.com/mattpocock/skills", "retro/LICENSE"]):
     raise SystemExit("missing retro source attribution in NOTICE.md")
+no_prose = plugin / "skills" / "no-prose"
+if (no_prose / "SKILL.md").stat().st_size != 4332 or (no_prose / "SKILL.md").read_bytes().count(b"\r"):
+    raise SystemExit("no-prose SKILL.md must stay a byte-for-byte upstream copy (4332 bytes, LF)")
+if not all(token in notice for token in ["Lauren Tan", "https://github.com/cursor/plugins", "0a7e681e52d45436846fd182ca728e7d5b5f7435", "no-prose/LICENSE"]):
+    raise SystemExit("missing no-prose source attribution in NOTICE.md")
+if not all(token in (no_prose / "LICENSE").read_text(encoding="utf-8") for token in ["MIT License", "Copyright (c) 2026 Lauren Tan", "Permission is hereby granted", "THE SOFTWARE IS PROVIDED"]):
+    raise SystemExit("missing retained no-prose copyright or MIT terms")
 if not all(token in retro_license for token in ["MIT License", "Copyright (c) 2026 Matt Pocock", "Permission is hereby granted", "THE SOFTWARE IS PROVIDED"]):
     raise SystemExit("missing retained retro copyright or MIT terms")
 
@@ -221,8 +231,8 @@ for token in ["Bash(", "Claude", "Codex", "Cursor", "T3", "t3_", "html_preview",
 for skill_name in expected:
     if f"skills/{skill_name}/SKILL.md" not in readme:
         raise SystemExit(f"README is missing skill: {skill_name}")
-if "Twenty-six focused skills" not in readme or "/hooks" not in readme:
-    raise SystemExit("README must document twenty-six skills and Codex hook trust")
+if "Twenty-seven focused skills" not in readme or "/hooks" not in readme:
+    raise SystemExit("README must document twenty-seven skills and Codex hook trust")
 
 outcome_dod_contract = "Outcome and Definition of Done gate"
 create_plan_text = (skill_root / "create-plan" / "SKILL.md").read_text(encoding="utf-8")
