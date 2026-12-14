@@ -1,3 +1,4 @@
+import hashlib
 
 stop_input = {"hook_event_name": "Stop", "stop_hook_active": False}
 for message in [
@@ -190,6 +191,19 @@ if not all(token in show_me_license for token in ["MIT License", "Copyright (c) 
     raise SystemExit("missing retained show-me copyright or MIT terms")
 if not all(token in notice for token in ["Matt Pocock", "https://github.com/mattpocock/skills", "retro/LICENSE"]):
     raise SystemExit("missing retro source attribution in NOTICE.md")
+no_prose = plugin / "skills" / "no-prose"
+# no-prose/SKILL.md is the upstream copy (blob fb8360ac759260d643a7e66bfb97d9ed2b7d07b4) with one change:
+# disable-model-invocation set to false. .gitattributes pins it to LF so the blob matches on every OS.
+for path, expected_blob in [(no_prose / "SKILL.md", "127c13f529d86ec9d120788cf27bf783704f2798"),
+                            (skill_root / "principle-encode-lessons-in-structure" / "SKILL.md", "4a96f77fe70e36cb030f9c5efa142f66877bf58a")]:
+    content = path.read_bytes()
+    header = f"blob {len(content)}\0".encode("ascii")
+    if hashlib.sha1(header + content).hexdigest() != expected_blob:
+        raise SystemExit(f"{path.parent.name}/SKILL.md must match its pinned upstream blob")
+if not all(token in notice for token in ["Lauren Tan", "https://github.com/cursor/plugins", "0a7e681e52d45436846fd182ca728e7d5b5f7435", "no-prose/LICENSE"]):
+    raise SystemExit("missing no-prose source attribution in NOTICE.md")
+if not all(token in (no_prose / "LICENSE").read_text(encoding="utf-8") for token in ["MIT License", "Copyright (c) 2026 Lauren Tan", "Permission is hereby granted", "THE SOFTWARE IS PROVIDED"]):
+    raise SystemExit("missing retained no-prose copyright or MIT terms")
 if not all(token in retro_license for token in ["MIT License", "Copyright (c) 2026 Matt Pocock", "Permission is hereby granted", "THE SOFTWARE IS PROVIDED"]):
     raise SystemExit("missing retained retro copyright or MIT terms")
 
@@ -221,8 +235,8 @@ for token in ["Bash(", "Claude", "Codex", "Cursor", "T3", "t3_", "html_preview",
 for skill_name in expected:
     if f"skills/{skill_name}/SKILL.md" not in readme:
         raise SystemExit(f"README is missing skill: {skill_name}")
-if "Twenty-six focused skills" not in readme or "/hooks" not in readme:
-    raise SystemExit("README must document twenty-six skills and Codex hook trust")
+if "Twenty-seven focused skills" not in readme or "/hooks" not in readme:
+    raise SystemExit("README must document twenty-seven skills and Codex hook trust")
 
 outcome_dod_contract = "Outcome and Definition of Done gate"
 create_plan_text = (skill_root / "create-plan" / "SKILL.md").read_text(encoding="utf-8")
