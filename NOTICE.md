@@ -160,3 +160,5 @@ Copyright (c) 2026 Lauren Tan
 
 Its text links the pstack `principle-encode-lessons-in-structure` and
 `poteto-mode` skills, which this toolkit does not bundle.
+
+The [Encode Lessons in Structure skill](https://github.com/cursor/plugins/blob/0a7e681e52d45436846fd182ca728e7d5b5f7435/pstack/skills/principle-encode-lessons-in-structure/SKILL.md) is copied byte-for-byte. The [Eval playbook](https://github.com/cursor/plugins/blob/0a7e681e52d45436846fd182ca728e7d5b5f7435/pstack/skills/poteto-mode/playbooks/eval.md) is adapted to remove pstack-only routing, model-setting directives, and host-specific transcript paths. Both are from Cursor pstack, copyright (c) 2026 Lauren Tan, MIT. Their license notices are retained in each directory. The complete `poteto-mode` skill is not included.

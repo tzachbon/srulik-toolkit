@@ -6,3 +6,5 @@ plugins/srulik-toolkit/skills/skill-creator/eval-viewer/viewer.html linguist-ven
 scripts/validate/*.py text eol=lf
 plugins/mcporter-plugin/skills/mcporter/examples/.mcporter/fixtures/inventory-gold-stock.ndjson linguist-generated=true
 plugins/srulik-toolkit/skills/no-prose/SKILL.md text eol=lf
+
+plugins/srulik-toolkit/skills/principle-encode-lessons-in-structure/SKILL.md text eol=lf
