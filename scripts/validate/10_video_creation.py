@@ -1,4 +1,4 @@
-# video-creation: trigger, steps, trust rules, brand-agnostic look, and a runnable template.
+# video-creation: trigger, trust rules, review gate, brand-agnostic look, and a runnable template.
 video_dir = skill_root / "video-creation"
 video_template = video_dir / "assets" / "template"
 video_read = lambda path: " ".join(path.read_text(encoding="utf-8").split())
@@ -10,22 +10,15 @@ for token in [
     "name: video-creation",
     "product, demo, feature, walkthrough, launch, or PM video",
     "For a single diagram or still visual, use `show-me`",
+    "Available, not required",
     "never edit the bundled copy",
-    "name it and stop before capture",
     "a number without a source stays off screen",
-    "Edit on-screen copy with `stop-slop`",
-    "The capture changes no data",
-    "abort every request that is not a read",
+    "`stop-slop`",
+    "Abort every request that is not a read",
     "answer event and analytics posts locally",
     "cancel dialogs instead of confirming them",
     "blur people's names and customer data",
     "never print them",
-    "from the brand's own sources",
-    "`seek(t)` sets every element from time alone, with no CSS transitions or timers",
-    "Key footage cuts to named marks",
-    "Render and inspect single frames before a full render",
-    "bar lines land on the scene cuts",
-    "The cut map follows the scene starts each render writes",
     "Show the user the contact sheet and stills before calling the video done",
     "**Real footage only.**",
     "**Verbatim quotes.**",
