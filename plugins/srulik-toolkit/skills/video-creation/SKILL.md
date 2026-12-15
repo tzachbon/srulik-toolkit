@@ -21,7 +21,6 @@ and [brand notes](references/brand-feel.md).
   analytics posts locally, cancel dialogs instead of confirming them, and blur people's
   names and customer data. A take that wrote real data is discarded and reported. Ask the
   user for sign-in state; read secrets from the environment and never print them.
-- Render videos only on Main's computer; never on other bots' computers.
 - **Original music only.** No samples or third-party tracks. Use brand fonts and logos
   only with the user's right to use them, and keep them out of shared repositories.
 
