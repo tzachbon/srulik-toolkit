@@ -31,7 +31,7 @@ handoff_contracts = [
         "does not resume tasks, transfer ownership, launch an agent, send messages, push, merge, deploy, or publish",
         "Matt Pocock",
         "Modified for portable skill invocation",
-        "[LICENSE](LICENSE)",
+        "[LICENSE.txt](LICENSE.txt)",
     ]),
     (handoff_dir / "agents" / "openai.yaml", [
         'display_name: "Handoff"',
@@ -47,7 +47,7 @@ handoff_contracts = [
         "unverified",
     ]),
     (root / "NOTICE.md", [
-        "skills/handoff/LICENSE",
+        "skills/handoff/LICENSE.txt",
         "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d",
         "Copyright (c) 2026 Matt Pocock",
     ]),
@@ -67,9 +67,9 @@ handoff_core = (handoff_dir / "SKILL.md").read_text(encoding="utf-8")
 if re.search(r"\b(?:Claude|Codex|Cursor|T3)\b|t3_[a-z_]+|\bSkill tool\b|\$(?:TMPDIR|TEMP)\b|%TEMP%", handoff_core):
     raise SystemExit("handoff core must stay host-agnostic")
 # Git can check text out with CRLF on Windows; compare the unchanged license text.
-if hashlib.sha256((handoff_dir / "LICENSE").read_text(encoding="utf-8").encode("utf-8")).hexdigest() != "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5":
+if hashlib.sha256((handoff_dir / "LICENSE.txt").read_text(encoding="utf-8").encode("utf-8")).hexdigest() != "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5":
     raise SystemExit("handoff must retain the exact pinned upstream MIT license")
 if {p.relative_to(handoff_dir).as_posix() for p in handoff_dir.rglob("*") if p.is_file()} != {
-    "SKILL.md", "LICENSE", "agents/openai.yaml", "references/hosts.md",
+    "SKILL.md", "LICENSE.txt", "agents/openai.yaml", "references/hosts.md",
 }:
     raise SystemExit("handoff must contain only its skill, license, invocation metadata, and host mapping")

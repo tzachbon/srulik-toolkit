@@ -6,7 +6,7 @@ license: MIT
 
 # Make it verifiable
 
-Adapted from the feedback-loop phase of [Matt Pocock's diagnosing-bugs](https://github.com/mattpocock/skills/blob/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/diagnosing-bugs/SKILL.md) and generalized from bugs to any change. Original copyright and MIT terms are retained in [LICENSE](LICENSE).
+Adapted from the feedback-loop phase of [Matt Pocock's diagnosing-bugs](https://github.com/mattpocock/skills/blob/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/diagnosing-bugs/SKILL.md) and generalized from bugs to any change. Original copyright and MIT terms are retained in [LICENSE.txt](LICENSE.txt).
 
 A change is **verifiable** when every **claim** it makes has a **check** you have already watched go **red**.
 

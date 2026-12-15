@@ -56,6 +56,22 @@ startup hook runs from `hooks/hooks-cursor.json`.
 Add the installed plugin directory to a profile's `extensions` list. Skills load
 through `skill://<name>`; lifecycle hooks do not run.
 
+### Rakazo
+
+In Rakazo, add a plugin from this GitHub folder URL:
+
+```text
+https://github.com/tzachbon/srulik-toolkit/tree/main/plugins/srulik-toolkit
+```
+
+Rakazo installs skills as text only, so a few parts do not carry over:
+
+- `skill-creator` and `video-creation` are skipped. They ship scripts and HTML,
+  and Rakazo skills cannot bundle scripts.
+- Hooks do not run, so there is no startup version check or self-learning hook.
+- `agent-swarm` steps that run `node scripts/*.js` (models, graph) need a bot
+  with a computer and a local clone of this repository.
+
 ## Skills
 
 Codex uses `$skill-name`; Claude Code also exposes skills as slash commands.

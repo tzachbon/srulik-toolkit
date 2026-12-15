@@ -43,4 +43,4 @@ For a rewrite, return the revised text unless the user asks for commentary. For 
 
 ## Attribution
 
-Adapted from the Stop Slop skill by [Hardik Pandya](https://hvpandya.com), with additional original editing guidance. The original copyright and MIT terms are preserved in [LICENSE](LICENSE).
+Adapted from the Stop Slop skill by [Hardik Pandya](https://hvpandya.com), with additional original editing guidance. The original copyright and MIT terms are preserved in [LICENSE.txt](LICENSE.txt).

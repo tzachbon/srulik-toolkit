@@ -81,4 +81,4 @@ apply only the selected changes and verify them against the observed failure.
 Adapted from [Matt Pocock's `retro` skill](https://github.com/mattpocock/skills/blob/4588b32ecab9ecc9fc8cc6b6c5e7d675b6004b0d/skills/engineering/retro/SKILL.md)
 under the MIT License, with portable session access and evidence guidance for
 Srulik Toolkit. Copyright (c) 2026 Matt Pocock. Original terms are preserved in
-[LICENSE](LICENSE).
+[LICENSE.txt](LICENSE.txt).

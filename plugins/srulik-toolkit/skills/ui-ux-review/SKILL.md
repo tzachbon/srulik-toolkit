@@ -190,9 +190,9 @@ Adapted from [Next Level Builder's UI UX Pro Max](https://github.com/nextlevelbu
 specifically its review priorities, UX guidelines, and professional UI checks.
 This adaptation retains review criteria and omits design generation, searchable
 catalogs, and stack-specific implementation tooling. Copyright (c) 2024 Next
-Level Builder. Original MIT terms are preserved in [LICENSE](LICENSE).
+Level Builder. Original MIT terms are preserved in [LICENSE.txt](LICENSE.txt).
 
 The unslop reference is copied unmodified from Damir Sokolovsky's
 [unslop](https://github.com/heydamir/unslop/tree/1d13095e4bef6ad6c74f1dd828d84c4ba309a4dc/skills/unslop)
 ([@heydamir](https://x.com/heydamir)) under CC BY 4.0. Its license is retained
-in [references/unslop/LICENSE](references/unslop/LICENSE).
+in [references/unslop/LICENSE.txt](references/unslop/LICENSE.txt).
