@@ -4,7 +4,7 @@ Details behind the [README](../README.md): hooks, invocation, optional tools, up
 
 ## Startup hint
 
-On a new session, the plugin writes the twenty-eight skill names and a short routing
+On a new session, the plugin writes the twenty-nine skill names and a short routing
 instruction to model context. Claude Code uses the default
 `hooks/hooks.json` location and Codex uses `hooks/codex-hooks.json`. Both run it
 only for `SessionStart` with the `startup` matcher. Cursor runs it from
@@ -72,6 +72,8 @@ not started.
 
 ```text
 $can-you-help Here is a Slack thread. Can you help?
+$srulik-toolkit:define-goal
+$srulik-toolkit:define-goal Draft only. Fix CSV exports so quoted names round-trip.
 $create-plan Add offline support to this app
 $create-plan Add offline support to this app. Be autonomous and answer the grill for me.
 $implement-plan Execute the approved plan in docs/offline-plan.md
