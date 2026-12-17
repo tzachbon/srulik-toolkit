@@ -7,7 +7,7 @@ const { spawn } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
 const net = require('node:net');
 
-const get = (port, path, host = `127.0.0.1:${port}`) => new Promise((ok, bad) => http.get({ host: '127.0.0.1', port, path, headers: { host }, timeout: 2000, agent: false },
+const get = (port, path, host = `127.0.0.1:${port}`, headers = {}) => new Promise((ok, bad) => http.get({ host: '127.0.0.1', port, path, headers: { ...headers, host }, timeout: 2000, agent: false },
   res => { let body = ''; res.on('data', c => { body += c; }); res.on('end', () => ok({ status: res.statusCode, id: res.headers['x-graph-view'], type: res.headers['content-type'], sniff: res.headers['x-content-type-options'], body })); })
   .on('timeout', function () { this.destroy(new Error('no response within 2 s')); }).on('error', bad));
 
@@ -260,10 +260,21 @@ module.exports = {
     const env = { ...process.env, PLUGIN_DATA: state, NODE_OPTIONS: `--require "${preload.replaceAll('\\', '/')}"` };
     delete env.GRAPH_VIEW_ID;
     const children = () => existsSync(pids) ? readFileSync(pids, 'utf8').trim().split('\n').map(Number) : [];
-    const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { if (e.code === 'ESRCH') return false; throw e; } };
+    // A detached child that exits becomes a zombie where PID 1 does not reap orphans (some Linux containers);
+    // signal 0 still succeeds on it, so read its state from /proc when there is one. A leader whose other threads
+    // still run also shows Z while it holds its socket, so only a single-threaded zombie has finished.
+    const zombie = pid => {
+      try { return /^State:\s+Z[\s\S]*^Threads:\s+1$/m.test(readFileSync(`/proc/${pid}/status`, 'utf8')); } catch { return false; }
+    };
+    const alive = pid => { try { process.kill(pid, 0); return !zombie(pid); } catch (e) { if (e.code === 'ESRCH') return false; throw e; } };
     const stopped = async pid => {
       for (let i = 0; i < 100 && alive(pid); i++) await delay(20);
       assert.ok(!alive(pid), `child ${pid} still running`);
+    };
+    const { proof } = mod('view.js');
+    const serves = async id => {
+      const challenge = Math.random().toString(36);
+      return (await get(port, '/', undefined, { 'x-graph-view-challenge': challenge })).id === proof(id, challenge);
     };
     const cli = (...args) => spawnSync(process.execPath, [CLI, 'view', dir, '--host', host, '--detach', ...args],
       { encoding: 'utf8', env, timeout: 10000, windowsHide: true });
@@ -275,8 +286,10 @@ module.exports = {
       assert.equal(result.stdout, url + '\n');
       const a = record(), page = await get(port, '/');
       assert.equal(page.status, 200);
+      assert.equal(page.id, undefined, 'the secret never goes to a client');
       assert.match(a.id, /^[0-9a-f-]{36}$/);
-      assert.deepEqual(a, { pid: children()[0], host, id: page.id });
+      assert.deepEqual(a, { pid: children()[0], host, id: a.id });
+      assert.ok(await serves(a.id));
       assert.equal((await get(port, '/nodes/index.md')).body, 'A');
       assert.ok(!existsSync(lock));
 
@@ -303,7 +316,7 @@ module.exports = {
       await stopped(a.pid);
       const b = record();
       assert.notEqual(b.id, a.id);
-      assert.equal((await get(port, '/')).id, b.id);
+      assert.ok(await serves(b.id));
       assert.equal((await get(port, '/nodes/index.md')).body, 'B');
       process.kill(b.pid);
       await stopped(b.pid);
@@ -314,12 +327,13 @@ module.exports = {
       assert.match(race.find(r => r.reason).reason.message, new RegExp(`busy.*${port}|${port}.*busy`));
       const winner = record();
       assert.deepEqual(children().filter(alive), [winner.pid]);
-      assert.equal((await get(port, '/')).id, winner.id);
+      assert.ok(await serves(winner.id));
       process.kill(winner.pid);
       await stopped(winner.pid);
 
       const fails = async (cause, overrides = {}) => {
-        const args = { ...options, ...overrides }, start = Date.now();
+        // Only this call's children: an earlier child's PID may already belong to an unrelated process.
+        const args = { ...options, ...overrides }, start = Date.now(), before = children().length;
         await assert.rejects(detach(args), error => {
           assert.ok(error instanceof Error && error.message.includes(String(args.port)) && error.message.includes('view.log'));
           assert.match(error.message, cause);
@@ -327,14 +341,17 @@ module.exports = {
         });
         assert.ok(Date.now() - start < args.timeoutMs + 1000, 'failure is bounded');
         assert.ok(!existsSync(join(state, `view-${args.port}.lock`)));
-        assert.deepEqual(children().filter(alive), [], 'no child left after failure');
+        assert.deepEqual(children().slice(before).filter(alive), [], 'no child left after failure');
       };
       rmSync(file);
       writeFileSync(preload, track + '\nprocess.exit(17);');
       await fails(/exit.*17/);
       assert.equal(children().length, 4, 'the child ran its preload');
       const receipt = join(state, 'GET');
-      for (const [status, cause, id] of [[503, /HTTP 503/, 'process.env.GRAPH_VIEW_ID'], [200, /view marker/, "'not-this-view'"], [0, /timed out/, 'undefined']]) {
+      const signed = secret => `require(${JSON.stringify(join(__dirname, '..', 'plugins', 'srulik-toolkit', 'scripts', 'graph', 'view.js'))})` +
+        `.proof(${secret}, req.headers['x-graph-view-challenge'])`;
+      for (const [status, cause, id] of [[503, /HTTP 503/, signed('process.env.GRAPH_VIEW_ID')], [200, /view marker/, signed("'not-this-view'")],
+        [200, /view marker/, 'process.env.GRAPH_VIEW_ID'], [0, /timed out/, 'undefined']]) {
         writeFileSync(preload, track + `
           const http = require('node:http'), create = http.createServer;
           http.createServer = handler => create((req, res) => {
@@ -354,7 +371,9 @@ module.exports = {
       assert.ok(!existsSync(file));
       assert.equal(await detach(options), url, 'clean retry after failed publication');
       const retry = record();
-      assert.equal((await get(port, '/')).id, retry.id);
+      // What any client of the live view can learn, even one that sends a challenge of its own choosing.
+      const leaked = (await get(port, '/', undefined, { 'x-graph-view-challenge': 'chosen-by-client' })).id;
+      assert.ok(leaked, 'the live view answers a challenge');
       process.kill(retry.pid);
       await stopped(retry.pid);
 
@@ -371,7 +390,7 @@ module.exports = {
         await assert.rejects(get(port, '/'), { code: 'ECONNREFUSED' });
         rmSync(file);
 
-        const foreign = http.createServer((req, res) => res.writeHead(200, { 'x-graph-view': fresh.id }).end('foreign'));
+        const foreign = http.createServer((req, res) => res.writeHead(200, { 'x-graph-view': leaked }).end('foreign'));
         await once(foreign.listen(port, host), 'listening');
         try {
           await fails(/unrecorded/);
@@ -393,6 +412,15 @@ module.exports = {
           assert.ok(accepted, 'the recorded listener accepted the probe');
           assert.ok(alive(sentinel.pid));
         } finally { accepted?.destroy(); silent.close(); }
+
+        // The recorded address left this machine (Tailscale down or its IP changed): the record is stale.
+        writeFileSync(file, JSON.stringify({ ...saved, host: '10.255.254.253' }));
+        assert.equal(await detach({ ...options, timeoutMs: 1500 }), url, 'a record for an address this machine lost is stale');
+        assert.ok(alive(sentinel.pid), 'a stale record never authorizes a signal');
+        const moved = record();
+        assert.equal(moved.host, host);
+        process.kill(moved.pid);
+        await stopped(moved.pid);
       } finally {
         if (alive(sentinel.pid)) { sentinel.kill(); await stopped(sentinel.pid); }
       }

@@ -1,20 +1,25 @@
 // Launch a foreground view in its own process and publish only the verified instance.
 'use strict';
 const { spawn } = require('node:child_process');
-const { randomUUID } = require('node:crypto');
+const { randomBytes, randomUUID } = require('node:crypto');
 const { closeSync, mkdirSync, openSync, readFileSync } = require('node:fs');
 const http = require('node:http');
+const { networkInterfaces } = require('node:os');
 const { join } = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { stateDir, writeAtomic } = require('./data.js');
 const { claim } = require('./lock.js');
-const { authority, canonicalHost, privateHost } = require('./view.js');
+const { authority, canonicalHost, privateHost, proof } = require('./view.js');
 
+// GET / with a fresh challenge. `owns(secret)` is true only when the listener signed this challenge with that secret,
+// which the record holds and the view never sends, so a replayed answer from any earlier request cannot pass.
 function probe(target, signal) {
+  const challenge = randomBytes(16).toString('hex');
   return new Promise((resolve, reject) => {
-    http.get(`http://${target}/`, { headers: { Host: target }, agent: false, signal }, res => {
+    http.get(`http://${target}/`, { headers: { Host: target, 'x-graph-view-challenge': challenge }, agent: false, signal }, res => {
       res.destroy();
-      resolve({ status: res.statusCode, id: res.headers['x-graph-view'] });
+      const answer = res.headers['x-graph-view'];
+      resolve({ status: res.statusCode, owns: secret => answer === proof(secret, challenge) });
     }).on('error', error => error.code === 'ECONNREFUSED' ? resolve(null) : reject(error));
   });
 }
@@ -33,13 +38,18 @@ function owner(file) {
   return record;
 }
 
+// The view binds only its own address, so a record for an address this machine no longer has (Tailscale went down
+// or changed IP) names a view that cannot be running here: treat it as stale instead of probing an unreachable host.
+const local = host => host === '127.0.0.1' || host === '::1' ||
+  Object.values(networkInterfaces()).flat().some(a => a && canonicalHost(a.address) === host);
+
 async function replace(record, target, port, signal) {
-  const previous = record && authority(record.host, port);
+  const previous = record && local(record.host) && authority(record.host, port);
   if (previous !== target && await probe(target, signal)) throw new Error('unrecorded listener on target address');
   if (!previous) return;
   const page = await probe(previous, signal);
   if (!page) return; // Stale record: its PID may already belong to someone else.
-  if (page.status !== 200 || page.id !== record.id) throw new Error(`HTTP ${page.status} or view marker mismatch`);
+  if (page.status !== 200 || !page.owns(record.id)) throw new Error(`HTTP ${page.status} or view marker mismatch`);
   process.kill(record.pid);
   // Windows can reset an in-flight connection during termination. Only refusal proves release.
   for (;;) {
@@ -73,7 +83,7 @@ async function detach({ dir, host, port, env, timeoutMs = 5000 }) {
     let page;
     while (!(page = await probe(target, signal))) await delay(25, null, { signal });
     signal.throwIfAborted();
-    if (page.status !== 200 || page.id !== id) throw new Error(`unexpected HTTP ${page.status} or view marker`);
+    if (page.status !== 200 || !page.owns(id)) throw new Error(`unexpected HTTP ${page.status} or view marker`);
     writeAtomic(file, JSON.stringify({ pid: child.pid, host, id }));
     child.unref();
     return `http://${target}/`;
