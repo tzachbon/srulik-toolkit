@@ -7,6 +7,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
+RENAMED = {"takeover": "refresh"}  # renamed toolkit skills, old name to new
+
 
 def repoint_aliases(folders, cache_roots, check):
     """Repoint skill symlinks into an older toolkit cache."""
@@ -19,6 +21,10 @@ def repoint_aliases(folders, cache_roots, check):
             if not match or match.group(1) not in cache_roots or match.group(2) == cache_roots[match.group(1)]:
                 continue
             target = match.group(1) + cache_roots[match.group(1)] + match.group(3)
+            parts = re.split(r"([\\/])", match.group(3))  # ["", "/", "skills", "/", skill, ...]
+            if not Path(target).exists() and parts[4] in RENAMED:
+                parts[4] = RENAMED[parts[4]]
+                target = match.group(1) + cache_roots[match.group(1)] + "".join(parts)
             if not Path(target).exists():
                 fail(f"alias {link} points at {match.group(2)}; {target} does not exist")
             elif check:
@@ -56,7 +62,7 @@ def refresh_copies(folders, plugin, cache_roots, check):
     seen = set()
     for folder in folders:
         for skill in sorted(folder.iterdir()) if folder.is_dir() else []:
-            source = plugin / "skills" / skill.name
+            source = plugin / "skills" / RENAMED.get(skill.name, skill.name)
             try:
                 if not source.is_dir() or (skill.is_symlink() and CACHE_LINK.match(link_target(skill))):
                     continue
@@ -67,7 +73,8 @@ def refresh_copies(folders, plugin, cache_roots, check):
                 say(f"  note: skipped {skill}: {error}")
                 continue
             seen.add(real)
-            if not any((old / "skills" / skill.name).is_dir() and not skill_differs(old / "skills" / skill.name, real) for old in versions):
+            names = {skill.name, source.name}  # a renamed skill's copy may hold either name's content
+            if not any((old / "skills" / n).is_dir() and not skill_differs(old / "skills" / n, real) for old in versions for n in names):
                 say(f"  note: {skill} matches no installed toolkit version, left as is")
             elif check:
                 fail(f"copied skill {skill} is out of date")

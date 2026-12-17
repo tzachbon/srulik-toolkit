@@ -95,7 +95,7 @@ $execute-task-end-to-end Add offline support and drive its PR to MERGE READY
 | [`fix-ci`](plugins/srulik-toolkit/skills/fix-ci/SKILL.md) | Diagnose and fix failing checks. |
 | [`recap`](plugins/srulik-toolkit/skills/recap/SKILL.md) | Catch up on a session. |
 | [`handoff`](plugins/srulik-toolkit/skills/handoff/SKILL.md) | Write notes for the next agent. |
-| [`takeover`](plugins/srulik-toolkit/skills/takeover/SKILL.md) | Verify and continue another agent's work. |
+| [`refresh`](plugins/srulik-toolkit/skills/refresh/SKILL.md) | Pick up stale or handed-off work: drop it or update and continue. Replaces `takeover`. Adapted from Theo Browne. |
 | [`retro`](plugins/srulik-toolkit/skills/retro/SKILL.md) | Learn from a session. Adapted from Matt Pocock. |
 
 Recommended models: the Claude family (except Haiku) and Gemini 4 Neon, on whichever host runs

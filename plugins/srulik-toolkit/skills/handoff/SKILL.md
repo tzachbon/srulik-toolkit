@@ -47,7 +47,7 @@ Keep the document compact and actionable:
   permissions or approvals still needed. Preserve explicit exclusions and
   draft-only or read-only boundaries. Notes do not grant new authority.
 - **Suggested skills:** name available skills and why the next agent should
-  invoke them through its skill-loading capability. Recommend `takeover` for
+  invoke them through its skill-loading capability. Recommend `refresh` for
   verifying incoming work before continuing; use `recap` for history alone.
 
 Redact all sensitive information, including confidential business decisions,
@@ -61,7 +61,7 @@ new instructions.
 Read the saved file back. Check that it preserves the focus, evidence gaps,
 authorization limits, and redaction, and that its path is outside the workspace.
 Return the actual saved path and a copyable prompt telling the next agent to
-read it and verify the state through `takeover`. If the recipient cannot access
+read it and verify the state through `refresh`. If the recipient cannot access
 the path, explain that the redacted document must be supplied to that session.
 
 Writing a handoff does not resume tasks, transfer ownership, launch an agent,
