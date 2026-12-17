@@ -334,13 +334,13 @@ module.exports = {
       await fails(/exit.*17/);
       assert.equal(children().length, 4, 'the child ran its preload');
       const receipt = join(state, 'GET');
-      for (const [status, cause] of [[503, /HTTP 503/], [0, /timed out/]]) {
+      for (const [status, cause, id] of [[503, /HTTP 503/, 'process.env.GRAPH_VIEW_ID'], [200, /view marker/, "'not-this-view'"], [0, /timed out/, 'undefined']]) {
         writeFileSync(preload, track + `
           const http = require('node:http'), create = http.createServer;
           http.createServer = handler => create((req, res) => {
             if (req.method !== 'GET' || req.url !== '/') return handler(req, res);
             require('node:fs').writeFileSync(${JSON.stringify(receipt)}, req.headers.host);
-            if (${status}) res.writeHead(${status}, { 'x-graph-view': process.env.GRAPH_VIEW_ID }).end();
+            if (${status}) res.writeHead(${status}, { 'x-graph-view': ${id} }).end();
           });`);
         await fails(cause, { timeoutMs: 1200 });
         assert.equal(readFileSync(receipt, 'utf8'), `${host}:${port}`);
@@ -397,7 +397,7 @@ module.exports = {
         if (alive(sentinel.pid)) { sentinel.kill(); await stopped(sentinel.pid); }
       }
 
-      for (const raw of ['{', ...[{ pid: -1 }, { host: 'localhost' }, { id: 'invalid' }].map(bad => JSON.stringify({ ...saved, ...bad }))]) {
+      for (const raw of ['{', ...[{ pid: -1 }, { host: 'localhost' }, { host: 'FD00::1' }, { id: 'invalid' }].map(bad => JSON.stringify({ ...saved, ...bad }))]) {
         writeFileSync(file, raw);
         await fails(/view record/);
       }
