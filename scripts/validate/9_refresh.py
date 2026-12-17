@@ -71,7 +71,7 @@ if re.search(r"t3_[a-z_]+|\bT3\b|\.claude/|\.codex/|CLAUDE_CONFIG_DIR|unwatch_pu
 if len(refresh.split()) >= len(recap.split()):
     raise SystemExit("refresh core must stay shorter than recap")
 
-for token in ["| Claude Code |", "| Codex |", "| T3 Code |", "including Cursor, this mapping is untested", "check that a path exists", "`unwatch_pull_request`", "`t3_thread_organize`"]:
+for token in ["| Claude Code |", "| Codex |", "| T3 Code |", "including Cursor, this mapping is untested", "check that a path exists", "`unwatch_pull_request`", "`t3_thread_organize` with `settle`", "as the last tool call"]:
     if token not in refresh_sources:
         raise SystemExit(f"refresh sources reference missing contract: {token!r}")
 

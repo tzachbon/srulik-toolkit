@@ -99,6 +99,10 @@ Claude Code may expose skills as slash commands. Codex uses `$skill-name`.
 Plain-language requests can trigger a matching skill in either tool, except
 `handoff`, which preserves upstream’s explicit invocation policy. `handoff` writes
 outgoing notes; `refresh` verifies incoming work before continuing.
+Invoking `refresh` acts on the user's own work without asking: on drop it closes
+their pull requests and issues and keeps their branches; on continue it rebases
+and pushes with `--force-with-lease`. A limit in the request, transcript, or
+handoff overrides this.
 
 `skill-creator` uses `create-plan` and `implement-plan` for every skill creation
 or edit, including small changes, then reviews the authored change through
