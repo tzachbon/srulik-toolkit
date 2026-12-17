@@ -2,6 +2,7 @@
 <title>Graph run</title><style>/*CSS*/</style></head><body>
 <header>
   <h1 id="title">Graph run</h1>
+  <div id="inputs"></div>
   <div id="sum"><span class="bar"><i id="fill"></i></span><span id="counts" aria-live="polite">waiting for the run log</span><span id="clock"></span></div>
   <div class="tools">
     <button class="tool" id="layout"></button>
@@ -108,14 +109,27 @@ function card(i) {
   return b;
 }
 let queued = false;
+let headerSpec;
+function inputLabel([key, value]) {
+  const text = show(value), first = text.split(/[\r\n]/, 1)[0];
+  if (first === text && text.length <= 80) return el('span', null, key + '=' + text);
+  const details = el('details'), summary = el('summary', null, key + '=' + first.slice(0, 80) + '…');
+  summary.title = text;
+  details.append(summary, el('div', null, text));
+  return details;
+}
 const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; render(); }); } };
 function render() {
   if (!run.spec) return;
   const s = run.spec, main = $('main');
   const focused = document.activeElement?.dataset?.id;
-  $('title').replaceChildren(document.createTextNode(s.name + ' '));
-  const inputs = Object.entries(s.inputs || {}).map(([k, v]) => `${k}=${show(v)}`).join(' ');
-  if (inputs) $('title').append(el('small', null, inputs));
+  // Keyed by content, not object: a stream reconnect replays the same spec, and open inputs must stay open.
+  const header = JSON.stringify([s.name, s.inputs]);
+  if (headerSpec !== header) {
+    $('title').textContent = s.name;
+    $('inputs').replaceChildren(...Object.entries(s.inputs || {}).map(inputLabel));
+    headerSpec = header;
+  }
   const all = Object.values(run.inst);
   const n = st => all.filter(i => i.state === st).length;
   const settled = n('done') + n('dropped') + n('failed');

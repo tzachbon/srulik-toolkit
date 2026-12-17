@@ -22,7 +22,7 @@ const USAGE = `Usage: node graph.js <command> ...
   score   <threads.json> [--since <ms>]
   watermark
   refresh
-  view    <run-dir> [--port N] [--host <address>]`;
+  view    <run-dir> [--port N] [--host <address>] [--detach (requires --port 1-65535)]`;
 
 // Creators to avoid for one instance: the producer of this item when it came from the differ_from node,
 // otherwise every creator that node used. Each producer instance counts only its latest pick, the attempt
@@ -132,11 +132,24 @@ async function main([command, ...args]) {
     out(report); if (report.aa !== 'ok' || report.arena !== 'ok') process.exitCode = 1; return;
   }
   if (command === 'view') {
-    const { found, rest } = flags(args, ['port', 'host']); if (rest.length !== 1) usage();
+    const detached = args.indexOf('--detach');
+    if (detached >= 0) {
+      if (['--host', '--port'].includes(args[detached - 1])) usage();
+      args.splice(detached, 1);
+    }
+    const { found, rest } = flags(args, ['port', 'host']);
+    if (rest.length !== 1 || found.port.length > 1 || found.host.length > 1) usage();
     const view = require('./graph/view.js');
+    const dir = resolve(rest[0]);
     const host = view.canonicalHost(found.host[0] ?? view.defaultHost());
-    const server = await view.serve(resolve(rest[0]), Number(found.port[0] ?? 0), host);
-    console.log(`http://${host.includes(':') ? `[${host}]` : host}:${server.address().port}/`); return;
+    const port = Number(found.port[0] ?? 0);
+    if (detached >= 0) {
+      if (!/^\d+$/.test(found.port[0])) throw new Error('--detach requires --port 1-65535');
+      const { detach } = require('./graph/detach.js');
+      console.log(await detach({ dir, host, port, env: process.env })); return;
+    }
+    const server = await view.serve(dir, port, host);
+    console.log(`http://${view.authority(host, server.address().port)}/`); return;
   }
   usage();
 }

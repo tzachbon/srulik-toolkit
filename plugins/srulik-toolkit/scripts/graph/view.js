@@ -2,6 +2,7 @@
 // This machine's Tailscale address by default (else loopback), or one named address; Host-checked, no CORS; the page writes every log value with textContent.
 'use strict';
 const http = require('node:http');
+const { createHmac } = require('node:crypto');
 const { openSync, readSync, closeSync, statSync, existsSync, watch, realpathSync, readFileSync } = require('node:fs');
 const { join, sep } = require('node:path');
 const { isIP } = require('node:net');
@@ -13,8 +14,11 @@ const PAGE = readFileSync(join(__dirname, 'page.html'), 'utf8').replace('/*CSS*/
 
 // A request's Host must name the one address the server listens on (plus `localhost` for a loopback server),
 // so DNS rebinding can't reach it.
-const allowedHost = (header, host, port) =>
-  [`${host.includes(':') ? `[${host}]` : host}:${port}`, ...(host === '127.0.0.1' ? [`localhost:${port}`] : [])].includes(header);
+const proof = (secret, challenge) => createHmac('sha256', secret).update(String(challenge)).digest('hex');
+const authority = (host, port) => `${host.includes(':') ? `[${host}]` : host}:${port}`;
+// Browsers omit the default port 80 from Host.
+const allowedHost = (header, host, port) => [host, ...(host === '127.0.0.1' ? ['localhost'] : [])]
+  .flatMap(h => [authority(h, port), ...(port === 80 ? [authority(h, port).replace(/:80$/, '')] : [])]).includes(header);
 
 // The address as a browser writes it in Host: IPv6 lowercased and compressed. Anything that isn't an IP becomes ''.
 function canonicalHost(host) {
@@ -68,6 +72,9 @@ function serve(dir, port = 0, address = '127.0.0.1') {
   const server = http.createServer((req, res) => {
     const { port: actual } = server.address();
     if (!allowedHost(req.headers.host, host, actual)) { res.writeHead(403).end('forbidden'); return; }
+    // A detached view proves it holds the launcher's secret without revealing it: it signs the caller's challenge.
+    const challenge = req.headers['x-graph-view-challenge'];
+    if (process.env.GRAPH_VIEW_ID && challenge) res.setHeader('x-graph-view', proof(process.env.GRAPH_VIEW_ID, challenge));
     if (req.url === '/' ) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8',
         'content-security-policy': "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'" });
@@ -99,4 +106,4 @@ function serve(dir, port = 0, address = '127.0.0.1') {
   return new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, host, () => resolve(server)); });
 }
 
-module.exports = { serve, allowedHost, privateHost, canonicalHost, defaultHost, PAGE };
+module.exports = { serve, proof, authority, allowedHost, privateHost, canonicalHost, defaultHost, PAGE };

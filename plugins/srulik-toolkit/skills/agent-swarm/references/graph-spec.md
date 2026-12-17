@@ -160,7 +160,7 @@ Events for a loop node also carry `round`. A run log started by engine 2 must fi
 
 ## Live view
 
-`graph.js view <run-dir> [--port N] [--host <address>]` serves a live page of the run. [Live view](live-view.md) covers its address, safety rules and page.
+`graph.js view <run-dir> --port N --detach` starts the live page and prints its URL once verified. Share it only on success. [Live view](live-view.md) covers address selection, replacement, startup failures and the page.
 
 ## Files
 

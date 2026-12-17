@@ -6,7 +6,11 @@
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 button{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:5;background:var(--canvas);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
-header h1{font-size:17px;margin:0}header h1 small{font-weight:400;color:var(--muted);font-size:14px}
+header h1{font-size:17px;margin:0;overflow-wrap:anywhere}
+#inputs{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+#inputs:empty{display:none}
+#inputs details{margin:0;max-width:100%}
+#inputs details div{white-space:pre-wrap;max-height:40vh;overflow:auto;padding:0 10px 8px;color:var(--fg)}
 #sum{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:14px}
 .bar{width:120px;height:8px;border-radius:4px;background:var(--wait-bg);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ok)}
 .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}

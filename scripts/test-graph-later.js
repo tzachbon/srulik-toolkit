@@ -108,6 +108,10 @@ module.exports = {
     assert.equal(allowedHost('100.90.182.51:47812', '127.0.0.1', 47812), false, 'without --host, only loopback');
     // pr-review graph: browsers send an IPv6 Host in brackets
     assert.equal(allowedHost('[fd7a:115c:a1e0::1]:47812', 'fd7a:115c:a1e0::1', 47812), true, 'a bracketed IPv6 Host is accepted');
+    // CodeRabbit: on port 80 a browser omits the port from Host
+    assert.equal(allowedHost('100.90.182.51', '100.90.182.51', 80), true, 'port 80 without a port in Host');
+    assert.equal(allowedHost('[fd00::1]', 'fd00::1', 80), true, 'IPv6 on port 80 without a port in Host');
+    assert.equal(allowedHost('100.90.182.51', '100.90.182.51', 47812), false, 'a portless Host means port 80 only');
     const server = await serve(temp('view-'), 0);
     try { assert.equal(server.address().address, '127.0.0.1', 'the default stays on loopback'); } finally { server.close(); }
     // CodeRabbit: serve itself refuses a non-private address, not only the CLI
