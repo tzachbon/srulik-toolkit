@@ -51,7 +51,10 @@ function owner(file) {
 // All of 127/8 is loopback, but aliases such as 127.0.0.2 are not listed as interfaces.
 const local = host => /^127\./.test(host) || host === '::1' ||
   Object.values(networkInterfaces()).flat().some(a => a && canonicalHost(a.address) === host);
-const running = pid => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; } };
+// An exited view stays a zombie where PID 1 never reaps orphans (some Linux containers), and signal 0 still succeeds
+// on it. A single-threaded zombie has finished; a zombie leader whose threads still run may still hold its socket.
+const finished = pid => { try { return /^State:\s+Z[\s\S]*^Threads:\s+1$/m.test(readFileSync(`/proc/${pid}/status`, 'utf8')); } catch { return false; } };
+const running = pid => { try { process.kill(pid, 0); return !finished(pid); } catch (error) { return error.code === 'EPERM'; } };
 
 async function replace(record, target, port, signal) {
   // A record for an address this machine no longer has (Tailscale went down or changed IP) cannot be probed. Its view

@@ -430,7 +430,7 @@ module.exports = {
         await fails(/may still run/);
         assert.ok(alive(sentinel.pid), 'a lost address never authorizes a signal');
         assert.equal(readFileSync(file, 'utf8'), lost, 'the record of a possibly running view is kept');
-        writeFileSync(file, JSON.stringify({ ...saved, pid: retry.pid, host: '10.255.254.253' }));
+        writeFileSync(file, JSON.stringify({ ...saved, pid: a.pid, host: '10.255.254.253' }));
         assert.equal(await detach({ ...options, timeoutMs: 1500 }), url, 'a lost address whose process exited is stale');
         assert.ok(alive(sentinel.pid), 'a stale record never authorizes a signal');
         const moved = record();
