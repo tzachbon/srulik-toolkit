@@ -235,10 +235,11 @@ every command and write in the run executes there; pass `--cwd` to choose
 another.
 
 1. `check` the spec. Fix every reported error before any child starts.
-2. Start `view` on a new run directory and give the owner the printed page URL,
-   which other devices on the owner's Tailscale network can open
-   (on a machine without Tailscale it is a loopback link). Run it on one fixed port and leave it running after the run ends; before starting it, stop the earlier
-   `view` on that port, so a machine runs only one.
+2. Run `view <run-dir> --port N --detach` on one fixed port for each new run.
+   It replaces a verified earlier view and stays up after the run ends.
+   Share the printed URL only on exit 0. Other devices on the owner's Tailscale
+   network can open it. Without Tailscale the link uses loopback. On failure,
+   report the error and check [Live view](references/live-view.md).
 3. Loop: `next` returns ready tasks. Run each `run` task with `exec`. For each
    agent task, `pick` a model from the runnable models and current quota,
    delegate the task to a child with exactly that provider, model and effort,

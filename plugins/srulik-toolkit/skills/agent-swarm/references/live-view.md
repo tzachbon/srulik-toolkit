@@ -2,10 +2,16 @@
 
 Part of the [graph spec](graph-spec.md).
 
+Run `graph.js view <run-dir> --port N --detach` with one fixed port from 1 to 65535. Add `--host <address>` to choose a private address. The launcher exits after it confirms HTTP 200 and the new view's instance identifier at the printed URL. Share that URL only on exit 0. The server keeps running after the shell exits. On failure report stderr and check `<run-dir>/view.log`.
+
+For the same state directory and port, the launcher replaces the recorded process only when the live view matches its identifier, even if the new host differs. A busy launcher or an unknown listener blocks startup. For a legacy view, have its owner verify the process and stop it manually once before retrying. Without `--detach` the server runs in the foreground and an omitted port or port 0 selects a free port.
+
 `graph.js view <run-dir> [--port N] [--host <address>]` serves a page that replays `run.jsonl` and streams new events. By default it listens on the machine's Tailscale IPv4 address (a `100.64/10` address on a `tailscale*` interface, or on a `utun*` interface that also has Tailscale's `fd7a:115c:a1e0::/48` address), so its link works from the owner's other devices, and on `127.0.0.1` when there is none. `--host` overrides it with one literal loopback or private address: `10/8`, `172.16/12`, `192.168/16`, Tailscale's `100.64/10`, or IPv6 `::1` or `fc00::/7`. Host names, public addresses and every spelling of `0.0.0.0` or `::` are refused, because the page has no login. It listens only on that address, not also on loopback. Requests whose `Host` header names any other address get 403, so a page on another site can't reach it through DNS rebinding.
 
 
 The page draws the run as a node graph: one card per instance, with its item, a status word, the model and effort, the duration, its summary or error, and its attachments. Edges run from each instance's source; an instance that didn't fan out from one source gets an edge from every instance of each node it depends on. When a task is dispatched, including a retry, the page scrolls its card into view once, so the newest active card stays visible on a large run; under reduced motion it jumps instead of animating. The graph is top-down by default, with a left-to-right toggle. The theme follows the system until the owner picks one with the theme button; both choices are kept in the browser. A header shows the graph name, its inputs, progress counts and elapsed time.
+
+Single-line inputs up to 80 characters appear as `key=value`. Longer or multiline values show up to 80 characters of the first line and an ellipsis. Hover for the full tooltip, or click the summary or press Enter while it has focus to expand or collapse that input. Open inputs stay open as the graph updates.
 
 A parent card is marked `you` and shows `waiting on orchestrator` while open. A loop's later rounds get their own cards, labelled `r2`, `r3` and so on, with earlier rounds still visible. A skipped node shows a `skipped` card. An ordered item draws an edge from each item it waited for. The header shows each loop's round out of its maximum, and why it exited.
 

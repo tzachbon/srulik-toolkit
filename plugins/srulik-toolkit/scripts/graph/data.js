@@ -96,4 +96,4 @@ async function loadAll({ env = process.env, usageFile, cwd = process.cwd(), aaLo
   return { aa: Array.isArray(aa) ? aa : aa.models ?? [], aa_fetched_at: aa.fetched_at ?? null, arena, notes, outcomes, usage, errors };
 }
 
-module.exports = { stateDir, loadArena, readNotes, readOutcomes, loadAll };
+module.exports = { stateDir, writeAtomic, loadArena, readNotes, readOutcomes, loadAll };

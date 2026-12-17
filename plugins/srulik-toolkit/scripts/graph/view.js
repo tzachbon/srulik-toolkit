@@ -13,8 +13,9 @@ const PAGE = readFileSync(join(__dirname, 'page.html'), 'utf8').replace('/*CSS*/
 
 // A request's Host must name the one address the server listens on (plus `localhost` for a loopback server),
 // so DNS rebinding can't reach it.
+const authority = (host, port) => `${host.includes(':') ? `[${host}]` : host}:${port}`;
 const allowedHost = (header, host, port) =>
-  [`${host.includes(':') ? `[${host}]` : host}:${port}`, ...(host === '127.0.0.1' ? [`localhost:${port}`] : [])].includes(header);
+  [authority(host, port), ...(host === '127.0.0.1' ? [`localhost:${port}`] : [])].includes(header);
 
 // The address as a browser writes it in Host: IPv6 lowercased and compressed. Anything that isn't an IP becomes ''.
 function canonicalHost(host) {
@@ -68,6 +69,7 @@ function serve(dir, port = 0, address = '127.0.0.1') {
   const server = http.createServer((req, res) => {
     const { port: actual } = server.address();
     if (!allowedHost(req.headers.host, host, actual)) { res.writeHead(403).end('forbidden'); return; }
+    if (process.env.GRAPH_VIEW_ID) res.setHeader('x-graph-view', process.env.GRAPH_VIEW_ID);
     if (req.url === '/' ) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8',
         'content-security-policy': "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'" });
@@ -99,4 +101,4 @@ function serve(dir, port = 0, address = '127.0.0.1') {
   return new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, host, () => resolve(server)); });
 }
 
-module.exports = { serve, allowedHost, privateHost, canonicalHost, defaultHost, PAGE };
+module.exports = { serve, authority, allowedHost, privateHost, canonicalHost, defaultHost, PAGE };

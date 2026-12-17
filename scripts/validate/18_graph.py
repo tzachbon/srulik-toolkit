@@ -8,8 +8,17 @@ if "[Live view](live-view.md)" not in graph_spec_ref:
 for graph_phrase in ["Tailscale IPv4", "`127.0.0.1` when there is none", "`fd7a:115c:a1e0::/48`"]:
     if graph_phrase not in live_view_ref:
         raise SystemExit(f"live-view reference must document: {graph_phrase}")
-graph_spec_ref += live_view_ref  # split out for size
 graph_t3_ref = (skill_root / "agent-swarm" / "references" / "t3-code.md").read_text(encoding="utf-8")
+if "nohup" in graph_t3_ref or "as a background process" in graph_t3_ref:
+    raise SystemExit("agent-swarm T3 reference must not background the view in the shell")
+for source, recipe in [(graph_skill, "view <run-dir> --port N --detach"), (graph_spec_ref, "graph.js view <run-dir> --port N --detach"),
+                       (live_view_ref, "graph.js view <run-dir> --port N --detach"), (graph_t3_ref, "graph.js view <run-dir> --port 47812 --detach")]:
+    if recipe not in source:
+        raise SystemExit(f"agent-swarm must document detached startup: {recipe}")
+for graph_phrase in ["HTTP 200", "view.log", "80 characters", "tooltip"]:
+    if graph_phrase not in live_view_ref:
+        raise SystemExit(f"live-view reference must document: {graph_phrase}")
+graph_spec_ref += live_view_ref  # split out for size
 graph_notice = (root / "NOTICE.md").read_text(encoding="utf-8")
 graph_standards = (root / "CODING_STANDARDS.md").read_text(encoding="utf-8")
 
