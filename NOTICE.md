@@ -120,7 +120,7 @@ Copyright (c) 2026 Matt Pocock
 The adaptation preserves explicit invocation, temporary output, redaction,
 artifact references, focus arguments, and suggested skills. It adds portable host
 mappings, scoped continuation state, saved-file verification, and a receiving
-prompt for the existing `takeover` workflow.
+prompt for the `refresh` workflow.
 
 The `make-it-verifiable` skill adapts the feedback-loop material in
 [Matt Pocock's public diagnosing-bugs skill](https://github.com/mattpocock/skills/blob/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/diagnosing-bugs/SKILL.md)
@@ -163,3 +163,14 @@ Its text links the pstack `principle-encode-lessons-in-structure` and
 `poteto-mode` skills, which this toolkit does not bundle.
 
 The [Encode Lessons in Structure skill](https://github.com/cursor/plugins/blob/0a7e681e52d45436846fd182ca728e7d5b5f7435/pstack/skills/principle-encode-lessons-in-structure/SKILL.md) is copied byte-for-byte. The [Eval playbook](https://github.com/cursor/plugins/blob/0a7e681e52d45436846fd182ca728e7d5b5f7435/pstack/skills/poteto-mode/playbooks/eval.md) is adapted to remove pstack-only routing, model-setting directives, and host-specific transcript paths. Both are from Cursor pstack, copyright (c) 2026 Lauren Tan, MIT. Their license notices are retained in each directory. The complete `poteto-mode` skill is not included.
+
+The `refresh` skill adapts the drop-or-continue flow of
+[Theo Browne's tstack catch-up skill](https://github.com/t3dotgg/tstack/blob/2b470e969b7a34a56a1c602d30539fcecba0efa5/skills/catch-up/SKILL.md)
+at revision `2b470e969b7a34a56a1c602d30539fcecba0efa5` under the MIT License.
+The original license is retained in
+[`skills/refresh/LICENSE`](plugins/srulik-toolkit/skills/refresh/LICENSE).
+
+Copyright (c) 2026 Theo Browne
+
+The adaptation merges it into the former `takeover` skill, reads sources of any
+type, and drafts every message to teammates instead of posting it.

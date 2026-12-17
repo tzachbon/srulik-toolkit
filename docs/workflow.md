@@ -127,8 +127,9 @@ Design generation, search catalogs, and implementation tooling are not bundled.
 `recap` explains session history. Explicitly invoke `handoff` to prepare compact,
 redacted continuation notes in OS temporary storage, with artifact references,
 authorization limits, and suggested skills. It returns a path and receiving
-prompt without starting another agent. The receiver uses `takeover` to check
-claims against current evidence before continuing within the existing authority.
+prompt without starting another agent. The receiver uses `refresh` to check
+claims against current evidence, decide whether the work is still needed, and
+close it out or continue.
 
 `make-it-verifiable` names one check per claim and proves each check can go red.
 `create-plan` runs its contract mode once the grill settles scope, in a scratch

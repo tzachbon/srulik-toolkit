@@ -91,14 +91,14 @@ $video-creation Make a 90-second product video of the new import flow
 $fix-ci Diagnose and fix the failing checks on this pull request
 $recap Catch me up on this thread from the beginning
 $handoff Focus the next session on the failing CI job
-$takeover The other agent added things I didn't ask for; take over from here
+$refresh The other agent added things I didn't ask for; take over from here
 $retro Review this session and suggest environment improvements
 ```
 
 Claude Code may expose skills as slash commands. Codex uses `$skill-name`.
 Plain-language requests can trigger a matching skill in either tool, except
 `handoff`, which preserves upstream’s explicit invocation policy. `handoff` writes
-outgoing notes; `takeover` verifies incoming work before continuing.
+outgoing notes; `refresh` verifies incoming work before continuing.
 
 `skill-creator` uses `create-plan` and `implement-plan` for every skill creation
 or edit, including small changes, then reviews the authored change through

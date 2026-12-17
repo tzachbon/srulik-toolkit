@@ -11,5 +11,13 @@ before relying on it.
 | T3 Code | `t3_thread_search` or `t3_thread_list` to find the thread, then `t3_thread_read` with `view: "activity"`, paging with `afterPosition`. | A provider switch hands over a note such as "Selected 0 intact items". The original thread still holds the history. |
 
 On any other host, including Cursor, this mapping is untested: ask the user to
-paste or export the earlier conversation, and work from the repository until
-they do.
+paste or export the earlier conversation, and read the repository until they
+do.
+
+## Host actions for drop and continue
+
+| Host | Settle the thread | Stop watching a pull request |
+| --- | --- | --- |
+| T3 Code | `t3_thread_organize` with `settle`, as the last tool call after every close succeeded | `unwatch_pull_request` |
+
+Other hosts have no thread settle; say so in the brief and skip it.

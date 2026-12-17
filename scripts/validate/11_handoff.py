@@ -1,4 +1,4 @@
-# handoff: explicit outgoing context transfer, separate from incoming takeover.
+# handoff: explicit outgoing context transfer, separate from incoming refresh.
 import hashlib
 
 handoff_dir = skill_root / "handoff"
@@ -22,7 +22,8 @@ handoff_contracts = [
         "path or URL instead of duplicating their content",
         "Notes do not grant new authority",
         "**Suggested skills:**",
-        "Recommend `takeover`",
+        "Recommend `refresh`",
+        "verify the state through `refresh`",
         "use `recap` for history alone",
         "Redact all sensitive information, including confidential business decisions, internal system details, API keys, passwords, tokens, and personally identifiable information",
         "filename, links, and receiving prompt",
@@ -54,7 +55,7 @@ handoff_contracts = [
     (root / "docs" / "reference.md", [
         "$handoff Focus the next session",
         "`handoff`, which preserves upstream’s explicit invocation policy",
-        "`handoff` writes outgoing notes; `takeover` verifies incoming work",
+        "`handoff` writes outgoing notes; `refresh` verifies incoming work",
     ]),
 ]
 for handoff_path, handoff_tokens in handoff_contracts:

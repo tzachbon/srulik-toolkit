@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 root = pathlib.Path(sys.argv[1])
 plugin = root / "plugins" / "srulik-toolkit"
 version = (plugin / "VERSION").read_text(encoding="utf-8").strip()
-if version != "1.43.0":
+if version != "1.44.0":
     raise SystemExit("wrong packaged VERSION")
 expected = {
     "can-you-help",
@@ -41,7 +41,7 @@ expected = {
     "fix-ci",
     "retro",
     "recap",
-    "takeover",
+    "refresh",
     "handoff",
     "skill-creator",
     "video-creation",
