@@ -228,7 +228,8 @@ module.exports = {
     });
     const send = event => stream.onmessage({ data: JSON.stringify(event) });
     const short = 'x'.repeat(80), long = short + 'y', request = '<b>first</b>\r\n<script>second</script>';
-    send({ type: 'spec', name: 'demo', t: 1, nodes: [], edges: {}, inputs: { short, long, request, count: 3 } });
+    const spec = { type: 'spec', name: 'demo', t: 1, nodes: [], edges: {}, inputs: { short, long, request, count: 3 } };
+    send(spec);
     assert.equal(tree(ids.title), 'title(demo)', 'full requests stay out of the heading');
     const [plain, a, b, count] = ids.inputs.kids;
     assert.equal(tree(plain), `span(short=${short})`);
@@ -243,6 +244,11 @@ module.exports = {
     listeners.resize();
     assert.equal(ids.inputs.kids[2], b, 'the open disclosure survives events and resize');
     assert.ok(b.open && !a.open);
+    // CodeRabbit: an EventSource reconnect replays the same spec; the open input stays open
+    send(spec);
+    assert.equal(ids.inputs.kids[2], b, 'a replayed spec keeps the open disclosure');
+    send({ ...spec, inputs: { request: 'another run' } });
+    assert.equal(tree(ids.inputs.kids[0]), 'span(request=another run)', 'a different spec still rebuilds the inputs');
   },
 
   // Detached views outlive the launcher. Track even unpublished children for cleanup on assertion failure.
@@ -276,14 +282,18 @@ module.exports = {
       const challenge = Math.random().toString(36);
       return (await get(port, '/', undefined, { 'x-graph-view-challenge': challenge })).id === proof(id, challenge);
     };
+    const caller = temp('view-caller-');
     const cli = (...args) => spawnSync(process.execPath, [CLI, 'view', dir, '--host', host, '--detach', ...args],
-      { encoding: 'utf8', env, timeout: 10000, windowsHide: true });
+      { encoding: 'utf8', env, timeout: 10000, windowsHide: true, cwd: caller });
     mkdirSync(join(dir, 'nodes'));
     writeFileSync(join(dir, 'nodes', 'index.md'), 'A');
     try {
       const result = cli('--port', String(port));
       assert.equal(result.status, 0, result.stderr);
       assert.equal(result.stdout, url + '\n');
+      // The long-lived view must not hold the caller's directory open (Windows refuses to remove it then).
+      rmSync(caller, { recursive: true });
+      mkdirSync(caller);
       const a = record(), page = await get(port, '/');
       assert.equal(page.status, 200);
       assert.equal(page.id, undefined, 'the secret never goes to a client');
@@ -413,9 +423,15 @@ module.exports = {
           assert.ok(alive(sentinel.pid));
         } finally { accepted?.destroy(); silent.close(); }
 
-        // The recorded address left this machine (Tailscale down or its IP changed): the record is stale.
-        writeFileSync(file, JSON.stringify({ ...saved, host: '10.255.254.253' }));
-        assert.equal(await detach({ ...options, timeoutMs: 1500 }), url, 'a record for an address this machine lost is stale');
+        // The recorded address left this machine (Tailscale down or its IP changed). Its view may still run, bound to
+        // that address: refuse rather than orphan it. Once its process is gone, the record is stale.
+        const lost = JSON.stringify({ ...saved, host: '10.255.254.253' });
+        writeFileSync(file, lost);
+        await fails(/may still run/);
+        assert.ok(alive(sentinel.pid), 'a lost address never authorizes a signal');
+        assert.equal(readFileSync(file, 'utf8'), lost, 'the record of a possibly running view is kept');
+        writeFileSync(file, JSON.stringify({ ...saved, pid: retry.pid, host: '10.255.254.253' }));
+        assert.equal(await detach({ ...options, timeoutMs: 1500 }), url, 'a lost address whose process exited is stale');
         assert.ok(alive(sentinel.pid), 'a stale record never authorizes a signal');
         const moved = record();
         assert.equal(moved.host, host);
@@ -423,6 +439,22 @@ module.exports = {
         await stopped(moved.pid);
       } finally {
         if (alive(sentinel.pid)) { sentinel.kill(); await stopped(sentinel.pid); }
+      }
+
+      // Codex bot: loopback aliases such as 127.0.0.2 bind but are not listed as interfaces; still replaceable.
+      // macOS has only 127.0.0.1 configured, so the alias is exercised where it binds.
+      const alias = '127.0.0.2';
+      const bindable = await new Promise(ok => { const s = net.createServer().listen(0, alias, () => s.close(() => ok(true))).on('error', () => ok(false)); });
+      if (bindable) {
+        const aliasOptions = { ...options, host: alias }, aliasUrl = `http://${alias}:${port}/`;
+        assert.equal(await detach(aliasOptions), aliasUrl);
+        const first = record();
+        assert.equal(await detach(aliasOptions), aliasUrl, 'a view on a loopback alias is replaced');
+        await stopped(first.pid);
+        const second = record();
+        process.kill(second.pid);
+        await stopped(second.pid);
+        rmSync(file);
       }
 
       for (const raw of ['{', ...[{ pid: -1 }, { host: 'localhost' }, { host: 'FD00::1' }, { id: 'invalid' }].map(bad => JSON.stringify({ ...saved, ...bad }))]) {
@@ -433,6 +465,18 @@ module.exports = {
       mkdirSync(file);
       await fails(/cannot read view record/);
       rmSync(file, { recursive: true });
+
+      // CodeRabbit: a dead lock owner plus an empty guard from an interrupted reclaimer must not hang startup.
+      // Run in a child: a hang inside the synchronous claim would freeze this test process too.
+      writeFileSync(lock, JSON.stringify({ pid: 2147483646, host: require('node:os').hostname() }));
+      writeFileSync(`${lock}.reclaim`, '');
+      const detachPath = join(__dirname, '..', 'plugins', 'srulik-toolkit', 'scripts', 'graph', 'detach.js');
+      const stuck = spawnSync(process.execPath, ['-e', `require(${JSON.stringify(detachPath)}).detach({ ...${JSON.stringify({ dir, host, port, timeoutMs: 400 })}, env: process.env })
+        .then(() => process.exit(0), e => { console.error(e.message); process.exit(3); })`], { encoding: 'utf8', env, timeout: 5000, windowsHide: true });
+      assert.equal(stuck.status, 3, `bounded failure, got ${stuck.status} ${stuck.signal} ${stuck.stderr}`);
+      assert.match(stuck.stderr, new RegExp(`${port}.*busy|busy.*${port}`));
+      assert.ok(existsSync(`${lock}.reclaim`), 'an uncertain guard is left alone');
+      rmSync(`${lock}.reclaim`); rmSync(lock);
     } finally {
       for (const pid of children()) if (alive(pid)) { process.kill(pid); await stopped(pid); }
     }

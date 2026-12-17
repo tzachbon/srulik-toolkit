@@ -13,7 +13,17 @@ const { authority, canonicalHost, privateHost, proof } = require('./view.js');
 
 // GET / with a fresh challenge. `owns(secret)` is true only when the listener signed this challenge with that secret,
 // which the record holds and the view never sends, so a replayed answer from any earlier request cannot pass.
-function probe(target, signal) {
+// Windows can reset a connection to a port whose server is still closing, instead of refusing it: ask again until the
+// deadline, and let only a refusal mean that nothing listens.
+async function probe(target, signal) {
+  for (;;) {
+    try { return await probeOnce(target, signal); }
+    catch (error) { if (error.code !== 'ECONNRESET') throw error; }
+    await delay(25, null, { signal });
+  }
+}
+
+function probeOnce(target, signal) {
   const challenge = randomBytes(16).toString('hex');
   return new Promise((resolve, reject) => {
     http.get(`http://${target}/`, { headers: { Host: target, 'x-graph-view-challenge': challenge }, agent: false, signal }, res => {
@@ -38,12 +48,17 @@ function owner(file) {
   return record;
 }
 
-// The view binds only its own address, so a record for an address this machine no longer has (Tailscale went down
-// or changed IP) names a view that cannot be running here: treat it as stale instead of probing an unreachable host.
-const local = host => host === '127.0.0.1' || host === '::1' ||
+// All of 127/8 is loopback, but aliases such as 127.0.0.2 are not listed as interfaces.
+const local = host => /^127\./.test(host) || host === '::1' ||
   Object.values(networkInterfaces()).flat().some(a => a && canonicalHost(a.address) === host);
+const running = pid => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; } };
 
 async function replace(record, target, port, signal) {
+  // A record for an address this machine no longer has (Tailscale went down or changed IP) cannot be probed. Its view
+  // may still run, bound to that address, so refuse while the recorded process exists and never signal it.
+  // ponytail: a reused PID also refuses here; the owner removes the record after checking. Add a start-time check if that bites.
+  if (record && !local(record.host) && running(record.pid))
+    throw new Error(`recorded view at ${record.host} may still run as process ${record.pid}; stop it, or delete the record if that process is not a graph view`);
   const previous = record && local(record.host) && authority(record.host, port);
   if (previous !== target && await probe(target, signal)) throw new Error('unrecorded listener on target address');
   if (!previous) return;
@@ -51,12 +66,7 @@ async function replace(record, target, port, signal) {
   if (!page) return; // Stale record: its PID may already belong to someone else.
   if (page.status !== 200 || !page.owns(record.id)) throw new Error(`HTTP ${page.status} or view marker mismatch`);
   process.kill(record.pid);
-  // Windows can reset an in-flight connection during termination. Only refusal proves release.
-  for (;;) {
-    await delay(25, null, { signal });
-    try { if (!await probe(previous, signal)) return; }
-    catch (error) { if (error.code !== 'ECONNRESET') throw error; }
-  }
+  do await delay(25, null, { signal }); while (await probe(previous, signal)); // only refusal proves release
 }
 
 async function detach({ dir, host, port, env, timeoutMs = 5000 }) {
@@ -69,14 +79,15 @@ async function detach({ dir, host, port, env, timeoutMs = 5000 }) {
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--detach requires --port 1-65535');
     if (!privateHost(host) || canonicalHost(host) !== host) throw new Error('--host must be a loopback or private address');
     mkdirSync(state, { recursive: true, mode: 0o700 });
-    try { release = claim(state, 'view', base + '.lock', true); }
+    try { release = claim(state, 'view', base + '.lock', true, Date.now() + timeoutMs); }
     catch (error) { throw error.code ? error : new Error('view launcher busy'); }
     mkdirSync(dir, { recursive: true });
     const fd = openSync(log, 'a', 0o600), id = randomUUID();
     try {
       await replace(owner(file), target, port, signal);
       child = spawn(process.execPath, [join(__dirname, '..', 'graph.js'), 'view', dir, '--host', host, '--port', String(port)],
-        { detached: true, windowsHide: true, stdio: ['ignore', 'ignore', fd], env: { ...env, GRAPH_VIEW_ID: id } });
+        // cwd: the run dir, so the long-lived view never holds the caller's directory (a worktree) open on Windows.
+        { detached: true, windowsHide: true, cwd: dir, stdio: ['ignore', 'ignore', fd], env: { ...env, GRAPH_VIEW_ID: id } });
       child.once('error', error => controller.abort(error));
       child.once('exit', (code, reason) => controller.abort(new Error(`view exited with ${code ?? reason}`)));
     } finally { closeSync(fd); }

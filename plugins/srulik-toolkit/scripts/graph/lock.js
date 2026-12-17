@@ -56,12 +56,16 @@ function reclaimStale(lock) {
 
 // Take the claim lock for one write. Returns the release function. A lock whose owner is still running
 // always refuses; one whose owner is gone refuses as an unknown outcome unless `takeStale` (only --mark).
-function claim(dir, id, lock, takeStale) {
+// `until` bounds reclaiming: a reclaim guard that never clears (its holder died without a readable owner)
+// would otherwise spin this synchronous loop forever.
+function claim(dir, id, lock, takeStale, until = Infinity) {
   for (;;) {
     if (tryLock(lock)) return () => rmSync(lock, { force: true });
     if (lockOwnerAlive(lock)) throw new Error(`${id}: still being applied by process ${readFileSync(lock, 'utf8').trim() || 'unknown'}; wait for it to finish`);
     if (!takeStale) throw new Error(`${id}: outcome unknown; check the target, then apply with --mark applied or --mark failed`);
-    if (!reclaimStale(lock)) pause(); // the owner is gone; retry the exclusive create, which a live apply could still win
+    if (reclaimStale(lock)) continue;
+    if (Date.now() > until) throw new Error(`${id}: busy: ${lock}.reclaim is held; remove it once no launcher is running`);
+    pause(); // the owner is gone; retry the exclusive create, which a live apply could still win
   }
 }
 

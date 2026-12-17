@@ -16,7 +16,18 @@ const stateDir = env => env.PLUGIN_DATA || env.CLAUDE_PLUGIN_DATA || join(env.HO
 function writeAtomic(path, text) {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   const temp = `${path}.${process.pid}.tmp`;
-  try { writeFileSync(temp, text, { mode: 0o600 }); renameSync(temp, path); } finally { rmSync(temp, { force: true }); }
+  try { writeFileSync(temp, text, { mode: 0o600 }); renameRetry(temp, path); } finally { rmSync(temp, { force: true }); }
+}
+
+// Windows refuses to replace a file another process briefly holds open (a virus scan of the file just written):
+// EPERM, EACCES or EBUSY. Retry for about a second before giving up.
+function renameRetry(from, to) {
+  for (let i = 0; ; i++) {
+    try { renameSync(from, to); return; } catch (error) {
+      if (i >= 40 || !['EPERM', 'EACCES', 'EBUSY'].includes(error.code)) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+    }
+  }
 }
 
 function readJSON(path) {

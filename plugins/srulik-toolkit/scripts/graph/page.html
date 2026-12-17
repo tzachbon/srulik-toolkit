@@ -123,10 +123,12 @@ function render() {
   if (!run.spec) return;
   const s = run.spec, main = $('main');
   const focused = document.activeElement?.dataset?.id;
-  if (headerSpec !== s) {
+  // Keyed by content, not object: a stream reconnect replays the same spec, and open inputs must stay open.
+  const header = JSON.stringify([s.name, s.inputs]);
+  if (headerSpec !== header) {
     $('title').textContent = s.name;
     $('inputs').replaceChildren(...Object.entries(s.inputs || {}).map(inputLabel));
-    headerSpec = s;
+    headerSpec = header;
   }
   const all = Object.values(run.inst);
   const n = st => all.filter(i => i.state === st).length;

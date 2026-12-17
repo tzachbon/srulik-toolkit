@@ -16,8 +16,9 @@ const PAGE = readFileSync(join(__dirname, 'page.html'), 'utf8').replace('/*CSS*/
 // so DNS rebinding can't reach it.
 const proof = (secret, challenge) => createHmac('sha256', secret).update(String(challenge)).digest('hex');
 const authority = (host, port) => `${host.includes(':') ? `[${host}]` : host}:${port}`;
-const allowedHost = (header, host, port) =>
-  [authority(host, port), ...(host === '127.0.0.1' ? [`localhost:${port}`] : [])].includes(header);
+// Browsers omit the default port 80 from Host.
+const allowedHost = (header, host, port) => [host, ...(host === '127.0.0.1' ? ['localhost'] : [])]
+  .flatMap(h => [authority(h, port), ...(port === 80 ? [authority(h, port).replace(/:80$/, '')] : [])]).includes(header);
 
 // The address as a browser writes it in Host: IPv6 lowercased and compressed. Anything that isn't an IP becomes ''.
 function canonicalHost(host) {
