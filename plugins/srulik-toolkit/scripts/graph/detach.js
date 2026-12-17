@@ -83,7 +83,7 @@ async function detach({ dir, host, port, env, timeoutMs = 5000 }) {
     if (!privateHost(host) || canonicalHost(host) !== host) throw new Error('--host must be a loopback or private address');
     mkdirSync(state, { recursive: true, mode: 0o700 });
     try { release = claim(state, 'view', base + '.lock', true, Date.now() + timeoutMs); }
-    catch (error) { throw error.code ? error : new Error('view launcher busy'); }
+    catch (error) { throw error.code || /\.reclaim/.test(error.message) ? error : new Error('view launcher busy'); }
     mkdirSync(dir, { recursive: true });
     const fd = openSync(log, 'a', 0o600), id = randomUUID();
     try {

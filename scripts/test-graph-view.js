@@ -475,6 +475,7 @@ module.exports = {
         .then(() => process.exit(0), e => { console.error(e.message); process.exit(3); })`], { encoding: 'utf8', env, timeout: 5000, windowsHide: true });
       assert.equal(stuck.status, 3, `bounded failure, got ${stuck.status} ${stuck.signal} ${stuck.stderr}`);
       assert.match(stuck.stderr, new RegExp(`${port}.*busy|busy.*${port}`));
+      assert.match(stuck.stderr, /\.reclaim/, 'the error names the file to remove');
       assert.ok(existsSync(`${lock}.reclaim`), 'an uncertain guard is left alone');
       rmSync(`${lock}.reclaim`); rmSync(lock);
     } finally {
