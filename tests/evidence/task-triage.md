@@ -12,8 +12,12 @@ The plan grew from 862 to 1220 lines and no code was written after several hours
 
 ## Graph replay, before and after (`scripts/test-graph-task.js` C55)
 
-Both graphs get the same fake answers.
-The reviewer raises 17, then 14 rare edge cases per round, and none of them blocks the acceptance criteria.
+Both graphs see the same scenario: 17, then 14 rare edge cases per round, none of which blocks the acceptance criteria.
+The mocked reviewer classifies them differently on each side, as each graph's prompt asks.
+Before, it reports them as actionable findings (`clean: false`), because the old prompt counts every actionable comment.
+After, it reports them as `followups` (`clean: true`), because the new prompt counts only blockers and majors.
+Those classifications drive the different loop exits.
+So C55 proves that the graph routes and converges once the reviewer follows the new rule. It does not prove that a real reviewer follows it.
 The "before" side runs `scripts/fixtures/task-before-triage.yaml`, a frozen copy of `task.yaml` at `8f7ceaf`.
 
 | | Before (`8f7ceaf`) | After |
