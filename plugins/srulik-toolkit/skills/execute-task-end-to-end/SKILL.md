@@ -54,6 +54,20 @@ Some tasks change something no Git repository with a hosting provider tracks, su
 
 When no hosted repository applies, skip the issue, PR, ownership handoff, watch, and merge steps (2, 4, 5, and 6). Plan, implement, and prove the change as usual, then close with the recap. Before editing, record the original state, such as a backup copy of each changed file, so the change can be rolled back. If the target is a local Git repository without a hosting remote, commit the change there. The terminal state is **`DONE`**: the acceptance criteria pass on the target itself, observed in this session, through the user's workflow. The handoff carries what changed, where, the proof, and how to roll back.
 
+## Triage
+
+Size the task before planning. The **small lane** applies only when all of these hold:
+- the request reports one defect or asks for one narrow change, in one repository
+- you can name the failing workflow and reproduce it, or the root cause is visible in the code with file and line evidence
+- the smallest fix stays within a few files and changes no public contract, data format, or security boundary
+- the user's intent is clear enough that no answer from the user would change the fix
+
+The small lane skips research and the grill. Its plan is short: symptom, root cause and evidence, reproduction, red test, smallest fix, acceptance criteria, and follow-ups. Everything else, and any doubt, takes the **full lane**. Enhancements found along the way, such as broader resilience or related features, are follow-ups listed in the issue, not scope.
+
+A triage result whose lane is not exactly `small` or `full` failed; run triage again.
+
+Triage also sets a **budget**: the minutes the task should take from now to an open PR. Before dispatching each further node, compare the elapsed time with it. When the PR is not open by then, finish the node in progress and ask the user through the host's question capability before starting another planning round. Put the elapsed time, the budget, the current step, and the options first: continue, cut to the smallest fix of the reported symptom (recommended), or stop. Ask again at each further budget's length. In autonomous mode, take the recommended option and log it with the other answers given on the user's behalf.
+
 ## Ownership handoff
 
 Run this gate before registering the main watch or making PR maintenance writes.
@@ -66,9 +80,9 @@ Done when no competing writer remains, verified. If discovery, stop or retiremen
 
 ## Workflow
 
-Run the whole task as one graph, from the request onward: `$srulik-toolkit:agent-swarm` graph mode with its bundled `graphs/task.yaml`, passing the user's request as `request`. The graph orders the steps below and shows them in the live view; each step's rules still apply inside the node of the same name. Its loops are the grill and plan-review rounds of step 1 and the review rounds of step 5. You do its `parent` nodes yourself, and children do its agent nodes. When `plan-review` reports `hosted: false`, the graph skips the issue, PR, post, babysit and merge nodes, as [No Git hosting](#no-git-hosting) requires.
+Run the whole task as one graph, from the request onward: `$srulik-toolkit:agent-swarm` graph mode with its bundled `graphs/task.yaml`, passing the user's request as `request`. The graph orders the steps below and shows them in the live view; each step's rules still apply inside the node of the same name. Its `triage` node picks the lane; in the small lane, research and the grill loop are skipped. Its loops are the grill and plan-review rounds of step 1 and the review rounds of step 5. You do its `parent` nodes yourself, and children do its agent nodes. When `plan-review` reports `hosted: false`, the graph skips the issue, PR, post, babysit and merge nodes, as [No Git hosting](#no-git-hosting) requires.
 
-1. **Plan with `$srulik-toolkit:create-plan`.** Resolve the intended repository, outcome, scope, and consequential decisions through its research and grilling loop; when the feature needs evidence from more than a few files or an external fact, run `$srulik-toolkit:research` first and give its report to the plan. Carry the primary Definition of Done above into the plan alongside task-specific acceptance criteria. This invocation supplies execution authority for the resulting in-scope plan; continue after the planning gates pass unless the user requests a pause or approval checkpoint. Done when the plan is execution-ready, with acceptance criteria and validation.
+1. **Plan with `$srulik-toolkit:create-plan`.** Run [Triage](#triage) first; the small lane writes its short plan and goes straight to plan review. Resolve the intended repository, outcome, scope, and consequential decisions through its research and grilling loop; when the feature needs evidence from more than a few files or an external fact, run `$srulik-toolkit:research` first and give its report to the plan. Carry the primary Definition of Done above into the plan alongside task-specific acceptance criteria. This invocation supplies execution authority for the resulting in-scope plan; continue after the planning gates pass unless the user requests a pause or approval checkpoint. Done when the plan is execution-ready, with acceptance criteria and validation.
 
 2. **Create the Git issue.** Use the intended repository's hosting provider and conventions. Reuse an explicitly supplied issue, or an existing issue verified to track this same task, instead of creating a duplicate. Include the problem, agreed scope, acceptance criteria, and execution plan; preserve the plan durably in the issue or a repository-approved artifact so it outlives any temporary local link. Read back and retain the issue URL. After an uncertain write, inspect provider state before retrying. Done when a provider-verified issue exists that another executor can use without this conversation.
 

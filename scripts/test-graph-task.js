@@ -1,6 +1,6 @@
 // Graph contract: the bundled task.yaml walks a task with and without Git hosting, then the rest of the plan.
 'use strict';
-const { assert, readFileSync, temp, mod, log } = require('./graph-fixtures.js');
+const { assert, readFileSync, join, temp, mod, log } = require('./graph-fixtures.js');
 const { drive, events, TASK_YAML } = require('./graph-flow-helpers.js');
 
 module.exports = {
@@ -12,11 +12,12 @@ module.exports = {
       let planRound = 0, fixRound = 0, reviewCall = 0;
       return t => {
         switch (t.node) {
+          case 'triage': return { lane: opts.lane ?? 'full', budget: 60, notes: 't' };
           case 'research': return { notes: 'n' };
           case 'grill': return { answers: 'a' };
           case 'reresearch': return { ready: true, questions: [], notes: 'n' };
           case 'draft': return { plan_file: `/p${t.round}` };
-          case 'plan-review': return { ...plan[planRound++], findings: [], hosted };
+          case 'plan-review': return { ...plan[planRound++], findings: [], followups: [], hosted };
           case 'approve': return { merge: true };
           case 'issue': return { url: 'u' };
           case 'implement': return { branch: `b-${t.item.id}`, checks: 'ok' };
@@ -94,5 +95,67 @@ module.exports = {
     assert.match(seen.draft, /\/p1/, 'the second draft sees the reviewed plan file');
     assert.match(seen.review, /found x/, 'the second review round sees decided findings');
     void next;
+    // the small lane skips research and the grill loop, which exits as skipped, and still reaches the PR and recap
+    const small = temp('graph-');
+    drive(spec, small, answers(true, one, [{ clean: true, decided: [] }], () => [], { lane: 'small' }), { request: 'fix a small bug' });
+    assert.deepEqual(events(small, 'skipped').map(e => e.node).sort(), ['grill', 'reresearch', 'research']);
+    assert.equal(events(small, 'loop-exit').find(e => e.loop === 'grill-rounds')?.reason, 'skipped');
+    for (const node of ['draft', 'implement', 'pr', 'recap']) assert.ok(dispatched(small).includes(node), `${node} runs in the small lane`);
+    assert.equal(status(spec, small).state, 'done');
+    const replay = temp('graph-'); let draftPrompt;
+    drive(spec, replay, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { lane: 'small' });
+      return t => { if (t.node === 'draft') draftPrompt = t.prompt; return a(t); }; })(), { request: 'r' });
+    assert.match(draftPrompt, /Lane: small\. Small lane: write a short plan/);
+  },
+  // before and after on the 2026-12-18 incident: a reviewer that raises new edge cases every round
+  C55() {
+    const { check } = mod('spec.js'); const { status } = mod('run.js');
+    const now = check(mod('yaml.js').parse(readFileSync(TASK_YAML, 'utf8')));
+    // the graph before triage (main at 8f7ceaf): no triage, and plan-review counted every finding for five rounds
+    const old = check(mod('yaml.js').parse(readFileSync(join(__dirname, 'fixtures', 'task-before-triage.yaml'), 'utf8')));
+    // round 1 raises 17 findings and every later round 14 new edge cases; none blocks the acceptance criteria
+    const edges = round => Array.from({ length: round === 1 ? 17 : 14 }, (_, i) => `edge ${round}.${i}`);
+    const walk = (spec, review) => {
+      const dir = temp('graph-'); const seen = []; const prompts = {};
+      drive(spec, dir, t => {
+        seen.push(t.node); prompts[`${t.node}.r${t.round ?? 1}`] = t.prompt;
+        switch (t.node) {
+          case 'triage': return { lane: 'small', budget: 45, notes: 'Starlette cancels the stream on disconnect; the reply is saved only on completion' };
+          case 'research': return { notes: 'n' };
+          case 'grill': return { answers: 'a' };
+          case 'reresearch': return { ready: true, questions: [], notes: 'n' };
+          case 'draft': return { plan_file: `/p${t.round}` };
+          case 'plan-review': return { ...review(t.round), plan_file: `/p${t.round}`, hosted: true, tasks: [{ id: 't1' }] };
+          case 'approve': return { merge: false };
+          case 'issue': return { url: 'u' };
+          case 'implement': return { branch: 'b', checks: 'ok' };
+          case 'integrate': return { base: 'main', branch: 'feat', ok: true };
+          case 'audit': return { ok: true, gaps: [] };
+          case 'pr': return { number: 7, url: 'u' };
+          case 'review': return { findings: [] };
+          case 'post': return { posted: true };
+          case 'fix': return { clean: true, decided: [] };
+          case 'babysit': return { state: 'MERGE READY', merge: false };
+          case 'continue': return { done: true };
+          case 'recap': return { text: 'r' };
+          default: throw new Error(`unexpected node ${t.node}`);
+        }
+      }, { request: 'switching chats loses the assistant reply and its thinking statuses' });
+      return { dir, seen, prompts, plan: events(dir, 'loop-exit').find(e => e.loop === 'plan-rounds') };
+    };
+    // before: every edge case is actionable, so plan-review is never clean and no code is written
+    const before = walk(old, round => ({ clean: false, findings: edges(round), followups: [] }));
+    assert.deepEqual([before.plan.reason, before.plan.round], ['max_rounds', 5]);
+    assert.ok(before.seen.includes('grill') && !before.seen.includes('implement'), 'before: grill ran and implement never started');
+    assert.equal(status(old, before.dir).state, 'blocked');
+    // after: the small lane skips the grill, edge cases are follow-ups, round 1 is clean
+    const after = walk(now, round => ({ clean: true, findings: [], followups: edges(round) }));
+    assert.deepEqual([after.plan.reason, after.plan.round], ['until', 1]);
+    assert.ok(!after.seen.includes('grill') && after.seen.includes('implement') && after.seen.includes('pr'), 'after: no grill, code and a PR');
+    assert.equal(status(now, after.dir).state, 'done');
+    // after, a round 1 blocker is fixed and round 2 only verifies it
+    const fixed = walk(now, round => round === 1 ? { clean: false, findings: ['blocker: reply lost when the stream is cancelled before the first token'], followups: edges(1) } : { clean: true, findings: [], followups: [] });
+    assert.deepEqual([fixed.plan.reason, fixed.plan.round], ['until', 2]);
+    assert.match(fixed.prompts['plan-review.r2'], /Earlier findings: \["blocker: reply lost[^\]]*\]\. When there are earlier findings, verify each fix and raise a\s+new finding only if it is a blocker/);
   },
 };

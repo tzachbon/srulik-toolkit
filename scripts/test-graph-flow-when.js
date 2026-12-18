@@ -91,4 +91,21 @@ module.exports = {
     const fresh = temp('graph-'); next(spec, fresh);
     assert.equal(events(fresh, 'spec')[0].engine, 2);
   },
+  // a loop whose when conditions skip every node exits as skipped and counts as converged; a partial skip does not
+  C56() {
+    const { check } = mod('spec.js'); const { next, done, status } = mod('run.js');
+    const spec = check({ name: 's', limits: { max_agents: 6 }, loops: { lp: { nodes: ['a', 'b'], until: 'b.ok == true', max_rounds: 2 } }, nodes: {
+      cfg: { agent: 'c', out: ['full', 'only_a'] }, a: { agent: 'a', when: 'cfg.full == true', out: ['x'] },
+      b: { agent: 'b', needs: ['a'], when: 'cfg.only_a == false', out: ['ok'] }, after: { agent: 'z', needs: ['b'] } } });
+    const run = (cfg, answer) => { const dir = temp('graph-'); next(spec, dir); done(spec, dir, { node: 'cfg', output: cfg, model: 'm' });
+      for (let g = 0; g < 20; g++) { const ts = next(spec, dir); if (!ts.length) break; for (const t of ts) done(spec, dir, { node: t.node, index: t.index, round: t.round, attempt: t.attempt, output: answer(t), model: 'm' }); }
+      return dir; };
+    const all = run({ full: false, only_a: true }, t => ({}));
+    assert.deepEqual(events(all, 'loop-exit').map(e => [e.reason, e.round]), [['skipped', 1]]);
+    assert.ok(events(all, 'dispatch').some(e => e.node === 'after'), 'the node after a skipped loop runs');
+    const st = status(spec, all); assert.equal(st.state, 'done'); assert.deepEqual(st.loops.lp, { round: 1, exit: 'skipped' });
+    const part = run({ full: true, only_a: true }, t => ({ x: 1 }));
+    assert.deepEqual(events(part, 'loop-exit').map(e => e.reason), ['max_rounds'], 'a skipped until node with a running sibling never converges');
+    assert.equal(status(spec, part).state, 'blocked');
+  },
 };

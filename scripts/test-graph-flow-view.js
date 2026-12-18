@@ -125,7 +125,7 @@ module.exports = {
     const yaml = readFileSync(TASK_YAML, 'utf8'); const spec48 = () => check(mod('yaml.js').parse(yaml));
     // a loop that runs out of rounds blocks the work after it: an unready plan never reaches approve
     const ex = temp('graph-');
-    const early = { research: { notes: 'n' }, grill: { answers: 'a' }, reresearch: { ready: false, questions: ['q'], notes: 'n' } };
+    const early = { triage: { lane: 'full', budget: 60, notes: 't' }, research: { notes: 'n' }, grill: { answers: 'a' }, reresearch: { ready: false, questions: ['q'], notes: 'n' } };
     drive(spec48(), ex, t => { assert.ok(t.node in early, `${t.node} must not start after an unready plan`); return early[t.node]; });
     assert.equal(events(ex, 'blocked').find(e => e.node === 'draft')?.cause, 'grill-rounds (max_rounds)');
     assert.equal(status(spec48(), ex).state, 'blocked');

@@ -29,11 +29,18 @@ approvals and inaccessible evidence remain incomplete. This workflow uses
 `pr-babysit`'s parent/subagent ownership and overrides its standalone stop
 conditions; it creates no separate top-level babysitter. It runs the whole task
 as `agent-swarm`'s `task` graph, from the request onward, and keeps the graph's live
-page open: research, grill rounds, plan-review rounds, the issue, implementation in
+page open: triage, research, grill rounds, plan-review rounds, the issue, implementation in
 dependency order, the PR, review rounds until one confirms nothing new, babysitting,
 merge and recap. When no hosted Git repository tracks the change, such as a fix to a server's live
 configuration, the workflow skips the issue and PR and ends at `DONE`: the change
 proven on its target, with a rollback path. Full end-to-end runtime behavior remains unverified.
+
+Triage sizes the task first. A small, well-understood bug or narrow change takes
+the small lane: no research or grill, a short plan with a reproduction, a red test
+and the smallest fix. Plan review counts only blockers and majors against the
+acceptance criteria, later rounds verify earlier fixes, and edge cases become
+follow-ups in the issue. When the task runs past triage's time budget, the
+workflow asks whether to continue, cut to the smallest fix, or stop.
 
 Ask `create-plan` or `execute-task-end-to-end` to be autonomous and the grill
 still runs in full, but a fresh stand-in subagent on the strongest available

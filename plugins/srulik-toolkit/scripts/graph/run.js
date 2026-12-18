@@ -78,6 +78,8 @@ const settled = (s, node) => node in s.blocked || node in s.skipped || (node in 
 const impossible = (s, node) => node in s.blocked
   || (settled(s, node) && (s.admitted[node]?.length ?? 0) > 0 && instances(s, node).every(i => i.final));
 // A node outside a loop sees a loop node as settled only once the loop has exited.
+// a loop converged when its until condition held, or when its when conditions skipped every node of the round
+const converged = reason => reason === 'until' || reason === 'skipped';
 const settledFor = (s, consumer, dep) => !(s.loopOf[dep] && s.loopOf[dep] !== s.loopOf[consumer] && !(s.loopOf[dep] in s.loopExit)) && settled(s, dep);
 
 function propagate(spec, dir, s) {
@@ -85,7 +87,7 @@ function propagate(spec, dir, s) {
   for (const node of spec.order) {
     if (node in s.blocked || node in s.admitted || node in s.skipped) continue;
     // a loop that stopped short of its until condition never converged, so work outside it can't use it
-    const short = d => s.loopOf[d] && s.loopOf[d] !== s.loopOf[node] && s.loopExit[s.loopOf[d]] && s.loopExit[s.loopOf[d]] !== 'until';
+    const short = d => s.loopOf[d] && s.loopOf[d] !== s.loopOf[node] && s.loopExit[s.loopOf[d]] && !converged(s.loopExit[s.loopOf[d]]);
     const dep = spec.edges[node].find(d => impossible(s, d) || short(d));
     if (dep) emit(dir, s, { type: 'blocked', node, cause: impossible(s, dep) ? dep : `${s.loopOf[dep]} (${s.loopExit[s.loopOf[dep]]})` });
   }
@@ -133,7 +135,7 @@ function decideLoops(spec, dir, s) {
     const round = s.round[L] ?? 1; const { node: u, field, literal } = loop.until;
     const exit = survivors(s, u)[0];
     const need = loop.nodes.filter(n => isAgent(spec.nodes[n])).reduce((t, n) => t + staticCount(spec.nodes[n]), 0);
-    const reason = impossible(s, u) ? 'failed' : exit && exit.result[field] === literal ? 'until' : round >= loop.max_rounds ? 'max_rounds'
+    const reason = loop.nodes.every(n => n in s.skipped) ? 'skipped' : impossible(s, u) ? 'failed' : exit && exit.result[field] === literal ? 'until' : round >= loop.max_rounds ? 'max_rounds'
       : usedAgents(spec, s) + need + reserved(spec, s, n => spec.loopOf[n] === L) > spec.limits.max_agents ? 'cap' : null;
     emit(dir, s, reason ? { type: 'loop-exit', loop: L, round, reason } : { type: 'round', loop: L, round: round + 1 });
     changed = true;
@@ -416,7 +418,7 @@ function status(spec, dir) {
   if (!all.every(n => settled(s, n))) return { state: 'running', ...summary };
   if (spec.sinks.every(n => impossible(s, n))) return { state: 'blocked', ...summary };
   const unapplied = Object.values(s.writes).some(w => w.state !== 'applied');
-  const short = Object.values(s.loopExit).some(reason => reason !== 'until');
+  const short = Object.values(s.loopExit).some(reason => !converged(reason));
   return { state: s.finalFailures.length || s.capSkipped.length || unapplied || short ? 'partial' : 'done', ...summary };
 }
 

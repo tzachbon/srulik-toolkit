@@ -89,12 +89,13 @@ The listed nodes repeat as one round. `check` requires:
 - no two loops wait on each other's exit through their nodes' dependencies, directly or through nodes outside any loop.
 
 When every node of a round has settled, in the same locked call that settled the last one, the loop either exits or starts round n+1:
+- exit with reason `skipped` when `when` conditions skipped every node of the round;
 - exit with reason `until` when the `until` condition holds;
 - exit with reason `failed` when the `until` node failed finally or was blocked; its consumers are blocked;
 - exit with reason `max_rounds` after the last round;
 - exit with reason `cap` when the next round's static agents don't fit `max_agents`.
 
-Only an `until` exit releases the nodes outside the loop. After any other exit the loop never converged, so its consumers outside it are blocked with cause `<loop> (<reason>)`.
+Only an `until` or `skipped` exit releases the nodes outside the loop. After any other exit the loop never converged, so its consumers outside it are blocked with cause `<loop> (<reason>)`.
 
 A `round` event moves the round's instances, picks, blocks, skips and failures into history, so each round starts clean. Earlier rounds' files stay as `nodes/<node>-<index>.md`; round n ≥ 2 writes `nodes/<node>-<index>.r<n>.md` and attachments under `nodes/<node>-<index>.r<n>/`. Node names have no dots, so these never collide.
 
@@ -141,7 +142,7 @@ See [model resolution](model-resolution.md): candidate filters, the signal each 
 | `spec` | name, engine (2), nodes, edges, inputs, cwd, loops |
 | `skipped` | node, reason (`when false`) |
 | `round` | loop, round (the round that starts) |
-| `loop-exit` | loop, round, reason (`until`, `failed`, `max_rounds`, `cap`) |
+| `loop-exit` | loop, round, reason (`until`, `skipped`, `failed`, `max_rounds`, `cap`) |
 | `admit` | node, count, items |
 | `dispatch` | node, index, attempt, taskType (`run`, `agent` or `parent`), item, src, round (loop nodes) |
 | `pick` | node, index, round (loop nodes), provider, model, effort, creator, explored, reason (with `independence` when `differ_from` applied, `recommended`, and `recommended_fallback` when no recommended model was eligible) |

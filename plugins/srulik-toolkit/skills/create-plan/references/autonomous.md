@@ -2,7 +2,7 @@
 
 Use this mode when the user asks you to be autonomous, to run without them, or to let an agent answer for them, in plain words such as "be autonomous" or "answer on my behalf". It lasts for that request. A bare request not to be asked keeps the internal-grill rule in step 7 of the skill.
 
-The grill still runs in full: research, skill discovery, every wave from `grilling.md`, pushback, re-research, the final adversarial wave, the verification contract and the review rounds. Only the answerer changes. With the user away, nobody catches a skipped step: follow every step of the skill's Workflow in order, meet each `Done when`, and read each reference the skill names. A small task or an autonomous request never exempts a step or shortens the plan.
+The grill still runs in full: research, skill discovery, every wave from `grilling.md`, pushback, re-research, the final adversarial wave, the verification contract and the review rounds. Only the answerer changes. With the user away, nobody catches a skipped step: follow every step of the skill's Workflow in order, meet each `Done when`, and read each reference the skill names. A small task or an autonomous request never exempts a step or shortens the plan; only `execute-task-end-to-end`'s small lane plans without this skill.
 
 ## Run each wave through a stand-in
 

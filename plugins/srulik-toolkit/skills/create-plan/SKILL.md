@@ -21,7 +21,7 @@ Read `references/detailed-plans.md` before drafting or revising the final plan; 
 
 1. Loop:
    1.1. Research before asking questions.
-   1.2. Grill before finalizing every plan. The grill is mandatory.
+   1.2. Grill before finalizing every plan. The grill is mandatory. The only exception is the small lane of `execute-task-end-to-end`'s triage, which plans without this skill.
 2. Enforce the **Outcome and Definition of Done gate** in `references/grilling.md`. When either is not explicit in the conversation, a supplied plan or specification, or an authoritative project artifact, ask separate grill questions for the missing decisions. Only an explicit statement closes the gate; inference and assumptions leave it open. In autonomous mode, a stand-in answer counts as an explicit statement for every Outcome and Definition of Done check.
 3. Walk the user through the discussions and research, and ask them (in autonomous mode, the stand-in) to confirm or continue the loop.
 4. Run at least one actual adversarial grill wave, even when the request appears complete, unless the user explicitly forbids interaction. Autonomous mode does not forbid interaction; the stand-in answers those waves.
