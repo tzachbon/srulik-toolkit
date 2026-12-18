@@ -43,6 +43,7 @@ research and at most two grill waves. Plan review counts only blockers and major
 acceptance criteria, later rounds verify earlier fixes, and edge cases become
 follow-ups. The plan records a time budget; past it, `create-plan` and
 `execute-task-end-to-end` ask whether to continue, cut to the smallest fix, or stop.
+Cutting scope stays with you, even in autonomous mode.
 
 Ask `create-plan` or `execute-task-end-to-end` to be autonomous and the grill
 still runs in full, but a fresh stand-in subagent on the strongest available

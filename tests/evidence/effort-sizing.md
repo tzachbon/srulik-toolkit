@@ -50,6 +50,8 @@ Runs used `--strict-mcp-config`, `--setting-sources project` and no session pers
 
 `grill` matched its rule (true exactly at `medium` and `large`) in all 8 runs, so the graph skipped research and the grill exactly when it should.
 
+Standalone `create-plan` on the incident (`/srulik-toolkit:create-plan`, autonomous, same fixture): it picked `Level: small. Budget: 20 minutes`. It wrote a 47-line plan (symptom, root cause, smallest fix, red tests, acceptance, follow-ups) in 25 s for $0.07, with no grill. The incident's plan reached 1220 lines after several hours.
+
 Earlier iterations used a two-way split, first in an `execute-task-end-to-end` Triage section and then in a create-plan `Small fixes` section. Both put the incident in the fast path every time: 4/4 and 3/3.
 Those iterations surfaced one fix: large runs returned `budget: 0`, so every level now needs a positive budget.
 Several runs timed out during parallel cold starts on this Windows machine and returned no output. They are not counted.

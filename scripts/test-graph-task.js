@@ -111,7 +111,7 @@ module.exports = {
     drive(spec, medium, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { effort: 'medium' });
       return t => { if (t.node === 'reresearch') rePrompt = t.prompt; return a(t); }; })(), { request: 'r' });
     for (const node of ['research', 'grill', 'reresearch', 'pr']) assert.ok(dispatched(medium).includes(node), `${node} runs at medium effort`);
-    assert.match(rePrompt, /Effort medium: at medium, after the second wave ask only blocker questions/);
+    assert.match(rePrompt, /Effort medium: at medium, research only the touched code\. When the gate still fails after the second wave,\s+raise the effort to large/);
   },
   // before and after on the 2026-12-18 incident: a reviewer that raises new edge cases every round
   C55() {

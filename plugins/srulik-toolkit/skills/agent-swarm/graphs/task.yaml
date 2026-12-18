@@ -28,7 +28,8 @@ nodes:
       Request: ${inputs.request}
       Pick the effort level as $srulik-toolkit:create-plan's Effort section says. Read only what you need to name the
       reported symptom, the failing workflow and, for a bug, its root cause. Do not plan or fix anything.
-      effort is exactly one of trivial, small, medium, large. grill is true exactly when effort is medium or large.
+      effort is exactly one of trivial, small, medium, large. grill is the JSON boolean true exactly when effort is
+      medium or large, else false. Any other effort or grill value is a failed result: retry this node.
       budget is the minutes from now to an open PR, a positive whole number for every level.
       Return JSON {"effort":"trivial|small|medium|large","grill":true|false,"budget":<minutes>,
       "notes":"<symptom, failing workflow, root cause with file:line evidence, why this level>"}.
@@ -59,7 +60,8 @@ nodes:
     agent: |
       Follow $srulik-toolkit:create-plan steps 6-7 on the research notes and the grill answers (read their files).
       ready is true only when the readiness gate passes, including the Outcome and Definition of Done gate.
-      Effort ${size.effort}: at medium, after the second wave ask only blocker questions, and research only the touched code.
+      Effort ${size.effort}: at medium, research only the touched code. When the gate still fails after the second wave,
+      raise the effort to large: say so in notes and keep asking.
       Return JSON {"ready":true|false,"questions":["<next wave, at most 4>"],"notes":"<updated brief and ledger>"}.
     out: [ready, questions, notes]
   draft:
@@ -71,7 +73,6 @@ nodes:
     agent: |
       Effort: ${size.effort}, budget ${size.budget} minutes. Write the plan at that level as $srulik-toolkit:create-plan's
       Effort section says: below medium from the size notes, otherwise by create-plan steps 8-9 at the level's depth.
-      Record the level and budget in the plan.
       Write the plan to a file under the run directory.
       Previous draft, if any: ${prev.plan-review.plan_file}. Review findings to fix, if any: ${prev.plan-review.findings}
       Split the work into tasks; a task that needs another's code names it in after.
