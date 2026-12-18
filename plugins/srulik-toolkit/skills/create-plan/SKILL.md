@@ -21,7 +21,7 @@ Read `references/detailed-plans.md` before drafting or revising the final plan; 
 
 1. Loop:
    1.1. Research before asking questions.
-   1.2. Grill before finalizing every plan. The grill is mandatory. The only exception is the small lane of `execute-task-end-to-end`'s triage, which plans without this skill.
+   1.2. Grill before finalizing every plan. The grill is mandatory. The only exception is a [small fix](#small-fixes).
 2. Enforce the **Outcome and Definition of Done gate** in `references/grilling.md`. When either is not explicit in the conversation, a supplied plan or specification, or an authoritative project artifact, ask separate grill questions for the missing decisions. Only an explicit statement closes the gate; inference and assumptions leave it open. In autonomous mode, a stand-in answer counts as an explicit statement for every Outcome and Definition of Done check.
 3. Walk the user through the discussions and research, and ask them (in autonomous mode, the stand-in) to confirm or continue the loop.
 4. Run at least one actual adversarial grill wave, even when the request appears complete, unless the user explicitly forbids interaction. Autonomous mode does not forbid interaction; the stand-in answers those waves.
@@ -40,6 +40,18 @@ Read `references/detailed-plans.md` before drafting or revising the final plan; 
 ## Autonomous mode
 
 When the user asks you to be autonomous or to let an agent answer for them, read [references/autonomous.md](references/autonomous.md). The grill still runs in full; a fresh stand-in subagent answers each wave as the user would, and only the items that reference keeps for the user reach them. A bare request not to be asked keeps the internal-grill rule in step 7.
+
+## Small fixes
+
+Size the task before deep research. It is a **small fix** only when all of these hold:
+- the request reports one defect or asks for one narrow change, in one repository
+- you can name the failing workflow and reproduce it, or the root cause is visible in the code with file and line evidence
+- the smallest fix stays within a few files and changes no public contract, data format, or security boundary
+- the user's intent is clear enough that no answer from the user would change the fix
+
+Any doubt makes it a full plan. A small fix skips the research and grill loop (steps 2-7) and the full template. Its plan is short: symptom, root cause and evidence, reproduction, red test, smallest fix, acceptance criteria, and follow-ups, as one task. Plan review (step 10) checks it against that shape. Enhancements found along the way, such as broader resilience or related features, are follow-ups, not scope.
+
+Sizing also sets a **budget** for every plan, small or full: a positive whole number of minutes the work should take from now to a verified fix, or to an open PR when one will be opened. Record the size and budget in the plan. When planning runs past the budget, finish the step in progress and ask the user before another round. Put the elapsed time, the budget, the current step, and the options first: continue, cut to the smallest fix of the reported symptom (recommended), or stop. Ask again at each further budget's length. In autonomous mode, take the recommended option and log it in `Answered on your behalf`.
 
 ## Route by discipline
 

@@ -12,7 +12,7 @@ module.exports = {
       let planRound = 0, fixRound = 0, reviewCall = 0;
       return t => {
         switch (t.node) {
-          case 'triage': return { lane: opts.lane ?? 'full', budget: 60, notes: 't' };
+          case 'size': return { small: opts.small ?? false, budget: 60, notes: 't' };
           case 'research': return { notes: 'n' };
           case 'grill': return { answers: 'a' };
           case 'reresearch': return { ready: true, questions: [], notes: 'n' };
@@ -95,24 +95,24 @@ module.exports = {
     assert.match(seen.draft, /\/p1/, 'the second draft sees the reviewed plan file');
     assert.match(seen.review, /found x/, 'the second review round sees decided findings');
     void next;
-    // the small lane skips research and the grill loop, which exits as skipped, and still reaches the PR and recap
+    // a small fix skips research and the grill loop, which exits as skipped, and still reaches the PR and recap
     const small = temp('graph-');
-    drive(spec, small, answers(true, one, [{ clean: true, decided: [] }], () => [], { lane: 'small' }), { request: 'fix a small bug' });
+    drive(spec, small, answers(true, one, [{ clean: true, decided: [] }], () => [], { small: true }), { request: 'fix a small bug' });
     assert.deepEqual(events(small, 'skipped').map(e => e.node).sort(), ['grill', 'reresearch', 'research']);
     assert.equal(events(small, 'loop-exit').find(e => e.loop === 'grill-rounds')?.reason, 'skipped');
-    for (const node of ['draft', 'implement', 'pr', 'recap']) assert.ok(dispatched(small).includes(node), `${node} runs in the small lane`);
+    for (const node of ['draft', 'implement', 'pr', 'recap']) assert.ok(dispatched(small).includes(node), `${node} runs for a small fix`);
     assert.equal(status(spec, small).state, 'done');
     const replay = temp('graph-'); let draftPrompt;
-    drive(spec, replay, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { lane: 'small' });
+    drive(spec, replay, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { small: true });
       return t => { if (t.node === 'draft') draftPrompt = t.prompt; return a(t); }; })(), { request: 'r' });
-    assert.match(draftPrompt, /Lane: small\. Small lane: write a short plan/);
+    assert.match(draftPrompt, /Small fix: true, budget 60 minutes\. A small fix gets the short plan/);
   },
   // before and after on the 2026-12-18 incident: a reviewer that raises new edge cases every round
   C55() {
     const { check } = mod('spec.js'); const { status } = mod('run.js');
     const now = check(mod('yaml.js').parse(readFileSync(TASK_YAML, 'utf8')));
-    // the graph before triage (main at 8f7ceaf): no triage, and plan-review counted every finding for five rounds
-    const old = check(mod('yaml.js').parse(readFileSync(join(__dirname, 'fixtures', 'task-before-triage.yaml'), 'utf8')));
+    // the graph before sizing (main at 8f7ceaf): no sizing, and plan-review counted every finding for five rounds
+    const old = check(mod('yaml.js').parse(readFileSync(join(__dirname, 'fixtures', 'task-before-sizing.yaml'), 'utf8')));
     // round 1 raises 17 findings and every later round 14 new edge cases; none blocks the acceptance criteria
     const edges = round => Array.from({ length: round === 1 ? 17 : 14 }, (_, i) => `edge ${round}.${i}`);
     const walk = (spec, review) => {
@@ -120,7 +120,7 @@ module.exports = {
       drive(spec, dir, t => {
         seen.push(t.node); prompts[`${t.node}.r${t.round ?? 1}`] = t.prompt;
         switch (t.node) {
-          case 'triage': return { lane: 'small', budget: 45, notes: 'Starlette cancels the stream on disconnect; the reply is saved only on completion' };
+          case 'size': return { small: true, budget: 45, notes: 'Starlette cancels the stream on disconnect; the reply is saved only on completion' };
           case 'research': return { notes: 'n' };
           case 'grill': return { answers: 'a' };
           case 'reresearch': return { ready: true, questions: [], notes: 'n' };
@@ -148,7 +148,7 @@ module.exports = {
     assert.deepEqual([before.plan.reason, before.plan.round], ['max_rounds', 5]);
     assert.ok(before.seen.includes('grill') && !before.seen.includes('implement'), 'before: grill ran and implement never started');
     assert.equal(status(old, before.dir).state, 'blocked');
-    // after: the small lane skips the grill, edge cases are follow-ups, round 1 is clean
+    // after: a small fix skips the grill, edge cases are follow-ups, round 1 is clean
     const after = walk(now, round => ({ clean: true, findings: [], followups: edges(round) }));
     assert.deepEqual([after.plan.reason, after.plan.round], ['until', 1]);
     assert.ok(!after.seen.includes('grill') && after.seen.includes('implement') && after.seen.includes('pr'), 'after: no grill, code and a PR');
