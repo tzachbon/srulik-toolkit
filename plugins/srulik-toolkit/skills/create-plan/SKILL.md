@@ -11,7 +11,7 @@ Create plans a capable executor can carry out without rediscovering the problem.
 
 ## Default depth: comprehensive
 
-Default to a substantial, self-contained plan, even when conversational replies should be brief. Comprehensive means decision-complete, not maximally large: completeness determines length. A short delivery message may link to the full artifact; the artifact itself stays complete, never an outline. Shorten the plan only when the user requests it.
+Default to a substantial, self-contained plan, even when conversational replies should be brief. Comprehensive means decision-complete, not maximally large: completeness determines length. A short delivery message may link to the full artifact; the artifact itself stays complete, never an outline. Shorten the plan only when the user requests it or its [effort level](#effort) is below `large`.
 
 Write for an executor who is capable but has no conversation history and little familiarity with the project, domain, or local conventions. Explain the problem, current behavior, intended behavior, relevant vocabulary, constraints, design rationale, and how each deliverable will be produced and verified: every detail the executor would otherwise rediscover.
 
@@ -21,7 +21,7 @@ Read `references/detailed-plans.md` before drafting or revising the final plan; 
 
 1. Loop:
    1.1. Research before asking questions.
-   1.2. Grill before finalizing every plan. The grill is mandatory. The only exception is a [small fix](#small-fixes).
+   1.2. Grill before finalizing every plan. The grill is mandatory from the `medium` [effort level](#effort) up; at `medium` it is at most two waves.
 2. Enforce the **Outcome and Definition of Done gate** in `references/grilling.md`. When either is not explicit in the conversation, a supplied plan or specification, or an authoritative project artifact, ask separate grill questions for the missing decisions. Only an explicit statement closes the gate; inference and assumptions leave it open. In autonomous mode, a stand-in answer counts as an explicit statement for every Outcome and Definition of Done check.
 3. Walk the user through the discussions and research, and ask them (in autonomous mode, the stand-in) to confirm or continue the loop.
 4. Run at least one actual adversarial grill wave, even when the request appears complete, unless the user explicitly forbids interaction. Autonomous mode does not forbid interaction; the stand-in answers those waves.
@@ -41,17 +41,20 @@ Read `references/detailed-plans.md` before drafting or revising the final plan; 
 
 When the user asks you to be autonomous or to let an agent answer for them, read [references/autonomous.md](references/autonomous.md). The grill still runs in full; a fresh stand-in subagent answers each wave as the user would, and only the items that reference keeps for the user reach them. A bare request not to be asked keeps the internal-grill rule in step 7.
 
-## Small fixes
+## Effort
 
-Size the task before deep research. It is a **small fix** only when all of these hold:
-- the request reports one defect or asks for one narrow change, in one repository
-- you can name the failing workflow and reproduce it, or the root cause is visible in the code with file and line evidence
-- the smallest fix stays within a few files and changes no public contract, data format, or security boundary
-- the user's intent is clear enough that no answer from the user would change the fix
+Before deep research, pick the task's effort level: the lowest level whose conditions all hold. When unsure between two levels, take the higher one. The level sets how much of the workflow runs; every level keeps the Outcome and Definition of Done gate and the acceptance criteria.
 
-Any doubt makes it a full plan. A small fix skips the research and grill loop (steps 2-7) and the full template. Its plan is short: symptom, root cause and evidence, reproduction, red test, smallest fix, acceptance criteria, and follow-ups, as one task. Plan review (step 10) checks it against that shape. Enhancements found along the way, such as broader resilience or related features, are follow-ups, not scope.
+| Level | Conditions | Research | Grill | Plan |
+| --- | --- | --- | --- | --- |
+| `trivial` | The change and its location are known, such as a typo, a config value, or one line. | Confirm the location. | None. | A few lines: the change, the check, and acceptance. |
+| `small` | One defect or one narrow change in one repository. The failing workflow reproduces, or the root cause is visible with file and line evidence. The fix stays within a few files and changes no public contract, data format, or security boundary. No answer from the user would change the fix. | The failing path only. | None. | Short: symptom, root cause and evidence, reproduction, red test, smallest fix, acceptance criteria, and follow-ups, as one task. |
+| `medium` | One feature or fix inside the existing architecture, with a few real decisions left for the user. | Scoped to the touched code and its callers. | At most two waves, on the open decisions only. | The template sections that apply. |
+| `large` | Anything else: a new subsystem, a public contract, data or security changes, a migration, several PRs, or an unclear goal. | Full. | The full loop. | Comprehensive, as this skill describes. |
 
-Sizing also sets a **budget** for every plan, small or full: a positive whole number of minutes the work should take from now to a verified fix, or to an open PR when one will be opened. Record the size and budget in the plan. When planning runs past the budget, finish the step in progress and ask the user before another round. Put the elapsed time, the budget, the current step, and the options first: continue, cut to the smallest fix of the reported symptom (recommended), or stop. Ask again at each further budget's length. In autonomous mode, take the recommended option and log it in `Answered on your behalf`.
+At `trivial` and `small`, skip steps 2-7 and the full template; plan review (step 10) checks the plan against its level's shape. At `medium`, run steps 2-7 at the scope above and write only the template sections that apply. Raise the level when evidence shows a condition fails, and say so; never lower it to save time. Enhancements found along the way, such as broader resilience or related features, are follow-ups, not scope.
+
+The level also sets a **budget** for every plan: a positive whole number of minutes the work should take from now to a verified fix, or to an open PR when one will be opened. Record the level and budget in the plan. When planning runs past the budget, finish the step in progress and ask the user before another round. Put the elapsed time, the budget, the current step, and the options first: continue, cut to the smallest fix of the reported symptom (recommended), or stop. Ask again at each further budget's length. In autonomous mode, take the recommended option and log it in `Answered on your behalf`.
 
 ## Route by discipline
 

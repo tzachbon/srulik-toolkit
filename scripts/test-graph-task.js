@@ -12,7 +12,7 @@ module.exports = {
       let planRound = 0, fixRound = 0, reviewCall = 0;
       return t => {
         switch (t.node) {
-          case 'size': return { small: opts.small ?? false, budget: 60, notes: 't' };
+          case 'size': { const effort = opts.effort ?? 'large'; return { effort, grill: effort === 'medium' || effort === 'large', budget: 60, notes: 't' }; }
           case 'research': return { notes: 'n' };
           case 'grill': return { answers: 'a' };
           case 'reresearch': return { ready: true, questions: [], notes: 'n' };
@@ -95,17 +95,23 @@ module.exports = {
     assert.match(seen.draft, /\/p1/, 'the second draft sees the reviewed plan file');
     assert.match(seen.review, /found x/, 'the second review round sees decided findings');
     void next;
-    // a small fix skips research and the grill loop, which exits as skipped, and still reaches the PR and recap
+    // below medium effort, research and the grill loop are skipped, which exits as skipped, and still reaches the PR and recap
     const small = temp('graph-');
-    drive(spec, small, answers(true, one, [{ clean: true, decided: [] }], () => [], { small: true }), { request: 'fix a small bug' });
+    drive(spec, small, answers(true, one, [{ clean: true, decided: [] }], () => [], { effort: 'small' }), { request: 'fix a small bug' });
     assert.deepEqual(events(small, 'skipped').map(e => e.node).sort(), ['grill', 'reresearch', 'research']);
     assert.equal(events(small, 'loop-exit').find(e => e.loop === 'grill-rounds')?.reason, 'skipped');
-    for (const node of ['draft', 'implement', 'pr', 'recap']) assert.ok(dispatched(small).includes(node), `${node} runs for a small fix`);
+    for (const node of ['draft', 'implement', 'pr', 'recap']) assert.ok(dispatched(small).includes(node), `${node} runs at small effort`);
     assert.equal(status(spec, small).state, 'done');
     const replay = temp('graph-'); let draftPrompt;
-    drive(spec, replay, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { small: true });
+    drive(spec, replay, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { effort: 'small' });
       return t => { if (t.node === 'draft') draftPrompt = t.prompt; return a(t); }; })(), { request: 'r' });
-    assert.match(draftPrompt, /Small fix: true, budget 60 minutes\. A small fix gets the short plan/);
+    assert.match(draftPrompt, /Effort: small, budget 60 minutes\. Write the plan at that level/);
+    // medium effort keeps research and the grill, and the reresearch prompt carries the two-wave limit
+    const medium = temp('graph-'); let rePrompt;
+    drive(spec, medium, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { effort: 'medium' });
+      return t => { if (t.node === 'reresearch') rePrompt = t.prompt; return a(t); }; })(), { request: 'r' });
+    for (const node of ['research', 'grill', 'reresearch', 'pr']) assert.ok(dispatched(medium).includes(node), `${node} runs at medium effort`);
+    assert.match(rePrompt, /Effort medium: at medium, after the second wave ask only blocker questions/);
   },
   // before and after on the 2026-12-18 incident: a reviewer that raises new edge cases every round
   C55() {
@@ -120,7 +126,7 @@ module.exports = {
       drive(spec, dir, t => {
         seen.push(t.node); prompts[`${t.node}.r${t.round ?? 1}`] = t.prompt;
         switch (t.node) {
-          case 'size': return { small: true, budget: 45, notes: 'Starlette cancels the stream on disconnect; the reply is saved only on completion' };
+          case 'size': return { effort: 'small', grill: false, budget: 45, notes: 'Starlette cancels the stream on disconnect; the reply is saved only on completion' };
           case 'research': return { notes: 'n' };
           case 'grill': return { answers: 'a' };
           case 'reresearch': return { ready: true, questions: [], notes: 'n' };
@@ -148,7 +154,7 @@ module.exports = {
     assert.deepEqual([before.plan.reason, before.plan.round], ['max_rounds', 5]);
     assert.ok(before.seen.includes('grill') && !before.seen.includes('implement'), 'before: grill ran and implement never started');
     assert.equal(status(old, before.dir).state, 'blocked');
-    // after: a small fix skips the grill, edge cases are follow-ups, round 1 is clean
+    // after: small effort skips the grill, edge cases are follow-ups, round 1 is clean
     const after = walk(now, round => ({ clean: true, findings: [], followups: edges(round) }));
     assert.deepEqual([after.plan.reason, after.plan.round], ['until', 1]);
     assert.ok(!after.seen.includes('grill') && after.seen.includes('implement') && after.seen.includes('pr'), 'after: no grill, code and a PR');

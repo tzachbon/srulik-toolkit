@@ -1,4 +1,4 @@
-# Small-fix sizing and bounded plan review: evidence
+# Effort sizing and bounded plan review: evidence
 
 Base: `8f7ceaf` (1.45.0). Plugin version: 1.46.0.
 
@@ -22,7 +22,7 @@ The "before" side runs `scripts/fixtures/task-before-sizing.yaml`, a frozen copy
 
 | | Before (`8f7ceaf`) | After |
 | --- | --- | --- |
-| Grill ran | yes | no (small fix: research, grill, reresearch skipped) |
+| Grill ran | yes | no (`small` effort: research, grill, reresearch skipped) |
 | Plan-review rounds | 5, exit `max_rounds` | 1, exit `until` (edge cases go to `followups`) |
 | `implement` / `pr` reached | no | yes |
 | Run state | `blocked` | `done` |
@@ -32,33 +32,32 @@ The fix lands and round 2 exits `until`, with a prompt that carries the earlier 
 
 Red checks:
 - C55 against the old `task.yaml` fails with `after: no grill, code and a PR`.
-- C48 (small-fix walk) and C56 (generic loop: all-skipped exits `skipped` and releases its consumers, a partial skip still exits `max_rounds`) both fail against the old `run.js`. The old engine never lets a skipped loop converge.
+- C48 (walks at `small` and `medium` effort) and C56 (generic loop: all-skipped exits `skipped` and releases its consumers, a partial skip still exits `max_rounds`) both fail against the old `run.js`. The old engine never lets a skipped loop converge.
 
-## Live sizing (Claude Code 2.1.352, `claude -p --model sonnet`)
+## Live effort sizing (Claude Code 2.1.352, `claude -p --model sonnet`)
 
-The fixture is a 4-file Starlette-style chat backend with the same bug: `save_message` runs only after the stream loop, and statuses live in memory.
+The fixture is a 4-file Starlette-style chat backend with the incident's bug: `save_message` runs only after the stream loop, and statuses live in memory.
 Each run got the real `size` prompt that `graph.js next` produced from this branch's `task.yaml`, with the plugin loaded through `--plugin-dir`.
-The prompt points the child at `create-plan`'s `## Small fixes` section.
-Runs used `--strict-mcp-config`, `--setting-sources project` and no session persistence.
+The prompt points the child at `create-plan`'s `## Effort` section.
+Runs used `--strict-mcp-config`, `--setting-sources project` and no session persistence. There were two runs per prompt.
 
-Prompts:
-- Small: "Bug: when I switch to another chat while the assistant is replying, then come back, the assistant reply and its thinking statuses are gone. Fix it."
-- Large: "Make replies survive switching chats: keep generating in the background, let the user re-attach to a live reply from any tab, and add a Stop button that kills the provider process tree for all 9 providers."
+| Intended level | Prompt | Effort returned | `grill` | Budget | Cost per run | Time per run |
+| --- | --- | --- | --- | --- | --- | --- |
+| `trivial` | Reword the docstring at the top of `app/chat.py`. | trivial 2/2 | false | 5, 10 min | $0.05-0.08 | 45-73 s |
+| `small` | The incident: switching chats loses the reply and its thinking statuses. | small 2/2 | false | 25 min | $0.02-0.06 | 39-40 s |
+| `medium` | Add a regenerate-last-reply endpoint; decide with me whether the old reply is kept or deleted. | medium 2/2 | true | 45, 90 min | $0.04-0.06 | 34-45 s |
+| `large` | Background generation, re-attach from any tab, process-tree Stop for 9 providers. | large 2/2 | true | 240 min | $0.03-0.07 | 48-51 s |
 
-| Prompt | Completed runs | Size | Budget | Cost per run | Time per run |
-| --- | --- | --- | --- | --- | --- |
-| Small | 3 | small fix 3/3 | 15-20 min | $0.04-0.11 | 22-32 s |
-| Large | 4 | full plan 4/4 | 0 (2 runs), then 240 min (2 runs) | $0.03-0.06 | 27-34 s |
+`grill` matched its rule (true exactly at `medium` and `large`) in all 8 runs, so the graph skipped research and the grill exactly when it should.
 
-Every small-fix run cited `app/chat.py:16-17` as the root cause.
-The first two large runs returned `budget: 0`, so the prompt and `create-plan` now require a positive budget for every size; the next two returned 240 minutes.
-One more small run timed out with no output after a parallel cold start on this Windows machine, and is not counted.
-An earlier iteration, where the rules lived in an `execute-task-end-to-end` Triage section, gave the same split: small 4/4, full 3/3.
+Earlier iterations used a two-way split, first in an `execute-task-end-to-end` Triage section and then in a create-plan `Small fixes` section. Both put the incident in the fast path every time: 4/4 and 3/3.
+Those iterations surfaced one fix: large runs returned `budget: 0`, so every level now needs a positive budget.
+Several runs timed out during parallel cold starts on this Windows machine and returned no output. They are not counted.
 
 Not run live: a full `execute-task-end-to-end` end-to-end on the fixture, and a real adversarial plan reviewer. The replay above uses mocked reviewer answers, so it proves the graph routing and loop exits, not reviewer behavior.
 
 ## Validation
 
 - `node scripts/test-graph.js`: all groups pass, including C48, C49, C55 and C56.
-- `scripts/validate/30_small_fix_sizing.py` pins the sizing, budget, severity, follow-up and grill phrases, and fails if `execute-task-end-to-end` regains its own Triage section. Both mutations (a changed phrase, an added `## Triage`) failed as targeted.
+- `scripts/validate/30_effort_sizing.py` pins the four levels, budget, severity, follow-up and grill phrases, and fails if `execute-task-end-to-end` regains its own Triage section. Both mutations (a changed phrase, an added `## Triage`) failed as targeted.
 - Locally on Windows, `./scripts/validate.sh` passes with `PYTHONUTF8=1`, except part 19, which hits `EPERM` creating a symlink. The same failure and the `test-skill-creator.py` encoding error reproduce on unmodified `main`. CI runs on Linux, macOS and Windows.

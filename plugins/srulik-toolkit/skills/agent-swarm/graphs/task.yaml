@@ -1,7 +1,7 @@
 # One task from request to terminal state, as execute-task-end-to-end runs it. Parent nodes are work the
 # orchestrator does itself (ask the owner, wait on a watch, push, post, merge); agent nodes go to picked children.
 # Each node names the skill and step whose rules apply; this file sets the order, not the rules.
-# size runs create-plan's small-fix sizing: a small fix skips research and the grill loop, which then exits as skipped.
+# size picks create-plan's effort level: below medium, research and the grill loop are skipped, and the loop exits as skipped.
 name: task
 inputs:
   request: ""
@@ -26,14 +26,15 @@ nodes:
     pick: { tier: standard }
     agent: |
       Request: ${inputs.request}
-      Size the task as $srulik-toolkit:create-plan's Small fixes section says. Read only what you need to name the
+      Pick the effort level as $srulik-toolkit:create-plan's Effort section says. Read only what you need to name the
       reported symptom, the failing workflow and, for a bug, its root cause. Do not plan or fix anything.
-      small is true only when every small-fix condition holds. budget is the minutes from now to an open PR, a
-      positive whole number for every size, larger for a full plan.
-      Return JSON {"small":true|false,"budget":<minutes>,"notes":"<symptom, failing workflow, root cause with file:line evidence, why this size>"}.
-    out: [small, budget, notes]
+      effort is exactly one of trivial, small, medium, large. grill is true exactly when effort is medium or large.
+      budget is the minutes from now to an open PR, a positive whole number for every level.
+      Return JSON {"effort":"trivial|small|medium|large","grill":true|false,"budget":<minutes>,
+      "notes":"<symptom, failing workflow, root cause with file:line evidence, why this level>"}.
+    out: [effort, grill, budget, notes]
   research:
-    when: size.small == false
+    when: size.grill == true
     kind: reasoning
     pick: { tier: strong }
     agent: |
@@ -44,20 +45,21 @@ nodes:
     out: [notes]
   grill:
     needs: [research]
-    when: size.small == false
+    when: size.grill == true
     parent: |
       Run one grill wave of $srulik-toolkit:create-plan step 5 with the owner (or the autonomous stand-in).
       First round: ask from the research notes. Later rounds: ask these open questions: ${prev.reresearch.questions}
       Return JSON {"answers":"<each question with the owner's answer>"}.
     out: [answers]
   reresearch:
-    when: size.small == false
+    when: size.grill == true
     kind: reasoning
     pick: { tier: strong }
     needs: [grill, research]
     agent: |
       Follow $srulik-toolkit:create-plan steps 6-7 on the research notes and the grill answers (read their files).
       ready is true only when the readiness gate passes, including the Outcome and Definition of Done gate.
+      Effort ${size.effort}: at medium, after the second wave ask only blocker questions, and research only the touched code.
       Return JSON {"ready":true|false,"questions":["<next wave, at most 4>"],"notes":"<updated brief and ledger>"}.
     out: [ready, questions, notes]
   draft:
@@ -67,9 +69,9 @@ nodes:
       - "${reresearch.notes}"
       - "${size.notes}"
     agent: |
-      Small fix: ${size.small}, budget ${size.budget} minutes. A small fix gets the short plan from the size notes, as
-      $srulik-toolkit:create-plan's Small fixes section says. Otherwise follow create-plan steps 8-9 for the complete plan.
-      Record the size and budget in the plan.
+      Effort: ${size.effort}, budget ${size.budget} minutes. Write the plan at that level as $srulik-toolkit:create-plan's
+      Effort section says: below medium from the size notes, otherwise by create-plan steps 8-9 at the level's depth.
+      Record the level and budget in the plan.
       Write the plan to a file under the run directory.
       Previous draft, if any: ${prev.plan-review.plan_file}. Review findings to fix, if any: ${prev.plan-review.findings}
       Split the work into tasks; a task that needs another's code names it in after.
@@ -80,9 +82,9 @@ nodes:
     pick: { tier: strong, differ_from: draft }
     in: ${draft.plan_file}
     agent: |
-      Small fix: ${size.small}. Review a small fix only against the short plan shape in $srulik-toolkit:create-plan's
-      Small fixes section; the full template, skill handoff and grill gates do not apply. Otherwise review the plan file
-      as create-plan step 10 and references/quality-gates.md describe.
+      Effort: ${size.effort}. Review the plan against its level's shape in $srulik-toolkit:create-plan's Effort section.
+      Below medium, the full template, skill handoff and grill gates do not apply; otherwise review it as create-plan
+      step 10 and references/quality-gates.md describe, for the sections its level requires.
       Findings are only blockers and majors that stop the plan from meeting its acceptance criteria. Put rare edge
       cases, hardening and enhancements in followups instead.
       Earlier findings: ${prev.plan-review.findings}. When there are earlier findings, verify each fix and raise a
