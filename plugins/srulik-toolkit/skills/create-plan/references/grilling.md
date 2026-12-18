@@ -149,7 +149,7 @@ Rules:
 
 - Each numbered item targets one decision boundary.
 - Every item should be answerable independently from the other items in the same wave.
-- Include a recommended answer whenever a useful recommendation can be made.
+- Include a recommended answer whenever a useful recommendation can be made. For a reported problem, recommend the smallest option that fixes the reported symptom; offer broader options as follow-ups, not as the recommendation.
 - Offer 2-4 concrete options when discrete alternatives exist.
 - Prefer user-facing outcomes over internal implementation terminology unless the user is already operating at that technical level.
 - After the user chooses an outcome, translate it into exact technical, operational, research, or policy language in the decision ledger when needed.

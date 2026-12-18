@@ -1,6 +1,6 @@
 ---
 name: create-plan
-description: Create detailed, comprehensive, execution-ready plans for engineering, architecture, research, reviews, migrations, investigations, operations, strategy, decisions, and other multi-step work. Use when the user asks to create, write, improve, pressure-test, decompose, or validate a plan before execution. Research available context first, run a mandatory adaptive grilling loop to resolve consequential ambiguity, re-research evidence exposed by the grill, repeat until readiness gates pass, then draft, review, and revise until no actionable review comments remain within the agreed scope. Produce a self-contained plan with decisions, dependencies, risks, validation, acceptance criteria, and explicit skill handoffs.
+description: Create detailed, comprehensive, execution-ready plans for engineering, architecture, research, reviews, migrations, investigations, operations, strategy, decisions, and other multi-step work. Use when the user asks to create, write, improve, pressure-test, decompose, or validate a plan before execution. Pick an effort level (trivial, small, medium, large) first; it sets how much research, grilling, and detail follow. Research available context, run an adaptive grilling loop from medium effort up to resolve consequential ambiguity, re-research evidence exposed by the grill, repeat until readiness gates pass, then draft, review, and revise until no actionable review comments remain within the agreed scope. Produce a self-contained plan with decisions, dependencies, risks, validation, acceptance criteria, and explicit skill handoffs.
 metadata:
   skill-type: planning
 ---
@@ -11,7 +11,7 @@ Create plans a capable executor can carry out without rediscovering the problem.
 
 ## Default depth: comprehensive
 
-Default to a substantial, self-contained plan, even when conversational replies should be brief. Comprehensive means decision-complete, not maximally large: completeness determines length. A short delivery message may link to the full artifact; the artifact itself stays complete, never an outline. Shorten the plan only when the user requests it.
+Default to a substantial, self-contained plan, even when conversational replies should be brief. Comprehensive means decision-complete, not maximally large: completeness determines length. A short delivery message may link to the full artifact; the artifact itself stays complete, never an outline. Shorten the plan only when the user requests it or its [effort level](#effort) is below `large`.
 
 Write for an executor who is capable but has no conversation history and little familiarity with the project, domain, or local conventions. Explain the problem, current behavior, intended behavior, relevant vocabulary, constraints, design rationale, and how each deliverable will be produced and verified: every detail the executor would otherwise rediscover.
 
@@ -21,10 +21,10 @@ Read `references/detailed-plans.md` before drafting or revising the final plan; 
 
 1. Loop:
    1.1. Research before asking questions.
-   1.2. Grill before finalizing every plan. The grill is mandatory.
+   1.2. Grill before finalizing every plan. The grill is mandatory from the `medium` [effort level](#effort) up; at `medium` it is at most two waves.
 2. Enforce the **Outcome and Definition of Done gate** in `references/grilling.md`. When either is not explicit in the conversation, a supplied plan or specification, or an authoritative project artifact, ask separate grill questions for the missing decisions. Only an explicit statement closes the gate; inference and assumptions leave it open. In autonomous mode, a stand-in answer counts as an explicit statement for every Outcome and Definition of Done check.
 3. Walk the user through the discussions and research, and ask them (in autonomous mode, the stand-in) to confirm or continue the loop.
-4. Run at least one actual adversarial grill wave, even when the request appears complete, unless the user explicitly forbids interaction. Autonomous mode does not forbid interaction; the stand-in answers those waves.
+4. From the `medium` [effort level](#effort) up, run at least one actual adversarial grill wave, even when the request appears complete, unless the user explicitly forbids interaction. Autonomous mode does not forbid interaction; the stand-in answers those waves.
 5. Ask only questions that require user judgment, intent, preference, ownership, approval, or unavailable context.
 6. Research whatever evidence can answer instead of asking the user.
 7. After each answered grill wave, reconcile decisions and run targeted re-research before constructing the next wave when the answers expose verifiable facts or new planning surfaces.
@@ -40,6 +40,21 @@ Read `references/detailed-plans.md` before drafting or revising the final plan; 
 ## Autonomous mode
 
 When the user asks you to be autonomous or to let an agent answer for them, read [references/autonomous.md](references/autonomous.md). The grill still runs in full; a fresh stand-in subagent answers each wave as the user would, and only the items that reference keeps for the user reach them. A bare request not to be asked keeps the internal-grill rule in step 7.
+
+## Effort
+
+Before deep research, pick the task's effort level: the lowest level whose conditions all hold. Any `large` condition, such as a public contract, data format or security change, makes the task `large` however short the change. When unsure between two levels, take the higher one. The level sets how much of the workflow runs; every level keeps the Outcome and Definition of Done gate and the acceptance criteria.
+
+| Level | Conditions | Research | Grill | Plan |
+| --- | --- | --- | --- | --- |
+| `trivial` | The change and its location are known, such as a typo, a config value, or one line. | Confirm the location. | None. | A few lines: the change, the check, and acceptance. |
+| `small` | One defect or one narrow change in one repository. The failing workflow reproduces, or the root cause is visible with file and line evidence. The fix stays within a few files and changes no public contract, data format, or security boundary. No answer from the user would change the fix. | The failing path only. | None. | Short: symptom, root cause and evidence, reproduction, red test, smallest fix, acceptance criteria, and follow-ups, as one task. |
+| `medium` | One feature or fix inside the existing architecture, with a few real decisions left for the user. | Scoped to the touched code and its callers. | At most two waves, on the open decisions only. When the readiness gate still fails after the second wave, raise the level to `large` and say so. | The template sections that apply. |
+| `large` | Anything else: a new subsystem, a public contract, data or security changes, a migration, several PRs, or an unclear goal. | Full. | The full loop. | Comprehensive, as this skill describes. |
+
+At `trivial` and `small`, run workflow step 1, write the level's plan in place of workflow steps 2-9, then run steps 10-12. Prior-art verification shrinks to the research cell above. Plan review checks the plan against its level's shape, its acceptance criteria and its validation; non-negotiable rules 4 and 15, the comprehensive default, `## Skill handoff`, the verification contract and the other quality gates do not apply. At `medium`, run steps 2-7 at the scope above and write only the template sections that apply, keeping `## Technical / Coding` and `## Skill handoff`. Raise the level when evidence shows a condition fails, and say so; never lower it to save time. Enhancements found along the way, such as broader resilience or related features, are follow-ups, not scope.
+
+The level also sets a **budget** for every plan: a positive whole number of minutes the work should take from now to a verified fix, or to an open PR when one will be opened. Record the level and budget in the plan. When planning runs past the budget, finish the step in progress and ask the user before another round. Put the elapsed time, the budget, the current step, and the options first: continue, cut to the smallest fix of the reported symptom (recommended), or stop. For a request with no reported symptom, offer to cut to the smallest change that meets the stated outcome instead. Ask again at each further budget's length. Cutting scope is the user's decision: in autonomous mode, ask the user rather than the stand-in, and keep working on the current plan while waiting.
 
 ## Route by discipline
 
@@ -62,6 +77,8 @@ Follow these steps in order, looping between research and the grill as often as 
 ### 1. Frame the planning target
 
 Infer from the request and existing context:
+
+- effort level and budget, as [Effort](#effort) describes
 
 - desired outcome and why it matters
 - plan type and discipline routes

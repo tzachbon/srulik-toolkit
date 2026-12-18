@@ -1,6 +1,7 @@
 # One task from request to terminal state, as execute-task-end-to-end runs it. Parent nodes are work the
 # orchestrator does itself (ask the owner, wait on a watch, push, post, merge); agent nodes go to picked children.
 # Each node names the skill and step whose rules apply; this file sets the order, not the rules.
+# size picks create-plan's effort level: below medium, research and the grill loop are skipped, and the loop exits as skipped.
 name: task
 inputs:
   request: ""
@@ -20,7 +21,21 @@ loops:
     until: fix.clean == true
     max_rounds: 5
 nodes:
+  size:
+    kind: reasoning
+    pick: { tier: standard }
+    agent: |
+      Request: ${inputs.request}
+      Pick the effort level as $srulik-toolkit:create-plan's Effort section says. Read only what you need to name the
+      reported symptom, the failing workflow and, for a bug, its root cause. Do not plan or fix anything.
+      effort is exactly one of trivial, small, medium, large. grill is the JSON boolean true exactly when effort is
+      medium or large, else false. Any other effort or grill value is a failed result: retry this node.
+      budget is the minutes from now to an open PR, a positive whole number for every level.
+      Return JSON {"effort":"trivial|small|medium|large","grill":true|false,"budget":<minutes>,
+      "notes":"<symptom, failing workflow, root cause with file:line evidence, why this level>"}.
+    out: [effort, grill, budget, notes]
   research:
+    when: size.grill == true
     kind: reasoning
     pick: { tier: strong }
     agent: |
@@ -31,26 +46,34 @@ nodes:
     out: [notes]
   grill:
     needs: [research]
+    when: size.grill == true
     parent: |
       Run one grill wave of $srulik-toolkit:create-plan step 5 with the owner (or the autonomous stand-in).
       First round: ask from the research notes. Later rounds: ask these open questions: ${prev.reresearch.questions}
       Return JSON {"answers":"<each question with the owner's answer>"}.
     out: [answers]
   reresearch:
+    when: size.grill == true
     kind: reasoning
     pick: { tier: strong }
     needs: [grill, research]
     agent: |
       Follow $srulik-toolkit:create-plan steps 6-7 on the research notes and the grill answers (read their files).
       ready is true only when the readiness gate passes, including the Outcome and Definition of Done gate.
+      Effort ${size.effort}: at medium, research only the touched code. When the gate still fails after the second wave,
+      raise the effort to large: say so in notes and keep asking.
       Return JSON {"ready":true|false,"questions":["<next wave, at most 4>"],"notes":"<updated brief and ledger>"}.
     out: [ready, questions, notes]
   draft:
     kind: architecture
     pick: { tier: strong }
-    in: ${reresearch.notes}
+    in:
+      - "${reresearch.notes}"
+      - "${size.notes}"
     agent: |
-      Follow $srulik-toolkit:create-plan steps 8-9 and write the complete plan to a file under the run directory.
+      Effort: ${size.effort}, budget ${size.budget} minutes. Write the plan at that level as $srulik-toolkit:create-plan's
+      Effort section says: below medium from the size notes, otherwise by create-plan steps 8-9 at the level's depth.
+      Write the plan to a file under the run directory.
       Previous draft, if any: ${prev.plan-review.plan_file}. Review findings to fix, if any: ${prev.plan-review.findings}
       Split the work into tasks; a task that needs another's code names it in after.
       Return JSON {"plan_file":"<absolute path>"}.
@@ -60,14 +83,20 @@ nodes:
     pick: { tier: strong, differ_from: draft }
     in: ${draft.plan_file}
     agent: |
-      Review the plan file as $srulik-toolkit:create-plan step 10 and references/quality-gates.md describe.
+      Effort: ${size.effort}. Review the plan against its level's shape in $srulik-toolkit:create-plan's Effort section.
+      Below medium, the full template, skill handoff and grill gates do not apply; otherwise review it as create-plan
+      step 10 and references/quality-gates.md describe, for the sections its level requires.
+      Findings are only blockers and majors that stop the plan from meeting its acceptance criteria. Put rare edge
+      cases, hardening and enhancements in followups instead.
+      Earlier findings: ${prev.plan-review.findings}. When there are earlier findings, verify each fix and raise a
+      new finding only if it is a blocker. Carry these earlier follow-ups into followups: ${prev.plan-review.followups}
       clean is true only when the review finds zero actionable comments.
       hosted is false only when no hosted Git repository applies, as execute-task-end-to-end's No Git hosting section says.
       When the plan splits the work into several PRs, such as waves, tasks lists only the first PR's tasks; continue
       runs each later PR as its own nested run, after the steps the plan orders before it.
-      Return JSON {"clean":true|false,"findings":[],"plan_file":"<path of the plan as reviewed>","hosted":true|false,
+      Return JSON {"clean":true|false,"findings":[],"followups":[],"plan_file":"<path of the plan as reviewed>","hosted":true|false,
       "tasks":[{"id":"t1","after":[],"brief":"<self-contained task brief>","paths":["<owned paths>"]}]}.
-    out: [clean, findings, plan_file, hosted, tasks]
+    out: [clean, findings, followups, plan_file, hosted, tasks]
   approve:
     in:
       - "${plan-review.plan_file}"
@@ -83,6 +112,7 @@ nodes:
     when: plan-review.hosted == true
     parent: |
       Follow execute-task-end-to-end step 2: create or reuse the Git issue with the plan at ${plan-review.plan_file}.
+      List these follow-ups in the issue, outside its acceptance criteria: ${plan-review.followups}
       Return JSON {"url":"<issue URL>"}.
     out: [url]
   implement:
@@ -207,6 +237,6 @@ nodes:
     needs: [continue]
     parent: |
       Follow execute-task-end-to-end step 7: remove the watch, then recap the whole task with $srulik-toolkit:recap
-      and put the handoff evidence under it.
+      and put the handoff evidence under it. List the plan's follow-ups: ${plan-review.followups}
       Return JSON {"text":"<recap>"}.
     out: [text]
