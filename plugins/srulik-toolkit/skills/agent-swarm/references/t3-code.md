@@ -13,3 +13,63 @@ This maps the generic steps of graph mode onto T3 Code tools.
 | Weekly thread scoring | `schedule_task`, weekly, read-only. Run `graph.js watermark` and list threads updated after its `since` (not since the last job run, so threads held back behind an undecided one are listed again) with `t3_thread_list` (`allProjects: true`) and read each with `t3_thread_read`. Have the cheapest suitable model label each thread as `{updated, model, kind, signals}`, then run `graph.js score <threads.json>` with the file of labels. Keep no thread text. |
 
 Observed on T3 Code on 2026-11-10: `pr-review.yaml` ran on a real pull request with children on Claude (`claudeAgent`), Kimi (`oh-my-pi`) and Gemini (`antigravity`), picked by `pick` and delegated with `delegate_task`. Quota came from `sudo -n aa-models usage`. The live view was served by `graph.js view`; T3's own preview could not open it because the server runs as root, so a headless Chromium captured it instead.
+
+## Native graph workflows
+
+For a new top-level graph on this server, use the bundled interpreter automatically
+after `check` and live view startup, before the first `next`. The interpreter
+and CLI integration are **unverified at runtime**. Tests use a fake T3 journal.
+
+1. Confirm that the current T3 thread can submit structured results, the server
+   runs locally as the same user with equivalent authority, and the registered
+   project matches the intended working tree. Check the graph's commands and
+   writes against the owner's authority first. A workflow runs inside the server
+   process. Never install from an untrusted checkout or accept launch settings
+   from a graph, issue or child. Do not delegate when the server would bypass
+   sandbox restrictions, when a writing node cannot use a worktree, when
+   another parent output is outstanding, or for nested graphs. In those cases
+   explain why and use the portable loop. Never turn on Labs or broaden access.
+2. Gather candidates and usage as above. For each candidate include `option`,
+   the actual effort option ID from the catalog, for example
+   `{"provider":"codex","model":"<model id>","effort":"high","option":"reasoningEffort"}`.
+   Include only runnable picks that fit the parent's limits and support the
+   requested effort, including pinned picks. Keep the usage file current.
+3. Write a private launch JSON file outside source control. Set `spec`,
+   `runDir`, `cwd`, `candidates` and optional `usage` to absolute paths.
+   Set `project` to the registered project ID or root, `runtimeMode` to the
+   current thread's actual mode and `inputs` to the graph's input object.
+   Do not include secrets. Run `node <plugin-root>/scripts/t3/launch.js <launch.json>`.
+   It checks `T3CODE_THREAD_ID` and `t3 workflow list --json --limit 1`,
+   installs [srulik-graph.ts](../../../scripts/t3/srulik-graph.ts) under
+   `T3CODE_WORKFLOWS` or the T3 home's workflows folder (normally
+   `~/.t3/workflows`), then calls `t3 workflow start srulik-graph` with
+   one private ticket as input and key. Preserve older definitions and their
+   plugin directories. V1 has no predecessors. Never overwrite an unknown,
+   newer or locally edited file. Keep launch records private alongside the workflow.
+4. For `mode: native`, share the run ID, then **end the launching turn**.
+   Follow the Workflows page or `t3 workflow show <runId> --json`. The
+   interpreter owns graph commands, including `done` and `apply`. For
+   `mode: fallback`, report the reason and run the portable loop. If the
+   launcher itself is interrupted, repeat with the same file and directory.
+   Never clear the ticket or race a second driver. A late start that lost
+   ownership exits without dispatching.
+
+### Parent turns and recovery
+
+The interpreter uses `agent.try` on the original thread, one parent at a
+time. Check previous effects before acting, including on correction turns.
+Use the existing question and watch tools. While waiting, end the turn without
+submitting. On wake complete the original request. Submit
+`t3_submit_output` with `json` set to the serialized `{"output":{...}}` or
+`{"failed":"reason","final":true}` for refusal. Attachments are siblings
+of output. Keep submissions under 200,000 characters. Use file references
+for large evidence. The idle grace is 24 hours and the total timeout is seven
+days. Neither replaces the watch.
+
+A paused run still owns the graph. Inspect the failed step and target before
+resuming. For an unknown write use the ordinary `apply --mark` recovery after
+confirming the outcome. For an uncertain command or parent effect, stop and
+reconcile with the owner. Never retry by switching drivers. Cancel via
+`t3 workflow cancel <runId>` and verify the run and children stopped before
+any replacement. Report the final graph status, blocked work, failed writes
+and degraded picks from the run log even if the workflow itself completed.

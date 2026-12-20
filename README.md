@@ -80,7 +80,7 @@ $execute-task-end-to-end Add offline support and drive its PR to MERGE READY
 | [`make-it-verifiable`](plugins/srulik-toolkit/skills/make-it-verifiable/SKILL.md) | Pair every claim with a check proven to fail first. |
 | [`review-pro-max`](plugins/srulik-toolkit/skills/review-pro-max/SKILL.md) | Review a diff, branch, or PR. |
 | [`stay-in-scope`](plugins/srulik-toolkit/skills/stay-in-scope/SKILL.md) | Pull drifting work back to the request. |
-| [`agent-swarm`](plugins/srulik-toolkit/skills/agent-swarm/SKILL.md) | Run work across child agents as a live graph. |
+| [`agent-swarm`](plugins/srulik-toolkit/skills/agent-swarm/SKILL.md) | Run a live graph with native T3 workflows, opt-in Claude Code batches, or the portable driver. |
 | [`tdd`](plugins/srulik-toolkit/skills/tdd/SKILL.md) | Build test-first, red-green-refactor. |
 | [`keep-it-simple`](plugins/srulik-toolkit/skills/keep-it-simple/SKILL.md) | Find the smallest correct plan or change, without shrinking the goal. |
 | [`research`](plugins/srulik-toolkit/skills/research/SKILL.md) | Answer a question with cited, checked evidence and save a dated report. |

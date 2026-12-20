@@ -30,7 +30,7 @@ for graph_phrase in ["## Graph mode", "retry once with the failure reason", "Sto
     if graph_phrase not in graph_skill:
         raise SystemExit(f"agent-swarm graph mode must say: {graph_phrase}")
 graph_core = graph_skill.split("## Graph mode", 1)[1].split("\n## ", 1)[0]
-for graph_host_name in ["delegate_task", "orchestrator_capabilities", "schedule_task", "preview_open", "sudo"]:
+for graph_host_name in ["delegate_task", "orchestrator_capabilities", "schedule_task", "preview_open", "sudo", "t3 workflow", "t3_submit_output", "Workflow tool"]:
     if graph_host_name in graph_core:
         raise SystemExit(f"agent-swarm graph mode core must not name host tool: {graph_host_name}")
 for graph_phrase in ["the Claude family except Haiku, and Gemini 4 Neon", "`outcomes below 0.5: <models>`, `none met tier <tier>` or `none runnable after filters`", "10 or more decayed outcomes and a posterior below 0.5", "Exploration samples inside that group too", "| ui-ux | arena.webdev", "a model with a general or reasoning score in either source gets a score", "30-day half-life", "whole population", "`partial`",
@@ -56,6 +56,16 @@ if "graphs/task.yaml" not in e2e_t3_ref or "resumed" not in e2e_t3_ref:
     raise SystemExit("execute-task-end-to-end T3 mapping must run the task graph and resume its babysit task")
 if "../../agent-swarm/references/t3-code.md" not in e2e_t3_ref:
     raise SystemExit("execute-task-end-to-end T3 mapping must point at agent-swarm's graph mapping")
+for surface, expected in [
+    (graph_core, ["native workflow", "references/claude-code.md", "one driver", "explicit opt-in"]),
+    (graph_t3_ref, ["scripts/t3/launch.js", "workflow list --json", "t3_submit_output", "unverified at runtime"]),
+    (e2e_t3_ref, ["t3_submit_output", "do not call `next`"]),
+    ((skill_root / "agent-swarm/references/claude-code.md").read_text(encoding="utf-8"),
+     ["explicit opt-in", "scriptPath", "agent-batch.js", "unverified at runtime"]),
+]:
+    for phrase in expected:
+        if phrase not in surface:
+            raise SystemExit(f"missing native graph contract: {phrase}")
 if "LMArena" not in graph_notice or "CC-BY-4.0" not in graph_notice:
     raise SystemExit("NOTICE must attribute the LMArena dataset and its CC-BY-4.0 license")
 if "Durable graph state" not in graph_standards or "~/.srulik-toolkit" not in graph_standards:
