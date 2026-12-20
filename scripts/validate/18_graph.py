@@ -9,6 +9,9 @@ for graph_phrase in ["Tailscale IPv4", "`127.0.0.1` when there is none", "`fd7a:
     if graph_phrase not in live_view_ref:
         raise SystemExit(f"live-view reference must document: {graph_phrase}")
 graph_t3_ref = (skill_root / "agent-swarm" / "references" / "t3-code.md").read_text(encoding="utf-8")
+for graph_ref_name, graph_ref in [("live-view", live_view_ref), ("T3 Code", graph_t3_ref)]:
+    if "If the page goes down, check whether a newer run owns the port. Leave a newer view running. Otherwise, rerun the same `view --detach` command for the original run and port." not in graph_ref:
+        raise SystemExit(f"agent-swarm {graph_ref_name} reference must document view recovery")
 if "nohup" in graph_t3_ref or "as a background process" in graph_t3_ref:
     raise SystemExit("agent-swarm T3 reference must not background the view in the shell")
 for source, recipe in [(graph_skill, "view <run-dir> --port N --detach"), (graph_spec_ref, "graph.js view <run-dir> --port N --detach"),

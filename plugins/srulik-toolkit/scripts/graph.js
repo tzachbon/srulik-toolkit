@@ -145,7 +145,7 @@ async function main([command, ...args]) {
     const port = Number(found.port[0] ?? 0);
     if (detached >= 0) {
       if (!/^\d+$/.test(found.port[0])) throw new Error('--detach requires --port 1-65535');
-      const { detach } = require('./graph/detach.js');
+      const { detach } = require(process.platform === 'win32' ? './graph/windows-detach.js' : './graph/detach.js');
       console.log(await detach({ dir, host, port, env: process.env })); return;
     }
     const server = await view.serve(dir, port, host);
