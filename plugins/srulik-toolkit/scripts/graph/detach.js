@@ -2,7 +2,7 @@
 'use strict';
 const { spawn } = require('node:child_process');
 const { randomBytes, randomUUID } = require('node:crypto');
-const { closeSync, mkdirSync, openSync, readFileSync } = require('node:fs');
+const { closeSync, mkdirSync, openSync, readFileSync, rmSync } = require('node:fs');
 const http = require('node:http');
 const { networkInterfaces } = require('node:os');
 const { join } = require('node:path');
@@ -72,7 +72,7 @@ async function replace(record, target, port, signal) {
   do await delay(25, null, { signal }); while (await probe(previous, signal)); // only refusal proves release
 }
 
-async function detach({ dir, host, port, env, timeoutMs = 5000 }) {
+async function detach({ dir, host, port, env, timeoutMs = 5000, onReady }) {
   const target = authority(host, port), log = join(dir, 'view.log');
   const state = stateDir(env), base = join(state, `view-${port}`), file = base + '.json';
   const controller = new AbortController(), { signal } = controller;
@@ -99,8 +99,12 @@ async function detach({ dir, host, port, env, timeoutMs = 5000 }) {
     signal.throwIfAborted();
     if (page.status !== 200 || !page.owns(id)) throw new Error(`unexpected HTTP ${page.status} or view marker`);
     writeAtomic(file, JSON.stringify({ pid: child.pid, host, id }));
+    // Keep the lock and child handle until the Windows caller can read its reply.
+    const url = `http://${target}/`;
+    try { onReady?.(url); }
+    catch (error) { rmSync(file, { force: true }); throw error; }
     child.unref();
-    return `http://${target}/`;
+    return url;
   } catch (error) {
     controller.abort(error);
     if (child?.pid && child.exitCode === null && child.signalCode === null) {

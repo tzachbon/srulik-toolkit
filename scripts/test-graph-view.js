@@ -395,6 +395,16 @@ module.exports = {
       await fails(/EISDIR|EPERM|directory/i);
       rmSync(tmp, { recursive: true });
       assert.ok(!existsSync(file));
+      if (process.platform === 'win32') {
+        // Block the helper’s reply file after WMI starts, while leaving the view record writable.
+        writeFileSync(preload, track + "\nif (process.env.GRAPH_LAUNCH) require('node:fs').mkdirSync(JSON.parse(process.env.GRAPH_LAUNCH).reply);");
+        const before = children().length, failed = cli('--port', String(port));
+        writeFileSync(preload, track);
+        assert.equal(failed.status, 1, failed.stderr);
+        assert.equal(children().length, before + 1);
+        await stopped(children()[before]);
+        assert.ok(!existsSync(file));
+      }
       assert.equal(await detach(options), url, 'clean retry after failed publication');
       const retry = record();
       // What any client of the live view can learn, even one that sends a challenge of its own choosing.

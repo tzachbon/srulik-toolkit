@@ -44,8 +44,8 @@ if (require.main === module) {
   // The helper owns the deadline so detach can clean up before the outer PowerShell timeout.
   const timeoutMs = Math.min(5000, deadline - Date.now());
   if (timeoutMs <= 0) send({ error: 'view launcher timed out' });
-  else require('./detach.js').detach({ dir, host, port, env: process.env, timeoutMs })
-    .then(url => send({ url }), error => send({ error: error.message }));
+  else require('./detach.js').detach({ dir, host, port, env: process.env, timeoutMs, onReady: url => send({ url }) })
+    .catch(error => send({ error: error.message }));
 }
 
 module.exports = { detach };
