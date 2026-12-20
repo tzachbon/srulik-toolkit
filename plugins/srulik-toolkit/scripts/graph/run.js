@@ -24,7 +24,11 @@ function reduce(s, e) {
     case 'dispatch': inst().attempts.push(e.attempt); if (e.taskType === 'parent') inst().parent = true; break;
     case 'pick': (s.picks[e.node] ??= []).push(e); inst().model = e.model; break;
     case 'result': Object.assign(inst(), { result: e.output, model: e.model, file: e.file, summary: e.summary, attachments: e.attachments, settled: true, ...(e.dropped ? { dropped: true } : {}) });
-      if (e.write) s.writes[e.write.id] = { name: e.write.name, file: e.write.file, argv: e.write.argv, state: 'reserved' }; break;
+      if (e.write) {
+        inst().writeId = e.write.id;
+        s.writes[e.write.id] = { name: e.write.name, file: e.write.file, argv: e.write.argv, state: 'reserved' };
+      }
+      break;
     case 'gate-dropped': inst().dropped = true; break;
     case 'failed': { const i = inst(); i.failures++; i.reason = e.reason; if (e.final) { i.final = true; i.settled = true; s.finalFailures.push(key(e.node, e.index)); } break; }
     case 'blocked': s.blocked[e.node] = e.cause; break;
@@ -240,7 +244,7 @@ function orderItems(items, field) {
   return items.some((_, n) => visit(n)) ? 'after: the items\' after lists form a cycle' : null;
 }
 
-function nextUnlocked(spec, dir, overrides = {}, { cwd = process.cwd() } = {}) {
+function nextUnlocked(spec, dir, overrides = {}, { cwd = process.cwd(), resumeDispatched = false } = {}) {
   const s = fold(dir);
   if (!s.started) {
     const inputs = { ...spec.inputs, ...overrides };
@@ -265,8 +269,8 @@ function nextUnlocked(spec, dir, overrides = {}, { cwd = process.cwd() } = {}) {
         const attempt = (i.failures ?? 0) + 1; const id = key(name, i.index);
         if (i.settled || offered.has(id)) continue;
         const resumed = (i.attempts ?? []).includes(attempt);
-        // an open parent task comes back from every next, so the orchestrator can pick it up after a break
-        if (resumed && taskType !== 'parent') continue;
+        // Only the exclusive native driver can recover a batch lost before its journal committed.
+        if (resumed && !resumeDispatched && taskType !== 'parent') continue;
         if (i.deps && !i.deps.every(d => list[d].result !== undefined && !list[d].dropped)) continue;
         if (!resumed) emit(dir, s, { type: 'dispatch', node: name, index: i.index, attempt, taskType, item: i.item, src: i.src });
         offered.add(id);

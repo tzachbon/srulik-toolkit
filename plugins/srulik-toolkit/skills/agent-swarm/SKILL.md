@@ -240,7 +240,16 @@ another.
    Share the printed URL only on exit 0. Other devices on the owner's Tailscale
    network can open it. Without Tailscale the link uses loopback. On failure,
    report the error and check [Live view](references/live-view.md).
-3. Loop: `next` returns ready tasks. Run each `run` task with `exec`. For each
+3. Before the first `next`, check the host mapping for a native workflow.
+   Use [whole-run delegation](references/t3-code.md) automatically when it
+   preserves the graph, authority and model picks. Keep one driver per run.
+   On acceptance, report the run handle and let that driver perform the
+   loop and writes. Never race it with a local loop. On a confirmed fallback,
+   report why and continue below. If ownership is uncertain, reconcile first.
+   [Batch delegation](references/claude-code.md) requires explicit opt-in
+   and replaces only eligible agent calls inside the portable loop.
+
+   Loop: `next` returns ready tasks. Run each `run` task with `exec`. For each
    agent task, `pick` a model from the runnable models and current quota,
    delegate the task to a child with exactly that provider, model and effort,
    then record the child's JSON with `done`, including the task's `attempt` and
