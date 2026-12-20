@@ -68,8 +68,13 @@ days. Neither replaces the watch.
 
 A paused run still owns the graph. Inspect the failed step and target before
 resuming. For an unknown write use the ordinary `apply --mark` recovery after
-confirming the outcome. For an uncertain command or parent effect, stop and
-reconcile with the owner. Never retry by switching drivers. Cancel via
+confirming the outcome. For a paused `reconcile/<node>/<index>/<round>/<attempt>`
+step, verify the parent or child has stopped and check its effects with the
+owner. While paused, record the verified output or a final failure once with
+`graph.js done <run-dir>/.srulik-spec.yaml <run-dir> <result.json>` using
+that exact node, index, round and attempt. Resume the original workflow.
+It checks the terminal report without repeating the turn. If the outcome
+is uncertain, leave it paused. Never retry by switching drivers. Cancel via
 `t3 workflow cancel <runId>` and verify the run and children stopped before
 any replacement. Report the final graph status, blocked work, failed writes
 and degraded picks from the run log even if the workflow itself completed.

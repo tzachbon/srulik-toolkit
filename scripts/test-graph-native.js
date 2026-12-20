@@ -363,3 +363,59 @@ nodes:
   const events = d => log(d).filter(e => e.type !== 'end').map(({ t, file, ...e }) => e);
   assert.deepEqual(events(config.runDir), events(portable));
 };
+
+exports.C69 = async () => {
+  seedModels();
+  for (const kind of ['parent', 'agent']) {
+    const loop = kind === 'parent' ? 'loops:\n  again:\n    nodes: [work]\n    until: work.ok == true\n    max_rounds: 2\n' : '';
+    const config = fixture(loop + 'nodes:\n  work:\n    ' + kind + ': inspect\n    out: [ok]\n');
+    const graph = mod('spec').check(mod('yaml').parse(readFileSync(config.spec, 'utf8')));
+    const result = { node: 'work', index: 0, round: 1, attempt: 1 };
+    const calls = [];
+    const resume = fakeHost(config, (opts, name) => {
+      calls.push(name);
+      if (name === 'parent/work/0/2/1') return { outcome: 'done', value: { output: { ok: true } } };
+      return { outcome: 'failed', thread: { threadId: 'child' },
+        reason: kind === 'parent' ? 'lost parent response' : 'turn could not be stopped' };
+    });
+    await assert.rejects(resume, /Check prior effects/);
+    await assert.rejects(resume, /Check prior effects/);
+    const report = kind === 'parent' ? { output: { ok: false } } : { failed: 'confirmed stopped', final: true };
+    mod('run').done(graph, config.runDir, { ...result, ...report });
+    assert.equal((await resume()).state, kind === 'parent' ? 'done' : 'blocked');
+    assert.deepEqual(calls, kind === 'parent' ? ['parent/work/0/1/1', 'parent/work/0/2/1'] : ['agent/work/0/1/1']);
+    assert.equal(log(config.runDir).filter(e => ['result', 'failed'].includes(e.type)).length, calls.length);
+  }
+};
+
+exports.C70 = async () => {
+  seedModels();
+  const config = fixture(`nodes:
+  first:
+    parent: wait
+  second:
+    parent: decide
+  child:
+    agent: inspect
+`);
+  const started = [];
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  let timer;
+  try {
+    const result = await fakeHost(config, async (opts, name) => {
+      const node = name.split('/')[1];
+      started.push(node);
+      if (started.length === 2) release();
+      if (started.length === 1) {
+        await Promise.race([gate, new Promise((_, reject) => {
+          timer = setTimeout(() => reject(Error('parent and child did not overlap')), 3000);
+        })]);
+      }
+      return { outcome: 'done', value: { output: { ok: true } } };
+    })();
+    assert.equal(result.state, 'done');
+    assert.deepEqual(started.slice(0, 2).sort(), ['child', 'first']);
+    assert.equal(started[2], 'second');
+  } finally { clearTimeout(timer); }
+};

@@ -57,13 +57,23 @@ const prepare = Effect.fn(function* (config, task) {
 const record = Effect.fn(function* (config, { id, task }, answer) {
   const parent = task.taskType === 'parent';
   if (answer.outcome === 'failed' && (parent || answer.reason.includes('could not be stopped'))) {
-    return yield* journal('reconcile/' + id, async () => {
-      throw Error('Check prior effects before recovery: ' + answer.reason);
-    });
+    return yield* command(config, 'reconcile/' + id, 'reconcile', task, answer.reason);
   }
   const report = answer.outcome === 'done' ? answer.value : { failed: answer.reason,
     final: !answer.thread || task.attempt >= 3 || answer.reason.includes('turn was stopped') };
   return yield* command(config, 'done/' + id, 'done', task, report);
+});
+
+const runParents = Effect.fn(function* (config, parents) {
+  for (const job of parents) {
+    const answer = yield* agent.try('parent/' + job.id, job.options);
+    yield* record(config, job, answer);
+  }
+});
+
+const runAgents = Effect.fn(function* (config, jobs) {
+  const answers = yield* Effect.all(jobs.map(job => agent.try('agent/' + job.id, job.options)), { concurrency: 3 });
+  for (const [i, job] of jobs.entries()) yield* record(config, job, answers[i]);
 });
 
 workflow('srulik-graph', { version: 1, payload: Schema.String }, Effect.fn(function* (ticket, run) {
@@ -77,20 +87,13 @@ workflow('srulik-graph', { version: 1, payload: Schema.String }, Effect.fn(funct
   for (let batch = 1; ; batch++) {
     const tasks = yield* command(config, 'next/' + batch, 'next');
     if (!tasks.length) return yield* command(config, 'status', 'status');
-    // Only independent agent turns overlap. Never queue competing output requests on the parent.
-    const pending = [];
+    // A waiting parent must not block independent agents or receive two output requests at once.
+    const parents = [], agents = [];
     for (const task of tasks) {
       const job = yield* prepare(config, task);
-      if (!job) continue;
-      if (task.taskType === 'parent') {
-        const answer = yield* agent.try('parent/' + job.id, job.options);
-        yield* record(config, job, answer);
-      } else pending.push(job);
+      if (job) (task.taskType === 'parent' ? parents : agents).push(job);
     }
-    if (pending.length) {
-      const answers = yield* Effect.all(pending.map(job => agent.try('agent/' + job.id, job.options)), { concurrency: 3 });
-      for (const [i, job] of pending.entries()) yield* record(config, job, answers[i]);
-    }
+    yield* Effect.all([runParents(config, parents), runAgents(config, agents)], { concurrency: 2 });
     yield* command(config, 'writes/' + batch, 'writes');
   }
 }));

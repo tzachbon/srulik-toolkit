@@ -48,6 +48,21 @@ function main() {
     return null;
   }
   const { node, round, index, attempt } = task;
+  if (op === 'done') {
+    // Parent and agent reports can overlap. done checks duplicates under the run lock.
+    run.done(spec, dir, { ...result, node, round, index, attempt });
+    return null;
+  }
+  if (op === 'reconcile') {
+    // An operator's terminal report can itself advance the loop to a new round.
+    const state = run.withRunLock(dir, () => run.fold(dir));
+    const snapshot = round === run.roundOf(state, node) ? state
+      : state.history[spec.loopOf[node]]?.find(entry => entry.round === round);
+    const recorded = snapshot?.inst[key(node, index)];
+    if (!recorded?.settled || recorded.attempts.at(-1) !== attempt)
+      throw Error('Check prior effects before recovery: ' + result);
+    return null;
+  }
   const state = run.fold(dir);
   const inst = state.inst[key(node, index)];
   if (round !== run.roundOf(state, node) || inst?.settled || inst?.failures >= attempt) return null;
@@ -57,10 +72,6 @@ function main() {
     if (fs.existsSync(marker)) throw Error('uncertain command outcome, reconcile before retrying ' + node);
     fs.writeFileSync(marker, '', { flag: 'wx' });
     run.exec(spec, dir, node);
-    return null;
-  }
-  if (op === 'done') {
-    run.done(spec, dir, { ...result, node, round, index, attempt });
     return null;
   }
   if (op !== 'pick') throw Error('unknown graph operation');
