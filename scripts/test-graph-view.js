@@ -252,7 +252,7 @@ module.exports = {
   },
 
   // Detached views outlive the launcher. Track even unpublished children for cleanup on assertion failure.
-  async C55() {
+  async C72() {
     const host = '127.0.0.1', state = temp('view-state-'), dir = temp('view-');
     const socket = net.createServer().listen(0, host);
     await once(socket, 'listening');
@@ -262,7 +262,7 @@ module.exports = {
     const record = () => JSON.parse(readFileSync(file, 'utf8'));
     const preload = join(state, 'track children.cjs'), pids = join(state, 'pids');
     const track = `if (process.env.GRAPH_VIEW_ID) require('node:fs').appendFileSync(${JSON.stringify(pids)}, process.pid + '\\n');`;
-    writeFileSync(preload, track);
+    writeFileSync(preload, track + "\nif (process.env.GRAPH_VIEW_ID) console.error('view started');");
     const env = { ...process.env, PLUGIN_DATA: state, NODE_OPTIONS: `--require "${preload.replaceAll('\\', '/')}"` };
     delete env.GRAPH_VIEW_ID;
     const children = () => existsSync(pids) ? readFileSync(pids, 'utf8').trim().split('\n').map(Number) : [];
@@ -288,7 +288,12 @@ module.exports = {
     mkdirSync(join(dir, 'nodes'));
     writeFileSync(join(dir, 'nodes', 'index.md'), 'A');
     try {
-      const result = cli('--port', String(port));
+      // On Windows, terminate the launcher's job before checking that the same view still serves and signs.
+      const result = process.platform === 'win32'
+        ? spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', readFileSync(join(__dirname, 'view-job.ps1'), 'utf8')],
+          { cwd: caller, windowsHide: true, encoding: 'utf8', timeout: 20000,
+            env: { ...env, TEST_NODE: process.execPath, TEST_ARGV: JSON.stringify([process.execPath, CLI, 'view', dir, '--host', host, '--detach', '--port', String(port)]) } })
+        : cli('--port', String(port));
       assert.equal(result.status, 0, result.stderr);
       assert.equal(result.stdout, url + '\n');
       // The long-lived view must not hold the caller's directory open (Windows refuses to remove it then).
@@ -299,6 +304,7 @@ module.exports = {
       assert.equal(page.id, undefined, 'the secret never goes to a client');
       assert.match(a.id, /^[0-9a-f-]{36}$/);
       assert.deepEqual(a, { pid: children()[0], host, id: a.id });
+      assert.match(readFileSync(join(dir, 'view.log'), 'utf8'), /view started/);
       assert.ok(await serves(a.id));
       assert.equal((await get(port, '/nodes/index.md')).body, 'A');
       assert.ok(!existsSync(lock));
