@@ -29,7 +29,11 @@ function returnsFor(t, parent) {
 
 const prepare = Effect.fn(function* (config, task) {
   const id = [task.node, task.index, task.round, task.attempt].join('/');
-  if (task.taskType === 'run') return yield* command(config, 'exec/' + id, 'exec', task);
+  if (task.taskType === 'run') {
+    yield* command(config, 'exec/' + id, 'exec', task);
+    if (task.write) yield* command(config, 'writes/' + id, 'writes', task);
+    return;
+  }
   const parent = task.taskType === 'parent';
   const brief = [task.prompt, 'Input: ' + JSON.stringify(task.input), 'Graph index: ' + task.graph,
     task.kind === 'code' ? 'Work only in your assigned worktree. Use the graph index for dependency branches.' : 'Working directory: ' + config.cwd, task.reason && 'Prior failure: ' + task.reason,
@@ -54,26 +58,20 @@ const prepare = Effect.fn(function* (config, task) {
   return { id, task, options };
 });
 
-const record = Effect.fn(function* (config, { id, task }, answer) {
+const turn = Effect.fn(function* (config, { id, task, options }) {
+  const answer = yield* agent.try(task.taskType + '/' + id, options);
   const parent = task.taskType === 'parent';
   if (answer.outcome === 'failed' && (parent || answer.reason.includes('could not be stopped'))) {
     return yield* command(config, 'reconcile/' + id, 'reconcile', task, answer.reason);
   }
   const report = answer.outcome === 'done' ? answer.value : { failed: answer.reason,
     final: !answer.thread || task.attempt >= 3 || answer.reason.includes('turn was stopped') };
-  return yield* command(config, 'done/' + id, 'done', task, report);
+  yield* command(config, 'done/' + id, 'done', task, report);
+  if (task.write) yield* command(config, 'writes/' + id, 'writes', task);
 });
 
 const runParents = Effect.fn(function* (config, parents) {
-  for (const job of parents) {
-    const answer = yield* agent.try('parent/' + job.id, job.options);
-    yield* record(config, job, answer);
-  }
-});
-
-const runAgents = Effect.fn(function* (config, jobs) {
-  const answers = yield* Effect.all(jobs.map(job => agent.try('agent/' + job.id, job.options)), { concurrency: 3 });
-  for (const [i, job] of jobs.entries()) yield* record(config, job, answers[i]);
+  for (const job of parents) yield* turn(config, job);
 });
 
 workflow('srulik-graph', { version: 1, payload: Schema.String }, Effect.fn(function* (ticket, run) {
@@ -93,7 +91,9 @@ workflow('srulik-graph', { version: 1, payload: Schema.String }, Effect.fn(funct
       const job = yield* prepare(config, task);
       if (job) (task.taskType === 'parent' ? parents : agents).push(job);
     }
-    yield* Effect.all([runParents(config, parents), runAgents(config, agents)], { concurrency: 2 });
-    yield* command(config, 'writes/' + batch, 'writes');
+    yield* Effect.all([
+      runParents(config, parents),
+      Effect.all(agents.map(job => turn(config, job)), { concurrency: 3 })
+    ], { concurrency: 2 });
   }
 }));

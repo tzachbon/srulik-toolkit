@@ -225,7 +225,7 @@ nodes:
   for (const file of ['run', 'save']) writeFileSync(join(config.cwd, file + '.js'),
     "require('node:fs').appendFileSync('counter', '" + file + " ')");
   const journal = new Map();
-  for (const lost of ['exec/run/0/1/1', 'writes/1'])
+  for (const lost of ['exec/run/0/1/1', 'writes/run/0/1/1'])
     await assert.rejects(fakeHost(config, assert.fail, journal, n => n === lost), /lost journal/);
   assert.equal((await fakeHost(config, assert.fail, journal)()).state, 'done');
   assert.equal(readFileSync(join(config.cwd, 'counter'), 'utf8'), 'run save ');
@@ -368,7 +368,8 @@ exports.C69 = async () => {
   seedModels();
   for (const kind of ['parent', 'agent']) {
     const loop = kind === 'parent' ? 'loops:\n  again:\n    nodes: [work]\n    until: work.ok == true\n    max_rounds: 2\n' : '';
-    const config = fixture(loop + 'nodes:\n  work:\n    ' + kind + ': inspect\n    out: [ok]\n');
+    const config = fixture(loop + 'writes:\n  save:\n    max: 2\n    run: [node, --version]\n' +
+      'nodes:\n  work:\n    ' + kind + ': inspect\n    out: [ok]\n    write: save\n');
     const graph = mod('spec').check(mod('yaml').parse(readFileSync(config.spec, 'utf8')));
     const result = { node: 'work', index: 0, round: 1, attempt: 1 };
     const calls = [];
@@ -385,6 +386,7 @@ exports.C69 = async () => {
     assert.equal((await resume()).state, kind === 'parent' ? 'done' : 'blocked');
     assert.deepEqual(calls, kind === 'parent' ? ['parent/work/0/1/1', 'parent/work/0/2/1'] : ['agent/work/0/1/1']);
     assert.equal(log(config.runDir).filter(e => ['result', 'failed'].includes(e.type)).length, calls.length);
+    assert.equal(log(config.runDir).filter(e => e.type === 'write-applied').length, kind === 'parent' ? 2 : 0);
   }
 };
 
@@ -418,4 +420,44 @@ exports.C70 = async () => {
     assert.deepEqual(started.slice(0, 2).sort(), ['child', 'first']);
     assert.equal(started[2], 'second');
   } finally { clearTimeout(timer); }
+};
+
+exports.C71 = async () => {
+  seedModels();
+  const config = fixture(`writes:
+  save:
+    max: 3
+    run: [node, save.js, "\${file}"]
+nodes:
+  command:
+    run: [node, run.js]
+    write: save
+  publish:
+    parent: publish
+    write: save
+  watch:
+    parent: wait for publication
+  worker:
+    agent: publish
+    write: save
+  sibling:
+    agent: wait for publication
+`);
+  writeFileSync(join(config.cwd, 'run.js'), "process.stdout.write('command')");
+  writeFileSync(join(config.cwd, 'save.js'), `const fs = require('node:fs');
+    fs.writeFileSync(fs.readFileSync(process.argv[2], 'utf8') + '.published', '', { flag: 'wx' });`);
+  const published = node => existsSync(join(config.cwd, node + '.published'));
+  const result = await fakeHost(config, async (_, name) => {
+    const node = name.split('/')[1];
+    assert.ok(published('command'), 'command must publish before turns start');
+    if (node === 'watch') assert.ok(published('publish'), 'previous parent must publish before the next turn');
+    if (node === 'sibling' || node === 'watch') {
+      const deadline = Date.now() + 5000;
+      while (!published('worker') && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 25));
+      assert.ok(published('worker'), 'worker must publish before siblings finish');
+    }
+    return { outcome: 'done', value: { output: { body: node } } };
+  })();
+  assert.equal(result.state, 'done');
+  assert.equal(log(config.runDir).filter(e => e.type === 'write-applied').length, 3);
 };

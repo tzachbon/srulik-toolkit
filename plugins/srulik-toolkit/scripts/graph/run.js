@@ -24,7 +24,11 @@ function reduce(s, e) {
     case 'dispatch': inst().attempts.push(e.attempt); if (e.taskType === 'parent') inst().parent = true; break;
     case 'pick': (s.picks[e.node] ??= []).push(e); inst().model = e.model; break;
     case 'result': Object.assign(inst(), { result: e.output, model: e.model, file: e.file, summary: e.summary, attachments: e.attachments, settled: true, ...(e.dropped ? { dropped: true } : {}) });
-      if (e.write) s.writes[e.write.id] = { name: e.write.name, file: e.write.file, argv: e.write.argv, state: 'reserved' }; break;
+      if (e.write) {
+        inst().writeId = e.write.id;
+        s.writes[e.write.id] = { name: e.write.name, file: e.write.file, argv: e.write.argv, state: 'reserved' };
+      }
+      break;
     case 'gate-dropped': inst().dropped = true; break;
     case 'failed': { const i = inst(); i.failures++; i.reason = e.reason; if (e.final) { i.final = true; i.settled = true; s.finalFailures.push(key(e.node, e.index)); } break; }
     case 'blocked': s.blocked[e.node] = e.cause; break;

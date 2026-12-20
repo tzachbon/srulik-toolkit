@@ -28,7 +28,7 @@ function main() {
     const tasks = run.next(spec, dir, inputs, { cwd, resumeDispatched: true });
     const state = run.fold(dir);
     return tasks.map(t => ({
-      ...t, fields: spec.nodes[t.node].out || [], reason: state.inst[key(t.node, t.index)]?.reason || ''
+      ...t, write: !!spec.nodes[t.node].write, fields: spec.nodes[t.node].out || [], reason: state.inst[key(t.node, t.index)]?.reason || ''
     }));
   }
   if (op === 'status') {
@@ -36,31 +36,24 @@ function main() {
     if (status.state === 'running') throw Error('unfinished graph without a ready task');
     return status;
   }
-  if (op === 'writes') {
-    // The result event also reserves its write. Recover it even if done's original reply was lost.
-    for (const [id, write] of Object.entries(run.fold(dir).writes)) {
-      if (write.state === 'applying') throw Error(id + ': outcome unknown, inspect target and use apply --mark');
-      if (write.state === 'reserved') {
-        const r = run.apply(spec, dir, id);
-        if (r.unknown) throw Error(id + ': outcome unknown, inspect target and use apply --mark');
-      }
-    }
-    return null;
-  }
   const { node, round, index, attempt } = task;
   if (op === 'done') {
     // Parent and agent reports can overlap. done checks duplicates under the run lock.
     run.done(spec, dir, { ...result, node, round, index, attempt });
     return null;
   }
-  if (op === 'reconcile') {
-    // An operator's terminal report can itself advance the loop to a new round.
+  if (op === 'reconcile' || op === 'writes') {
+    // The result can advance a loop. Recover only this producer's reservation, even on replay.
     const state = run.withRunLock(dir, () => run.fold(dir));
     const snapshot = round === run.roundOf(state, node) ? state
       : state.history[spec.loopOf[node]]?.find(entry => entry.round === round);
     const recorded = snapshot?.inst[key(node, index)];
-    if (!recorded?.settled || recorded.attempts.at(-1) !== attempt)
+    if (op === 'reconcile' && (!recorded?.settled || recorded.attempts.at(-1) !== attempt))
       throw Error('Check prior effects before recovery: ' + result);
+    const id = recorded?.writeId;
+    const status = state.writes[id]?.state;
+    const unknown = status === 'reserved' ? run.apply(spec, dir, id).unknown : status === 'applying';
+    if (unknown) throw Error(id + ': outcome unknown, inspect target and use apply --mark');
     return null;
   }
   const state = run.fold(dir);
