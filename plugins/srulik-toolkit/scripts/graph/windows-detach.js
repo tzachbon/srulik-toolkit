@@ -16,7 +16,7 @@ $startup.EnvironmentVariables = [string[]](Get-ChildItem Env: | Where-Object { $
 $result = ([wmiclass]'Win32_Process').Create($env:GRAPH_COMMAND, $env:GRAPH_CWD, $startup)
 if ($result.ReturnValue) { throw "WMI launch failed ($($result.ReturnValue))" }
 $p = Get-Process -Id $result.ProcessId -ErrorAction SilentlyContinue
-if ($p -and !$p.WaitForExit(10000)) { throw 'view launcher timed out' }
+if ($p) { $p.WaitForExit() }
 `;
 
 function detach({ dir, host, port, env }) {
@@ -27,7 +27,7 @@ function detach({ dir, host, port, env }) {
     const result = spawnSync(ps, ['-NoProfile', '-NonInteractive', '-Command', launch], {
       windowsHide: true, encoding: 'utf8', timeout: 15000,
       env: { ...env, GRAPH_COMMAND: '"' + process.execPath + '" "' + __filename + '"',
-        GRAPH_CWD: process.cwd(), GRAPH_LAUNCH: JSON.stringify({ dir, host, port, reply }) }
+        GRAPH_CWD: process.cwd(), GRAPH_LAUNCH: JSON.stringify({ dir, host, port, reply, deadline: Date.now() + 10000 }) }
     });
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(result.stderr.trim() || 'WMI launch failed');
@@ -38,10 +38,13 @@ function detach({ dir, host, port, env }) {
 }
 
 if (require.main === module) {
-  const { dir, host, port, reply } = JSON.parse(process.env.GRAPH_LAUNCH);
+  const { dir, host, port, reply, deadline } = JSON.parse(process.env.GRAPH_LAUNCH);
   delete process.env.GRAPH_LAUNCH;
   const send = result => writeFileSync(reply, JSON.stringify(result));
-  require('./detach.js').detach({ dir, host, port, env: process.env })
+  // The helper owns the deadline so detach can clean up before the outer PowerShell timeout.
+  const timeoutMs = Math.min(5000, deadline - Date.now());
+  if (timeoutMs <= 0) send({ error: 'view launcher timed out' });
+  else require('./detach.js').detach({ dir, host, port, env: process.env, timeoutMs })
     .then(url => send({ url }), error => send({ error: error.message }));
 }
 

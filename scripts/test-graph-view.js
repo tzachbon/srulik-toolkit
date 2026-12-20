@@ -309,6 +309,16 @@ module.exports = {
       assert.equal((await get(port, '/nodes/index.md')).body, 'A');
       assert.ok(!existsSync(lock));
 
+      if (process.platform === 'win32') {
+        // Simulate a slow WMI start without sleeping. A late launcher must not replace a working view.
+        writeFileSync(preload, track + "\nif (process.env.GRAPH_LAUNCH) { const now = Date.now; Date.now = () => now() + 60000; }");
+        const late = cli('--port', String(port));
+        writeFileSync(preload, track);
+        assert.equal(late.status, 1, late.stderr);
+        assert.match(late.stderr, /timed out/);
+        assert.ok(await serves(a.id));
+      }
+
       const { detach } = mod('detach.js');
       const options = { dir, host, port, env, timeoutMs: 2000 };
       const invalid = join(dir, 'invalid');
