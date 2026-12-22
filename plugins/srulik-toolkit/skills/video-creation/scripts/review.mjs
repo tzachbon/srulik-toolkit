@@ -84,8 +84,10 @@ async function main() {
   const { lines = [], facts = [] } = JSON.parse(readFileSync(join(project, 'film.json'), 'utf8'));
   for (const text of [...lines.map((l) => l.say), ...picture.shown]) for (const n of unsourced(text, facts)) console.log(`NO SOURCE for "${n}" in "${text}"`);
   const file = join(project, 'review.json'), review = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { rounds: [] };
-  if (review.rounds.at(-1)?.source !== picture.source) {
-    review.rounds.push({ source: picture.source, verdict: '', findings: [] });
+  const last = review.rounds.at(-1);
+  // Soft light and blur appear only in the final render, so it gets a round of its own.
+  if (last?.source !== picture.source || last.draft !== picture.draft) {
+    review.rounds.push({ source: picture.source, draft: picture.draft, verdict: '', findings: [] });
     writeFileSync(file, `${JSON.stringify(review, null, 2)}\n`);
   }
   console.log(`Look at every sheet, then fill in the last round of review.json:\n${made.join('\n')}`);

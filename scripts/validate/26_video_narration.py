@@ -8,7 +8,7 @@ const good = () => ({
   film: { kind: 'explainer', lines: [{ id: 'a', say: 'The tank holds 40 litres.' }], facts: [{ says: '40 litres', source: 'manual, page 3' }] },
   media: { voice: true, spoken: ['The tank holds 40 litres.'], voiceEnd: 2.5, duration: 3, sound: 'ready', picture: true, draft: false, source: 'v2' }, heard: { error: 0.02, missingNumbers: [] }, shown: ['40 litres'],
   metrics: { still: 0.02, empty: 0.4, longestStill: 0.5, longestStillAt: 1 },
-  review: { rounds: [{ source: 'v1', verdict: 'dull', findings: [{ at: 1, problem: 'x', must: true }] }, { source: 'v2', verdict: 'good', findings: [] }] }, source: 'v2',
+  review: { rounds: [{ source: 'v1', verdict: 'dull', findings: [{ at: 1, problem: 'x', must: true }] }, { source: 'v2', draft: false, verdict: 'good', findings: [] }] }, source: 'v2',
 });
 const cases = {
   good: () => {},
@@ -41,6 +41,7 @@ const cases = {
   stalePicture: (f) => { f.media.source = 'v1'; },
   noReview: (f) => { f.review = null; },
   blankReview: (f) => { f.review.rounds[1].verdict = ''; },
+  draftReview: (f) => { f.review.rounds[1].draft = true; },
   onePass: (f) => { f.review.rounds.shift(); },
   openFinding: (f) => { f.review.rounds[1].findings = [{ at: 4, problem: 'y', must: true }]; },
 };
@@ -52,7 +53,7 @@ video_expected = {
     "lostNumber": "were not heard: 40", "unknownKind": '"kind" must be', "silentDemo": "silentBecause", "silentFacts": "states facts",
     "spokenNumber": 'says "9" without a source', "wordNumber": 'says "twenty" without a source', "partNumber": 'shows "140"', "emptySource": 'says "40" without a source',
     "still": "Nothing moves in 58%", "empty": "90% of the frame", "draft": "draft render", "stalePicture": "changed after the picture",
-    "noReview": "Nobody reviewed", "blankReview": "changed after the last review", "onePass": "never revised", "openFinding": "Open review finding at 4s",
+    "noReview": "Nobody reviewed", "blankReview": "changed after the last review", "draftReview": "only as a draft", "onePass": "never revised", "openFinding": "Open review finding at 4s",
 }
 for video_case, video_reason in video_expected.items():
     video_got = video_verdicts[video_case]

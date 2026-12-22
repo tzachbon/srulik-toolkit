@@ -79,6 +79,7 @@ export function gate({ film, media, heard, shown, metrics, review, source }) {
   if (!last) no.push('Nobody reviewed the film. Follow "Review" in SKILL.md and write review.json.');
   else {
     if (last.source !== source) no.push('The film changed after the last review. Review it again.');
+    else if (last.draft !== false) no.push('The film was reviewed only as a draft. Review the final render.');
     if (new Set(rounds.map((r) => r.source)).size < 2) no.push('The first version was never revised. Fix the weakest shots and review again.');
     const open = (last.findings ?? []).filter((f) => f.must && !f.fixed);
     for (const f of open) no.push(`Open review finding at ${f.at}s: ${f.problem}`);
