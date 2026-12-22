@@ -1,116 +1,121 @@
-# video-creation narration: opt-in, scenes stretch to the speech, captions, cache, missing backend.
-# Runs with Node and Python only: a local fake speech server stands in for Kokoro, and timeline.js
-# runs in Node against a stub DOM, so CI needs no ffmpeg, Chromium or model.
-import http.server
-import json
-import threading
+# video-creation delivery: an informative film without a voice is never delivered, nor one with unsourced
+# numbers, a still picture or no review. Uses the helpers from part 10.
 
-for token in ["`Intl.Segmenter`", "`out/scenes.json`", "`narration-cache/`", "`out/captions.srt`", "whole bars"]:
-    if token not in video_pipeline:
-        raise SystemExit(f"video-creation pipeline reference missing narration contract: {token!r}")
-if "-shortest" not in video_src["build.sh"] or "out/narration.wav" not in video_src["build.sh"]:
-    raise SystemExit("video-creation build must mix the narration and trim with -shortest")
-subprocess.run([node, "--check", str(video_template / "narrate.mjs")], check=True, timeout=30)
+# One film that passes, then the same film with one thing broken. Each must give exactly the expected refusal.
+video_verdicts = video_node(r"""
+const { gate } = await import(at('gate.mjs'));
+const good = () => ({
+  film: { kind: 'explainer', lines: [{ id: 'a', say: 'The tank holds 40 litres.' }], facts: [{ says: '40 litres', source: 'manual, page 3' }] },
+  media: { voice: true, spoken: ['The tank holds 40 litres.'], voiceEnd: 2.5, duration: 3, sound: 'ready', picture: true, draft: false, source: 'v2' }, heard: { error: 0.02, missingNumbers: [] }, shown: ['40 litres'],
+  metrics: { still: 0.02, empty: 0.4, longestStill: 0.5, longestStillAt: 1 },
+  review: { rounds: [{ source: 'v1', verdict: 'dull', findings: [{ at: 1, problem: 'x', must: true }] }, { source: 'v2', verdict: 'good', findings: [] }] }, source: 'v2',
+});
+const cases = {
+  good: () => {},
+  noLines: (f) => { f.film.lines = []; },
+  noVoice: (f) => { f.media.voice = false; },
+  oldVoice: (f) => { f.media.spoken = ['The tank holds water.']; },
+  cutVoice: (f) => { f.media.duration = 2; },
+  tokenVoice: (f) => { f.media.duration = 60; },
+  oldSound: (f) => { f.media.sound = 'stale'; },
+  noSound: (f) => { f.media.sound = 'missing'; },
+  name: (f) => { f.film = { kind: 'launch', lines: [], silentBecause: 'no voice please', facts: [{ says: 'Acme 2.0', source: 'product name', name: true }] }; f.shown = ['Acme 2.0']; },
+  notHeard: (f) => { f.heard = null; },
+  otherWords: (f) => { f.heard.error = 0.4; },
+  lostNumber: (f) => { f.heard.missingNumbers = ['40']; },
+  unknownKind: (f) => { f.film.kind = 'slides'; },
+  silentDemo: (f) => { f.film = { kind: 'demo', lines: [], facts: [] }; f.shown = []; },
+  silentFacts: (f) => { f.film = { ...f.film, kind: 'launch', lines: [], silentBecause: 'no voice please' }; },
+  spokenNumber: (f) => { f.film.lines[0].say += ' It drains in 9 minutes.'; },
+  wordNumber: (f) => { f.film.lines[0].say += ' Twenty people use it.'; },
+  partNumber: (f) => { f.shown = ['140 litres']; },
+  unitNumber: (f) => { f.film.lines[0].say += ' It drains in nine minutes.'; },
+  timesNumber: (f) => { f.film.lines[0].say += ' It is three times bigger.'; },
+  pluralNumber: (f) => { f.film.lines[0].say += ' It serves millions.'; },
+  partUnit: (f) => { f.film.facts.push({ says: '5 m', source: 'x' }); f.shown = ['5 mm']; },
+  plainWords: (f) => { f.shown = ['Two threads, one loop']; },
+  emptySource: (f) => { f.film.facts[0].source = ' '; f.shown = []; },
+  still: (f) => { f.metrics.still = 0.58; },
+  empty: (f) => { f.metrics.empty = 0.9; },
+  draft: (f) => { f.media.draft = true; },
+  stalePicture: (f) => { f.media.source = 'v1'; },
+  noReview: (f) => { f.review = null; },
+  blankReview: (f) => { f.review.rounds[1].verdict = ''; },
+  onePass: (f) => { f.review.rounds.shift(); },
+  openFinding: (f) => { f.review.rounds[1].findings = [{ at: 4, problem: 'y', must: true }]; },
+};
+console.log(JSON.stringify(Object.fromEntries(Object.entries(cases).map(([name, breakIt]) => { const facts = good(); breakIt(facts); return [name, gate(facts)]; }))));
+""")
+video_expected = {
+    "good": None, "name": None, "plainWords": None, "oldVoice": "older script", "cutVoice": "before the narrator does", "tokenVoice": "words a minute",
+    "oldSound": "another version", "noSound": "Run sound.mjs", "unitNumber": 'says "nine"', "timesNumber": 'says "three"', "pluralNumber": 'says "millions"', "partUnit": 'shows "5"', "noLines": "needs a voice-over", "noVoice": "no voice track", "notHeard": "not transcribed", "otherWords": "differs from the script",
+    "lostNumber": "were not heard: 40", "unknownKind": '"kind" must be', "silentDemo": "silentBecause", "silentFacts": "states facts",
+    "spokenNumber": 'says "9" without a source', "wordNumber": 'says "twenty" without a source', "partNumber": 'shows "140"', "emptySource": 'says "40" without a source',
+    "still": "Nothing moves in 58%", "empty": "90% of the frame", "draft": "draft render", "stalePicture": "changed after the picture",
+    "noReview": "Nobody reviewed", "blankReview": "changed after the last review", "onePass": "never revised", "openFinding": "Open review finding at 4s",
+}
+for video_case, video_reason in video_expected.items():
+    video_got = video_verdicts[video_case]
+    if (video_got != []) if video_reason is None else not any(video_reason in problem for problem in video_got):
+        raise SystemExit(f"video-creation gate, case {video_case!r}: expected {video_reason!r}, got {video_got}")
 
-# Every sentence comes back as 1.5 s of 24 kHz 16-bit mono tone.
-narr_hits = []
-class NarrFakeTTS(http.server.BaseHTTPRequestHandler):
-    def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers["content-length"])))
-        narr_hits.append(body)
-        n = 36000
-        pcm = b"".join(int(8000 if (i // 30) % 2 else -8000).to_bytes(2, "little", signed=True) for i in range(n))
-        wav = b"RIFF" + (36 + 2 * n).to_bytes(4, "little") + b"WAVEfmt " + (16).to_bytes(4, "little") \
-            + (1).to_bytes(2, "little") + (1).to_bytes(2, "little") + (24000).to_bytes(4, "little") \
-            + (48000).to_bytes(4, "little") + (2).to_bytes(2, "little") + (16).to_bytes(2, "little") \
-            + b"data" + (2 * n).to_bytes(4, "little") + pcm
-        self.send_response(200)
-        self.send_header("content-type", "audio/wav")
-        self.end_headers()
-        self.wfile.write(wav)
-    def log_message(self, *args):
-        pass
-
-# Runs timeline.js against a stub DOM and prints window.SCENES.
-narr_scenes_js = """
-const fs = require('fs'), vm = require('vm'), dir = process.argv[1];
-const el = () => ({ style: {}, dataset: {}, decode: async () => {} });
-const window = { document: { fonts: { ready: Promise.resolve() }, getElementById: el } };
-window.window = window;
-const nj = dir + '/out/narration.js';
-if (fs.existsSync(nj)) vm.runInNewContext(fs.readFileSync(nj, 'utf8'), window);
-vm.runInNewContext(fs.readFileSync(dir + '/timeline.js', 'utf8'), window);
-console.log(JSON.stringify(window.SCENES));
-"""
-
-with tempfile.TemporaryDirectory() as narr_tmp:
-    narr_dir = pathlib.Path(narr_tmp) / "template"
-    shutil.copytree(video_template, narr_dir)
-    narr_env = {k: v for k, v in os.environ.items() if k not in ("TTS_URL", "NODE_PATH")}
-    narr_run = lambda *args, env=narr_env: subprocess.run([node, *args], cwd=narr_dir, env=env, capture_output=True, text=True, timeout=60)
-    narr_scenes = lambda: json.loads(narr_run("-e", narr_scenes_js, str(narr_dir)).stdout)
-
-    # Opt-in: no narration.json means no backend is needed and the timeline is unchanged.
-    narr_plain = narr_run("narrate.mjs")
-    if narr_plain.returncode != 0 or [s["dur"] for s in narr_scenes()] != [4, 6, 4, 4]:
-        raise SystemExit(f"video-creation without narration.json must need no TTS and keep the timeline: {narr_plain.stderr}")
-
-    (narr_dir / "narration.json").write_text(json.dumps({"voice": "af_heart", "scenes": {
-        "s-title": "One. Two. Three.", "s-stat": "Four."}}), encoding="utf-8")
-    narr_missing = narr_run("narrate.mjs")
-    if narr_missing.returncode != 2 or "kokoro-js" not in narr_missing.stderr or "TTS_URL" not in narr_missing.stderr:
-        raise SystemExit("video-creation narration must name kokoro-js and TTS_URL and stop when no backend exists")
-
-    narr_down = narr_run("narrate.mjs", env={**narr_env, "TTS_URL": "http://127.0.0.1:9/v1/audio/speech"})
-    if narr_down.returncode != 2 or "TTS_URL" not in narr_down.stderr or "at " in narr_down.stderr:
-        raise SystemExit(f"video-creation narration must name an unreachable TTS_URL and stop: {narr_down.stderr}")
-
-    narr_server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), NarrFakeTTS)
-    threading.Thread(target=narr_server.serve_forever, daemon=True).start()
+# The scripts themselves, on a bare machine: no voice engine means stop, and nothing reaches out/.
+with tempfile.TemporaryDirectory() as video_tmp:
+    video_film = pathlib.Path(video_tmp) / "film"
+    shutil.copytree(video_dir / "assets" / "starter", video_film)
+    # Run through a link where the system allows one: some installs link the skill, and a script must still start.
+    video_entry = pathlib.Path(video_tmp) / "linked"
     try:
-        narr_tts = {**narr_env, "TTS_URL": f"http://127.0.0.1:{narr_server.server_port}/v1/audio/speech"}
-        narr_first = narr_run("narrate.mjs", env=narr_tts)
-        if narr_first.returncode != 0 or len(narr_hits) != 4 or narr_hits[0]["input"] != "One." or narr_hits[0]["voice"] != "af_heart":
-            raise SystemExit(f"video-creation narration must synthesize one clip per sentence: {narr_first.stderr}")
-        narr_again = narr_run("narrate.mjs", env=narr_tts)
-        if narr_again.returncode != 0 or len(narr_hits) != 4 or "(0 new)" not in narr_again.stdout:
-            raise SystemExit("video-creation narration must reuse cached clips on a rebuild")
-    finally:
-        narr_server.shutdown()
-        narr_server.server_close()
+        video_entry.symlink_to(video_scripts, target_is_directory=True)
+    except OSError:
+        video_entry = video_scripts
+    video_run = lambda name: subprocess.run([node, str(video_entry / name), str(video_film)], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    video_mute = video_run("voice.mjs")
+    if video_mute.returncode != 2 or "NO VOICE" not in video_mute.stderr or "Do not deliver a silent film" not in video_mute.stderr:
+        raise SystemExit(f"video-creation must stop with exit code 2 when no voice engine exists: {video_mute.returncode} {video_mute.stderr}")
+    video_script = json.loads((video_film / "film.json").read_text(encoding="utf-8"))
+    for video_lines, video_reason in [(video_script["lines"], "no voice track"), ([], "needs a voice-over")]:
+        (video_film / "film.json").write_text(json.dumps({**video_script, "lines": video_lines}), encoding="utf-8")
+        video_refused = video_run("deliver.mjs")
+        if video_refused.returncode != 1 or "NOT DELIVERED" not in video_refused.stderr or video_reason not in video_refused.stderr or (video_film / "out").exists():
+            raise SystemExit(f"video-creation must not deliver a silent informative film: {video_refused.stderr}")
+# What deliver.mjs hands to the gate must come from the film, or the cases above prove nothing.
+video_deliver = video_read(video_scripts / "deliver.mjs")
+for token in ["film, heard, source: sourceOf(project), shown: picture?.shown,", "spoken: timing?.lines.map((l) => l.say)", "metrics: picture && measureFile(", "review: read(join(project, 'review.json'))", "heard = ask(project, 'hear', { file: mix,"]:
+    if token not in video_deliver:
+        raise SystemExit(f"video-creation delivery no longer checks the film itself: {token!r}")
+for video_path in video_scripts.glob("*.mjs"):
+    if video_path.name != "deliver.mjs" and re.search(r"join\([^)]*'out'", video_path.read_text(encoding="utf-8")):
+        raise SystemExit(f"only deliver.mjs may write to out/: {video_path.name}")
 
-    # Title speech: 0.4 lead + 3 x 1.5 s + 2 x 0.25 gaps + 0.8 tail = 6.2 s, rounded up to 8 s (4 bars).
-    narr_got = narr_scenes()
-    if [(s["id"], s["start"], s["dur"]) for s in narr_got] != [("s-title", 0, 8), ("s-demo", 8, 6), ("s-stat", 14, 4), ("s-end", 18, 4)]:
-        raise SystemExit(f"video-creation scenes must last at least their narration, in whole bars: {narr_got}")
-    (narr_dir / "out" / "scenes.json").write_text(json.dumps(narr_got), encoding="utf-8")
+# Words the listener missed still get a time between their neighbours, so a cue never points nowhere.
+video_place = subprocess.run([sys.executable, "-c", "import json, sys; sys.path.insert(0, sys.argv[1]); sys.dont_write_bytecode = True; import voice; print(json.dumps(voice.place('One tiny Zorb falls.', [['One', 0.2, 0.4], ['tiny', 0.5, 0.8], ['sorb', 0.9, 1.2], ['falls', 1.3, 1.6]], 2.0)))", str(video_scripts)],
+                             capture_output=True, text=True, encoding="utf-8", check=True, timeout=30)
+video_times = [word["start"] for word in json.loads(video_place.stdout)]
+if video_times[:2] != [0.2, 0.5] or video_times[3] != 1.3 or not 0.5 < video_times[2] < 1.3:
+    raise SystemExit(f"video-creation word times must follow the recording: {video_times}")
 
-    narr_place = narr_run("narrate.mjs", "--place")
-    narr_srt = (narr_dir / "out" / "captions.srt").read_text(encoding="utf-8") if narr_place.returncode == 0 else ""
-    narr_cues = [line for line in narr_srt.splitlines() if "-->" in line]
-    if narr_cues != ["00:00:00,400 --> 00:00:01,900", "00:00:02,150 --> 00:00:03,650",
-                     "00:00:03,900 --> 00:00:05,400", "00:00:14,400 --> 00:00:15,900"] or "Four." not in narr_srt:
-        raise SystemExit(f"video-creation captions must follow the measured narration timing: {narr_cues} {narr_place.stderr}")
-    narr_wav = (narr_dir / "out" / "narration.wav").read_bytes()
-    if len(narr_wav) != 44 + 22 * 24000 * 2:
-        raise SystemExit("video-creation narration track must span the rendered timeline")
+# The transcript comparison, with a stand-in for the installed normalizer: lost words and numbers count, curly quotes survive.
+video_compare = subprocess.run([sys.executable, "-c", """
+import json, sys, types
+sys.path.insert(0, sys.argv[1]); sys.dont_write_bytecode = True
+package, english = types.ModuleType("whisper_normalizer"), types.ModuleType("whisper_normalizer.english")
+english.EnglishTextNormalizer = lambda: lambda text: text.lower().replace(".", "")
+sys.modules.update({"whisper_normalizer": package, "whisper_normalizer.english": english})
+import voice
+print(json.dumps([voice.compare("It holds 40 litres.", "it holds 40 litres", "en"), voice.compare("It holds 40 litres.", "it holds litres", "en"), [voice.compare("Open 9:30 to 17:00 at 16:9.", heard, "en") for heard in ["open 930 to 17 at 16 by 9", "open 9.30 to 17:00 at 16:9", "open 9 30 to 1700 at 169"]], voice.compare("Open 9:30.", "open 945", "en")["missingNumbers"], voice.compare("From 12:30 to 12:30 at 2:1.", "from 1230 to 1230 at 2-1", "en"), voice.compare("It holds 40 litres.", "", "en")["error"], sys.stdin.encoding]))
+""", str(video_scripts)], capture_output=True, text=True, encoding="utf-8", check=True, timeout=30)
+video_fine = {"error": 0, "missingNumbers": [], "differs": []}
+if json.loads(video_compare.stdout) != [video_fine, {"error": 0.25, "missingNumbers": ["40"], "differs": ["40 > -"]}, [video_fine] * 3, ["9", "30"], video_fine, 1, "utf-8"]:
+    raise SystemExit(f"video-creation transcript check is wrong: {video_compare.stdout}")
 
-    # The bed dips under speech: compare the first sentence's window with the same music unnarrated.
-    narr_rms = lambda wav, a, b: (sum(int.from_bytes(wav[i:i + 2], "little", signed=True) ** 2
-                                     for i in range(44 + int(a * 44100) * 4, 44 + int(b * 44100) * 4, 4)) / ((b - a) * 44100)) ** 0.5
-    narr_music = narr_run("music.mjs", "22")
-    if narr_music.returncode != 0 or "cuts at 8, 14, 18s" not in narr_music.stdout:
-        raise SystemExit(f"video-creation music must take its cuts from out/scenes.json: {narr_music.stdout}")
-    narr_ducked = (narr_dir / "out" / "music.wav").read_bytes()
-    (narr_dir / "out" / "narration.json").unlink()
-    narr_run("music.mjs", "22")
-    narr_plain_wav = (narr_dir / "out" / "music.wav").read_bytes()
-    narr_ratio = narr_rms(narr_ducked, 0.6, 1.8) / narr_rms(narr_plain_wav, 0.6, 1.8)
-    if not narr_ratio < 0.5:
-        raise SystemExit(f"video-creation music must dip under the narration: level ratio {narr_ratio:.2f}")
-
-    # Removing narration.json turns narration off again: the stretched timing and voice files go.
-    (narr_dir / "narration.json").unlink()
-    narr_run("narrate.mjs")
-    if [s["dur"] for s in narr_scenes()] != [4, 6, 4, 4] or (narr_dir / "out" / "narration.wav").exists():
-        raise SystemExit("video-creation must drop old narration output when narration.json is removed")
+# The score is computed: right length, not silent, and an unknown effect is an error rather than nothing.
+video_score = video_node("""
+const { score } = await import(at('sound.mjs'));
+const wav = score({ duration: 2, sounds: [{ at: 1, kind: 'impact' }] });
+let loud = 0; for (let i = 44; i < wav.length; i += 2) loud = Math.max(loud, Math.abs(wav.readInt16LE(i)));
+let error = ''; try { score({ duration: 1, sounds: [{ at: 0, kind: 'boing' }] }); } catch (e) { error = e.message; }
+console.log(JSON.stringify([wav.length, loud, error]));
+""")
+if video_score[0] != 44 + 2 * 48000 * 4 or video_score[1] < 1000 or "boing" not in video_score[2]:
+    raise SystemExit(f"video-creation sound must be a full-length, audible track: {video_score}")

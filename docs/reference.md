@@ -87,7 +87,7 @@ $tdd Implement expiration for cached sessions
 $research Trace how this repository handles retries
 $tour How did this repository's PR review workflow evolve?
 $show-me Explain the current request flow
-$video-creation Make a 90-second product video of the new import flow
+$video-creation Explain how our import flow works in a 90-second video
 $fix-ci Diagnose and fix the failing checks on this pull request
 $recap Catch me up on this thread from the beginning
 $handoff Focus the next session on the failing CI job

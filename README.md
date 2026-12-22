@@ -89,7 +89,7 @@ $execute-task-end-to-end Add offline support and drive its PR to MERGE READY
 | [`stop-slop`](plugins/srulik-toolkit/skills/stop-slop/SKILL.md) | Tighten prose without losing facts. |
 | [`no-prose`](plugins/srulik-toolkit/skills/no-prose/SKILL.md) | Replace agent-facing prose with checks; prune the rest by ablation. Slash-only. Copied from Cursor's pstack (Lauren Tan). |
 | [`principle-encode-lessons-in-structure`](plugins/srulik-toolkit/skills/principle-encode-lessons-in-structure/SKILL.md) | Turn repeated instructions into checks. Explicit invocation; bundled for `no-prose`. |
-| [`video-creation`](plugins/srulik-toolkit/skills/video-creation/SKILL.md) | Build a product video from code. |
+| [`video-creation`](plugins/srulik-toolkit/skills/video-creation/SKILL.md) | Make a narrated explainer, walkthrough or demo film from code. |
 | [`pr-babysit`](plugins/srulik-toolkit/skills/pr-babysit/SKILL.md) | Watch a PR through CI and review. |
 | [`resolving-merge-conflicts`](plugins/srulik-toolkit/skills/resolving-merge-conflicts/SKILL.md) | Resolve conflicts keeping both sides' intent. |
 | [`fix-ci`](plugins/srulik-toolkit/skills/fix-ci/SKILL.md) | Diagnose and fix failing checks. |
