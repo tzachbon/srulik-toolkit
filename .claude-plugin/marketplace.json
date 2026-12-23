@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "srulik-toolkit",
-  "version": "1.47.1",
-  "description": "Twenty-nine portable skills for request triage, research, planning, plan execution, skill authoring, explanation, code and UI/UX review, verification contracts, scoped implementation, writing, product videos, session recaps, handoffs, picking up stale or handed-off work, retrospectives, and pull request maintenance.",
+  "version": "1.48.0",
+  "description": "Twenty-nine portable skills for request triage, research, planning, plan execution, skill authoring, explanation, code and UI/UX review, verification contracts, scoped implementation, writing, narrated videos, session recaps, handoffs, picking up stale or handed-off work, retrospectives, and pull request maintenance.",
   "owner": {
     "name": "Zach Bonfil"
   },
@@ -10,8 +10,8 @@
     {
       "name": "srulik-toolkit",
       "source": "./plugins/srulik-toolkit",
-      "description": "Twenty-nine portable skills for request triage, research, planning, plan execution, skill authoring, explanation, code and UI/UX review, verification contracts, scoped implementation, writing, product videos, session recaps, handoffs, picking up stale or handed-off work, retrospectives, and pull request maintenance.",
-      "version": "1.47.1",
+      "description": "Twenty-nine portable skills for request triage, research, planning, plan execution, skill authoring, explanation, code and UI/UX review, verification contracts, scoped implementation, writing, narrated videos, session recaps, handoffs, picking up stale or handed-off work, retrospectives, and pull request maintenance.",
+      "version": "1.48.0",
       "author": {
         "name": "Zach Bonfil"
       },

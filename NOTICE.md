@@ -145,10 +145,16 @@ in new wording.
 
 The `create-plan` domain-modeling reference adapts [Matt Pocock's domain-modeling skill](https://github.com/mattpocock/skills/tree/d80fa0f4ebe0c5714af0adf8670336065233ecc6/skills/engineering/domain-modeling) under the MIT License. The shared `GLOSSARY-FORMAT.md` and `ADR-FORMAT.md` derive from that work. The toolkit schedules glossary and ADR writes as plan tasks, follows each repository's vocabulary selection rules including `CONTEXT.md` compatibility, and schedules creation of a missing glossary once per repository. Copyright (c) 2026 Matt Pocock
 
-The `video-creation` narration step can use the
-[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) speech model through the
-`kokoro-js` package, both Apache-2.0. Neither is bundled: the user installs
-`kokoro-js`, which downloads the model on first use.
+The `video-creation` skill installs these into the user's film project. None is bundled:
+[three.js](https://github.com/mrdoob/three.js) (MIT),
+[playwright-core](https://github.com/microsoft/playwright) (Apache-2.0),
+the [ptts](https://github.com/gradium-ai/xn-ptts) runtime (MIT or Apache-2.0),
+[faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT) and
+[whisper-normalizer](https://github.com/kurianbenoy/whisper_normalizer) (MIT).
+The first voice run downloads the
+[Phonon 31M](https://huggingface.co/gradium/phonon-31m-en) speech model and its
+[voices](https://huggingface.co/gradium/phonon-voices) (Apache-2.0), and a
+Whisper model (MIT).
 
 The `no-prose` skill is copied from Cursor's public plugins
 repository (https://github.com/cursor/plugins/blob/main/pstack/skills/no-prose/SKILL.md)

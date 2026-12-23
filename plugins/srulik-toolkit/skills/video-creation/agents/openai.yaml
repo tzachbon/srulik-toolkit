@@ -1,4 +1,4 @@
 interface:
   display_name: "Video Creation"
-  short_description: "Build a product or demo video from code with real footage."
-  default_prompt: "Use $video-creation to build a product video from real footage, with sourced numbers and no data changes, then show me the contact sheet."
+  short_description: "Make a narrated explainer, walkthrough or demo film from code."
+  default_prompt: "Use $video-creation to make a narrated explainer video about this, with a source for every number, then show me the contact sheet."
