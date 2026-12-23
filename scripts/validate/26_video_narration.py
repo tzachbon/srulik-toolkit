@@ -86,11 +86,14 @@ with tempfile.TemporaryDirectory() as video_tmp:
     video_odd = pathlib.Path(video_tmp) / "$(mkdir ran) & mkdir ran & film"
     (video_odd / ".venv" / "bin").mkdir(parents=True)
     (video_odd / ".venv" / "bin" / "python").write_text("")  # so that it stops after speaking
+    (video_odd / ".venv" / "bin" / "python").chmod(0o644)  # it cannot start, which has no exit code
     (video_odd / "film.json").write_text(json.dumps({"lines": [{"id": "a", "say": "Again."}, {"id": "b", "say": "Again."}]}))
     video_engine = pathlib.Path(video_tmp) / "engine.mjs"
     video_engine.write_text("import { appendFileSync, copyFileSync } from 'node:fs'; copyFileSync(process.argv[2], process.argv[3]); appendFileSync(process.argv[1] + '.log', 'x');")
-    subprocess.run([node, str(video_scripts / "voice.mjs"), str(video_odd)], cwd=video_tmp, capture_output=True, timeout=60,
-                   env={**os.environ, "VOICE_CMD": f'"{node}" "{video_engine}" {{text}} {{out}}'})
+    video_deaf = subprocess.run([node, str(video_scripts / "voice.mjs"), str(video_odd)], cwd=video_tmp, capture_output=True, text=True, encoding="utf-8", timeout=60,
+                                env={**os.environ, "VOICE_CMD": f'"{node}" "{video_engine}" {{text}} {{out}}'})
+    if video_deaf.returncode != 2 or "NO VOICE" not in video_deaf.stderr:
+        raise SystemExit(f"video-creation must stop with exit code 2 when the recording cannot be timed: {video_deaf.returncode} {video_deaf.stderr[-400:]}")
     video_takes = [path.read_text() for path in (video_odd / "build" / "takes").glob("*.wav") if "part" not in path.name]
     if video_takes != ["Again."] or pathlib.Path(f"{video_engine}.log").read_text() != "x" or (pathlib.Path(video_tmp) / "ran").exists():
         raise SystemExit(f"video-creation must speak through VOICE_CMD without running a folder name: {video_takes}")

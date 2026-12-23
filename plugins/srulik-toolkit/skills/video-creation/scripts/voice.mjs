@@ -13,7 +13,8 @@ import { started } from './browser.mjs';
 export const pythonIn = (project) => [join(project, '.venv', 'Scripts', 'python.exe'), join(project, '.venv', 'bin', 'python')].find(existsSync);
 export function ask(project, task, job) {
   const run = spawnSync(pythonIn(project), [fileURLToPath(new URL('./voice.py', import.meta.url)), task], { input: JSON.stringify(job), encoding: 'utf8', maxBuffer: 1 << 26 });
-  if (run.status) throw new Error((run.stderr || run.error?.message || '').trim().split('\n').slice(-3).join('\n'));
+  // No status at all means that it never started or was stopped.
+  if (run.status !== 0) throw new Error((run.stderr || run.error?.message || `voice.py was stopped by ${run.signal}`).trim().split('\n').slice(-3).join('\n'));
   return run.stdout.trim() ? JSON.parse(run.stdout) : null;
 }
 
@@ -43,6 +44,7 @@ function main() {
   const lost = fresh.find((i) => i.audio);
   if (lost) noVoice(`the recording ${lost.audio} does not exist.`);
   const half = (item) => item.out.replace(/wav$/, 'part.wav'); // renamed when complete
+  let timed;
   try {
     for (const item of fresh) rmSync(half(item), { force: true });
     if (command) for (const item of fresh) {
@@ -51,12 +53,12 @@ function main() {
       // The paths go in as variables: a folder name can hold characters that the shell would run.
       const path = (name) => () => (process.platform === 'win32' ? `"%${name}%"` : `"$${name}"`);
       const run = spawnSync(command.replaceAll('{text}', path('VOICE_TEXT')).replaceAll('{out}', path('VOICE_OUT')), { shell: true, encoding: 'utf8', env: { ...process.env, VOICE_TEXT: text, VOICE_OUT: half(item) } });
-      if (run.status || !existsSync(half(item))) throw new Error(`VOICE_CMD failed: ${(run.stderr ?? '').trim().slice(-300)}`);
+      if (run.status !== 0 || !existsSync(half(item))) throw new Error(`VOICE_CMD failed: ${(run.stderr ?? '').trim().slice(-300)}`);
     } else if (fresh.length) ask(project, 'speak', { voice, slower, items: fresh.map((i) => ({ say: i.spoken, out: half(i) })) });
     for (const item of fresh) renameSync(half(item), item.out);
+    timed = ask(project, 'time', { language, items: items.map(({ say, out }) => ({ say, out })) });
   } catch (error) { noVoice(error.message); }
 
-  const timed = ask(project, 'time', { language, items: items.map(({ say, out }) => ({ say, out })) });
   // Trim the silence around each take, then lay the takes out with the pauses the script asks for.
   let at = lead;
   const placed = items.map((item, i) => {
