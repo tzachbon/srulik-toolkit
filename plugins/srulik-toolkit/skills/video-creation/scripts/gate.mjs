@@ -10,12 +10,13 @@ export const FLOOR = { still: 0.25, empty: 0.75, longestStill: 4, wordsPerMinute
 // Plain "one" or "two" stay out: "two threads" describes the picture. A measure ("nine minutes") does not,
 // but "one day" and "wait one second" are only speech.
 const FEW = 'two|three|four|five|six|seven|eight|nine', SMALL = `one|${FEW}`;
-const UNIT = '(?:second|minute|hour|day|week|month|year|dollar|euro|pound|cent|meter|metre|mile|foot|inch|gram|litre|liter|degree|(?:kilo|centi|milli)(?:meter|metre|gram))s?|feet|inches';
+const TIME = '(?:second|minute|hour|day|week|month|year)s?';
+const UNIT = '(?:dollar|euro|pound|cent|meter|metre|mile|foot|inch|gram|litre|liter|degree|(?:kilo|centi|milli)(?:meter|metre|gram))s?|feet|inches';
 const NUMBER = new RegExp([
   '\\p{N}[\\p{N},.]*\\p{N}|\\p{N}',
   '\\b(?:ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty|(?:hundred|thousand|million|billion|trillion)s?|half|twice|doubled?|doubles|tripled?|triples)\\b',
-  `\\b(?:${FEW})(?= (?:${UNIT})\\b)`,
-  `\\b(?:${SMALL})(?= times\\b| percent\\b| out of\\b| in (?:${SMALL}|ten|\\p{N}))`,
+  `\\b(?:${FEW})(?= ${TIME}\\b)`,
+  `\\b(?:${SMALL})(?= (?:${UNIT})\\b| times\\b| percent\\b| out of\\b| in (?:${SMALL}|ten|\\p{N}))`,
 ].join('|'), 'giu');
 const plain = (text) => text.toLowerCase().replace(/\s+/g, ' ').trim();
 

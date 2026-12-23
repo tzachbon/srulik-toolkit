@@ -30,6 +30,7 @@ const cases = {
   wordNumber: (f) => { f.film.lines[0].say += ' Twenty people use it.'; },
   partNumber: (f) => { f.shown = ['140 litres']; },
   onlySpeech: (f) => { f.film.lines[0].say += ' One day it leaks. Wait one second.'; f.media.spoken = [f.film.lines[0].say]; },
+  oneUnit: (f) => { f.shown = ['Costs one dollar per month']; },
   unitNumber: (f) => { f.film.lines[0].say += ' It drains in nine minutes.'; },
   timesNumber: (f) => { f.film.lines[0].say += ' It is three times bigger.'; },
   pluralNumber: (f) => { f.film.lines[0].say += ' It serves millions.'; },
@@ -50,7 +51,7 @@ console.log(JSON.stringify(Object.fromEntries(Object.entries(cases).map(([name, 
 """)
 video_expected = {
     "good": None, "name": None, "onlySpeech": None, "plainWords": None, "oldVoice": "older script", "cutVoice": "before the narrator does", "tokenVoice": "words a minute",
-    "oldSound": "another version", "noSound": "Run sound.mjs", "unitNumber": 'says "nine"', "timesNumber": 'says "three"', "pluralNumber": 'says "millions"', "partUnit": 'shows "5"', "noLines": "needs a voice-over", "noVoice": "no voice track", "notHeard": "not transcribed", "otherWords": "differs from the script",
+    "oldSound": "another version", "noSound": "Run sound.mjs", "oneUnit": 'shows "one"', "unitNumber": 'says "nine"', "timesNumber": 'says "three"', "pluralNumber": 'says "millions"', "partUnit": 'shows "5"', "noLines": "needs a voice-over", "noVoice": "no voice track", "notHeard": "not transcribed", "otherWords": "differs from the script",
     "lostNumber": "were not heard: 40", "unknownKind": '"kind" must be', "silentDemo": "silentBecause", "silentFacts": "states facts",
     "spokenNumber": 'says "9" without a source', "wordNumber": 'says "twenty" without a source', "partNumber": 'shows "140"', "emptySource": 'says "40" without a source',
     "still": "Nothing moves in 58%", "empty": "90% of the frame", "draft": "draft render", "stalePicture": "changed after the picture",
