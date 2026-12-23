@@ -38,7 +38,8 @@ function main() {
     const say = line.speak ?? line.say, name = createHash('sha256').update(JSON.stringify([command ?? 'phonon-31m-en', voice, slower, say])).digest('hex').slice(0, 16);
     return { ...line, spoken: say, out: line.audio ? resolve(project, line.audio) : join(takes, `${name}.wav`) };
   });
-  const fresh = items.filter((i) => !existsSync(i.out));
+  // A line that is said twice is recorded once.
+  const fresh = items.filter((item, n) => !existsSync(item.out) && items.findIndex((i) => i.out === item.out) === n);
   const lost = fresh.find((i) => i.audio);
   if (lost) noVoice(`the recording ${lost.audio} does not exist.`);
   const half = (item) => item.out.replace(/wav$/, 'part.wav'); // renamed when complete
@@ -47,7 +48,9 @@ function main() {
     if (command) for (const item of fresh) {
       const text = item.out.replace(/wav$/, 'txt');
       writeFileSync(text, item.spoken);
-      const run = spawnSync(command.replaceAll('{text}', `"${text}"`).replaceAll('{out}', `"${half(item)}"`), { shell: true, encoding: 'utf8' });
+      // The paths go in as variables: a folder name can hold characters that the shell would run.
+      const path = (name) => () => (process.platform === 'win32' ? `"%${name}%"` : `"$${name}"`);
+      const run = spawnSync(command.replaceAll('{text}', path('VOICE_TEXT')).replaceAll('{out}', path('VOICE_OUT')), { shell: true, encoding: 'utf8', env: { ...process.env, VOICE_TEXT: text, VOICE_OUT: half(item) } });
       if (run.status || !existsSync(half(item))) throw new Error(`VOICE_CMD failed: ${(run.stderr ?? '').trim().slice(-300)}`);
     } else if (fresh.length) ask(project, 'speak', { voice, slower, items: fresh.map((i) => ({ say: i.spoken, out: half(i) })) });
     for (const item of fresh) renameSync(half(item), item.out);

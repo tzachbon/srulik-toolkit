@@ -82,7 +82,7 @@ try {
         const image = await page.screenshot({ type: 'jpeg', quality: draft ? 88 : 98 });
         if (code === null && !encoder.stdin.write(image)) await Promise.race([once(encoder.stdin, 'drain').catch(() => {}), closed]);
         if (code !== null) throw new Error('ffmpeg stopped while encoding');
-        if (f % Math.ceil(fps / 3) === 0) for (const text of await readText(page)) shown.add(text);
+        for (const text of await readText(page)) shown.add(text);
         if (++done % 150 === 0) console.log(`${done}/${total} frames, ${Math.round(((Date.now() - began) / done) * (total - done) / 1000)}s left`);
       }
       encoder.stdin.end();

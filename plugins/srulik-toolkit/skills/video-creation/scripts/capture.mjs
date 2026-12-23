@@ -19,12 +19,14 @@ export function decide(method, url, type = '') {
 
 // Removed from the picture, not blurred: large blurred letters can still be read.
 // Everything inside is covered too: an open menu or dialog is drawn on top of the page, outside its parent's opacity.
-// `:host-context` reaches the same things inside components. The ids that match nothing outrank the page's own rules.
+// The mark is inherited, so it also reaches what sits inside components. The ids that match nothing outrank the page's own rules.
+// The plain selector is there for `::before` and the like, which `:is()` ignores.
 // One rule per selector, because in a shared rule a single bad selector would switch all of them off.
-export const cover = (hide) => hide.flatMap((selector) => {
-  const it = `:is(${selector},#_#_#_)`;
-  return [it, `${it} *`, `:host-context(${selector}) *`];
-}).map((it) => `${it}{opacity:0!important;transition:none!important;animation:none!important}`).join('\n');
+const BLANK = 'opacity:0!important;transition:none!important;animation:none!important';
+export const cover = (hide) => [
+  ...hide.flatMap((selector) => [selector, `:is(${selector},#_#_#_)`]).map((it) => `${it}{--take-hidden:1!important;${BLANK}}`),
+  `@container style(--take-hidden:1){:is(*,#_#_#_){${BLANK}}}`,
+].join('\n');
 
 export async function film(project, { name, url, steps, hide = [], login, workers = false, width = 1600, height = 900 }) {
   if (!/^[\w-]+$/.test(name ?? '')) throw new Error('A take needs a "name" of letters, digits and dashes.');
@@ -41,9 +43,10 @@ export async function film(project, { name, url, steps, hide = [], login, worker
     await context.addInitScript((names) => {
       for (const name of names) delete window[name];
       const send = window.fetch, { Request, Navigator } = window;
-      window.fetch = (input, init) => send(input instanceof Request && input.keepalive ? new Request(input, { keepalive: false }) : input, init?.keepalive ? { ...init, keepalive: false } : init);
-      Navigator.prototype.sendBeacon = (url, body) => { window.fetch(url, { method: 'POST', body, mode: 'no-cors', credentials: 'include' }).catch(() => {}); return true; };
-    }, ['SharedWorker', 'WebTransport', 'RTCPeerConnection', 'fetchLater', ...(workers ? [] : ['Worker'])]);
+      window.fetch = async (input, init) => (input?.keepalive || init?.keepalive ? send(new Request(input, init), { keepalive: false }) : send(input, init));
+      // Not through window.fetch: a page may have wrapped it to report by beacon.
+      Navigator.prototype.sendBeacon = (url, body) => { send(url, { method: 'POST', body, mode: 'no-cors', credentials: 'include' }).catch(() => {}); return true; };
+    }, ['SharedWorker', 'WebTransport', 'WebSocketStream', 'RTCPeerConnection', 'fetchLater', ...(workers ? [] : ['Worker'])]);
     // The rule is in each page before anything is drawn, and stays last when a page or component sets its own styles.
     // The screenshot adds it again, for roots that come ready-made in the HTML.
     await context.addInitScript((css) => {
@@ -76,12 +79,14 @@ export async function film(project, { name, url, steps, hide = [], login, worker
     await page.goto(url, { waitUntil: 'load' });
 
     const times = [], began = Date.now(), style = cover(hide);
-    let rolling = true, broke = null, missed = 0;
+    let rolling = true, broke = null, missed = 0, slowest = 0;
     const camera = (async () => {
       while (rolling) {
-        const at = (Date.now() - began) / 1000, before = moves;
+        const start = Date.now(), at = (start - began) / 1000, before = moves;
         try {
-          const picture = await page.screenshot({ type: 'jpeg', quality: 92, style, timeout: 2000 });
+          // A page change can leave this waiting for nothing, so it gives up soon and then allows more time.
+          const picture = await page.screenshot({ type: 'jpeg', quality: 92, style, timeout: Math.max(500, 4 * slowest) * 2 ** missed });
+          slowest = Math.max(slowest, Date.now() - start);
           missed = 0;
           if (moves !== before) continue; // the page changed under the picture, so the rule may have come too late
           writeFileSync(join(dir, `${String(times.length).padStart(5, '0')}.jpg`), picture);

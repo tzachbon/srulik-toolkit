@@ -81,27 +81,33 @@ await film(project, take);
 const { route, socket, dialog, shots, scripts, options, runs } = globalThis.asked, results = {};
 // Requests that outlive their page skip the filter, so the page only gets ordinary ones.
 const sent = [];
-globalThis.window = { fetch: async (input, init) => { sent.push([typeof input === 'string' ? input : input.keepalive, init?.method ?? '', Boolean(init?.keepalive)]); }, Request, Navigator: class {}, fetchLater: 1 };
+globalThis.window = { fetch: async (input, init) => { sent.push([input, init, init?.keepalive ?? input?.keepalive ?? false]); }, Request: class extends Request {}, Navigator: class {}, fetchLater: 1 };
 runs[0]();
-window.fetch('/a', { method: 'PUT', keepalive: true }); window.fetch(new Request('https://app.example.com/b', { method: 'POST', keepalive: true })); new window.Navigator().sendBeacon('/c', 'x');
-results.outlive = [sent, 'fetchLater' in window];
+// The third one comes from another frame, so it is not an instance of this page's Request.
+const kept = { method: 'POST', keepalive: true };
+await window.fetch('https://app.example.com/a', kept); await window.fetch(new window.Request('https://app.example.com/b', kept)); await window.fetch(new Request('https://app.example.com/c', kept)); await window.fetch('/d');
+window.fetch = () => { throw new Error('a page that reports each fetch by beacon would never stop'); };
+new window.Navigator().sendBeacon('/e', 'x');
+results.outlive = [sent.map(([, , alive]) => alive), sent.length, 'fetchLater' in window];
 const ask = (method, path, type = 'fetch') => { let got; route({ request: () => ({ method: () => method, url: () => `https://app.example.com${path}`, resourceType: () => type }), continue: () => { got = 'pass'; }, abort: () => { got = 'block'; }, fulfill: () => { got = 'fake'; } }); return got; };
 results.requests = [ask('GET', '/items'), ask('head', '/items'), ask('GET', '/analytics', 'document'), ask('GET', '/api/events?month=12'), ask('GET', '/a?next=/track', 'image'), ask('GET', '/uploads/events/cover.png', 'image'), ask('POST', '/items?token=hush'), ask('put', '/items/1'), ask('PATCH', '/items/1'), ask('DELETE', '/items/1'), ask('POST', '/events', 'document'), ask('POST', '/api/events'), ask('GET', '/collect?id=1', 'image')];
 let connected = false; socket({ url: () => 'wss://app.example.com/live?token=hush', connectToServer: () => { connected = true; } });
 let answer = ''; dialog({ dismiss: () => { answer = 'dismiss'; }, accept: () => { answer = 'accept'; } });
 const said = readFileSync(project + '/footage/a/requests.log', 'utf8');
 const bad = await film(project, { ...take, name: 'b', hide: ['text=Bob'] }).then(() => 'filmed', (e) => e.message), away = await film(project, { ...take, name: '../b' }).then(() => 'filmed', () => 'refused');
-console.log(JSON.stringify({ ...results, connected, answer, leaked: said.includes('hush'), styles: [...new Set(shots)], gone: ['"SharedWorker"', '"Worker"', '"WebTransport"'].every((name) => scripts[0].includes(name)), early: scripts[1].includes(':is(.user,#_#_#_) *{opacity:0') && scripts[1].includes('attachShadow'), workers: options.serviceWorkers, policy: options.bypassCSP, bad, away }));
+console.log(JSON.stringify({ ...results, connected, answer, leaked: said.includes('hush'), styles: [...new Set(shots)], gone: ['"SharedWorker"', '"Worker"', '"WebTransport"', '"WebSocketStream"'].every((name) => scripts[0].includes(name)), early: scripts[1].includes(':is(.user,#_#_#_){--take-hidden:1') && scripts[1].includes('attachShadow'), workers: options.serviceWorkers, policy: options.bypassCSP, bad, away }));
 """, video_tmp)
     if video_take["requests"] != ["pass", "pass", "pass", "pass", "pass", "pass", "block", "block", "block", "block", "block", "fake", "fake"]:
         raise SystemExit(f"video-creation capture must let only reads through: {video_take['requests']}")
     if video_take["connected"] or video_take["answer"] != "dismiss" or not video_take["gone"] or video_take["workers"] != "block":
         raise SystemExit(f"video-creation capture left another way to write: {video_take}")
-    if video_take["outlive"] != [[["/a", "PUT", False], [False, "", False], ["/c", "POST", False]], False]:
+    if video_take["outlive"] != [[False] * 5, 5, False]:
         raise SystemExit(f"video-creation capture must stop requests that outlive their page: {video_take['outlive']}")
     # Everything inside a private element is covered as well: open menus and dialogs are drawn outside it.
-    video_covered = [rule for name in [".user", "#mail"] for rule in [f":is({name},#_#_#_)", f":is({name},#_#_#_) *", f":host-context({name}) *"]]
-    if video_take["styles"] != ["\n".join(rule + "{opacity:0!important;transition:none!important;animation:none!important}" for rule in video_covered)] or not video_take["early"] or not video_take["policy"] or "text=Bob" not in video_take["bad"]:
+    # The plain selector is there for ::before and the like, which :is() ignores.
+    video_blank = "opacity:0!important;transition:none!important;animation:none!important"
+    video_covered = [f"{rule}{{--take-hidden:1!important;{video_blank}}}" for name in [".user", "#mail"] for rule in [name, f":is({name},#_#_#_)"]]
+    if video_take["styles"] != ["\n".join([*video_covered, f"@container style(--take-hidden:1){{:is(*,#_#_#_){{{video_blank}}}}}"])] or not video_take["early"] or not video_take["policy"] or "text=Bob" not in video_take["bad"]:
         raise SystemExit(f"video-creation capture must remove private elements from every frame: {video_take}")
     if video_take["leaked"] or video_old.exists() or video_take["away"] != "refused":
         raise SystemExit("video-creation capture must log no tokens, delete the earlier take and stay in its folder")
@@ -121,9 +127,14 @@ for (const path of ['/film.js', '/skill/motion.js', '/../secret.txt', '/%2e%2e/s
 site.close();
 const first = sourceOf(film); write('film.json', '{"title":"b","fps":30}'); write('notes.md', 'x'); const same = sourceOf(film) === first;
 write('art.png', 'b'); const art = sourceOf(film) !== first; write('art.png', 'a'); write('film.js', '2'); const code = sourceOf(film) !== first;
-console.log(JSON.stringify([Object.values(codes), same, art, code]));
+// The shared drawing code counts too: a toolkit update must not pass an old render off as current.
+const { cpSync, appendFileSync } = await import('node:fs'), { fileURLToPath, pathToFileURL } = await import('node:url');
+const copy = process.argv[1] + '/skill'; cpSync(fileURLToPath(at('..')), copy, { recursive: true });
+const other = await import(pathToFileURL(copy + '/scripts/browser.mjs')), before = other.sourceOf(film);
+const shared = ['motion.js', 'stage.js'].map((name) => { const last = other.sourceOf(film); appendFileSync(`${copy}/assets/${name}`, '\\n'); return other.sourceOf(film) !== last; });
+console.log(JSON.stringify([Object.values(codes), same, art, code, before === sourceOf(film), ...shared]));
 """, video_tmp)
-    if video_site != [[200, 200, 404, 404, 404, 404, 404, 400], True, True, True]:
+    if video_site != [[200, 200, 404, 404, 404, 404, 404, 400], True, True, True, True, True, True]:
         raise SystemExit(f"video-creation server or source check is wrong: {video_site}")
 
 # A cue names the second a word starts, and refuses a word that is missing or said twice.

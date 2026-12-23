@@ -101,8 +101,10 @@ export function createStage({ canvas, update, shots = [], samples = 32, fps = 30
   stage.frame = (t, { samples: n = samples } = {}) => {
     resize();
     renderer.setRenderTarget(sum); renderer.setClearColor(0, 0); renderer.clear();
+    update(t, stage);
+    const { shutter } = stage; // of this frame, not of the one drawn before it
     for (let i = 0; i < n; i++) {
-      update(within(t + ((i + 0.5) / n - 0.5) * stage.shutter / fps, t), stage);
+      update(within(t + ((i + 0.5) / n - 0.5) * shutter / fps, t), stage);
       look();
       const place = camera.position.clone(), m = camera.projectionMatrix.elements;
       const angle = 2 * Math.PI * halton(i, 2), radius = Math.sqrt(halton(i, 3)) * stage.aperture;

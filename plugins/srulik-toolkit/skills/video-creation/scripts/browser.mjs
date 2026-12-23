@@ -55,6 +55,7 @@ export function sourceOf(project) {
     }
   };
   walk(resolve(project));
+  for (const name of ['motion.js', 'stage.js']) hash.update(readFileSync(join(ASSETS, name))); // films draw with these
   const timing = join(project, 'build', 'timing.js');
   if (existsSync(timing)) hash.update(readFileSync(timing));
   return hash.digest('hex').slice(0, 16);

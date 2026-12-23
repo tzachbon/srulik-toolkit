@@ -1,7 +1,7 @@
 // The only way to a finished video. Mixes, listens to the result, runs the gate, then writes out/.
 //   node deliver.mjs <project>
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sourceOf } from './browser.mjs';
@@ -49,11 +49,10 @@ if (problems.length) {
   process.exit(1);
 }
 
-const out = join(project, 'out'), name = (film.title ?? 'film').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'film';
-mkdirSync(out, { recursive: true });
-copyFileSync(mix, join(out, `${name}.mp4`));
-rmSync(mix);
-await sheets(project, { overviewOnly: true, to: out });
+// Everything is made in build/ready first, so a failure leaves the last delivery whole.
+const out = join(project, 'out'), ready = join(build, 'ready'), name = (film.title ?? 'film').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'film';
+const files = [`${name}.mp4`, 'contact-sheet.png', ...(voice ? [`${name}.srt`] : []), 'sources.md'];
+await sheets(project, { overviewOnly: true, to: ready });
 const stamp = (s) => {
   const ms = Math.round(s * 1000), pad = (v, n = 2) => String(v).padStart(n, '0');
   return `${pad(Math.floor(ms / 3600000))}:${pad(Math.floor(ms / 60000) % 60)}:${pad(Math.floor(ms / 1000) % 60)},${pad(ms % 1000, 3)}`;
@@ -68,8 +67,11 @@ if (voice) {
     });
     return groups.map((g, i) => ({ ...g, end: groups[i + 1]?.start ?? end }));
   });
-  writeFileSync(join(out, `${name}.srt`), cues.map((c, i) => `${i + 1}\n${stamp(c.start)} --> ${stamp(c.end)}\n${c.text}\n`).join('\n'));
+  writeFileSync(join(ready, `${name}.srt`), cues.map((c, i) => `${i + 1}\n${stamp(c.start)} --> ${stamp(c.end)}\n${c.text}\n`).join('\n'));
 }
 const cell = (text) => String(text ?? '').replaceAll('|', '\\|').replace(/\s+/g, ' ');
-writeFileSync(join(out, 'sources.md'), `# Sources\n\n| Said or shown | Source |\n| --- | --- |\n${(film.facts ?? []).map((f) => `| ${cell(f.says)} | ${cell(f.source)} |`).join('\n')}\n`);
+writeFileSync(join(ready, 'sources.md'), `# Sources\n\n| Said or shown | Source |\n| --- | --- |\n${(film.facts ?? []).map((f) => `| ${cell(f.says)} | ${cell(f.source)} |`).join('\n')}\n`);
+renameSync(mix, join(ready, files[0]));
+mkdirSync(out, { recursive: true });
+for (const file of files) renameSync(join(ready, file), join(out, file));
 console.log(`DELIVERED ${join(out, `${name}.mp4`)}\n${join(out, 'contact-sheet.png')}${heard ? `\nTranscript differs from the script by ${(heard.error * 100).toFixed(1)}%${heard.differs.length ? ` (script > heard): ${heard.differs.join(', ')}` : ''}` : ''}`);

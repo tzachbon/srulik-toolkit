@@ -29,6 +29,7 @@ const cases = {
   spokenNumber: (f) => { f.film.lines[0].say += ' It drains in 9 minutes.'; },
   wordNumber: (f) => { f.film.lines[0].say += ' Twenty people use it.'; },
   partNumber: (f) => { f.shown = ['140 litres']; },
+  onlySpeech: (f) => { f.film.lines[0].say += ' One day it leaks. Wait one second.'; f.media.spoken = [f.film.lines[0].say]; },
   unitNumber: (f) => { f.film.lines[0].say += ' It drains in nine minutes.'; },
   timesNumber: (f) => { f.film.lines[0].say += ' It is three times bigger.'; },
   pluralNumber: (f) => { f.film.lines[0].say += ' It serves millions.'; },
@@ -48,7 +49,7 @@ const cases = {
 console.log(JSON.stringify(Object.fromEntries(Object.entries(cases).map(([name, breakIt]) => { const facts = good(); breakIt(facts); return [name, gate(facts)]; }))));
 """)
 video_expected = {
-    "good": None, "name": None, "plainWords": None, "oldVoice": "older script", "cutVoice": "before the narrator does", "tokenVoice": "words a minute",
+    "good": None, "name": None, "onlySpeech": None, "plainWords": None, "oldVoice": "older script", "cutVoice": "before the narrator does", "tokenVoice": "words a minute",
     "oldSound": "another version", "noSound": "Run sound.mjs", "unitNumber": 'says "nine"', "timesNumber": 'says "three"', "pluralNumber": 'says "millions"', "partUnit": 'shows "5"', "noLines": "needs a voice-over", "noVoice": "no voice track", "notHeard": "not transcribed", "otherWords": "differs from the script",
     "lostNumber": "were not heard: 40", "unknownKind": '"kind" must be', "silentDemo": "silentBecause", "silentFacts": "states facts",
     "spokenNumber": 'says "9" without a source', "wordNumber": 'says "twenty" without a source', "partNumber": 'shows "140"', "emptySource": 'says "40" without a source',
@@ -80,8 +81,22 @@ with tempfile.TemporaryDirectory() as video_tmp:
         video_refused = video_run("deliver.mjs")
         if video_refused.returncode != 1 or "NOT DELIVERED" not in video_refused.stderr or video_reason not in video_refused.stderr or (video_film / "out").exists():
             raise SystemExit(f"video-creation must not deliver a silent informative film: {video_refused.stderr}")
+    # Another engine: a folder name is never run as a command, and a line that is said twice is recorded once.
+    video_odd = pathlib.Path(video_tmp) / "$(mkdir ran) & mkdir ran & film"
+    (video_odd / ".venv" / "bin").mkdir(parents=True)
+    (video_odd / ".venv" / "bin" / "python").write_text("")  # so that it stops after speaking
+    (video_odd / "film.json").write_text(json.dumps({"lines": [{"id": "a", "say": "Again."}, {"id": "b", "say": "Again."}]}))
+    video_engine = pathlib.Path(video_tmp) / "engine.mjs"
+    video_engine.write_text("import { appendFileSync, copyFileSync } from 'node:fs'; copyFileSync(process.argv[2], process.argv[3]); appendFileSync(process.argv[1] + '.log', 'x');")
+    subprocess.run([node, str(video_scripts / "voice.mjs"), str(video_odd)], cwd=video_tmp, capture_output=True, timeout=60,
+                   env={**os.environ, "VOICE_CMD": f'"{node}" "{video_engine}" {{text}} {{out}}'})
+    video_takes = [path.read_text() for path in (video_odd / "build" / "takes").glob("*.wav") if "part" not in path.name]
+    if video_takes != ["Again."] or pathlib.Path(f"{video_engine}.log").read_text() != "x" or (pathlib.Path(video_tmp) / "ran").exists():
+        raise SystemExit(f"video-creation must speak through VOICE_CMD without running a folder name: {video_takes}")
 # What deliver.mjs hands to the gate must come from the film, or the cases above prove nothing.
 video_deliver = video_read(video_scripts / "deliver.mjs")
+if "join(out," in video_deliver.split("renameSync(mix", 1)[0]:
+    raise SystemExit("video-creation delivery must finish every file before it touches out/")
 for token in ["film, heard, source: sourceOf(project), shown: picture?.shown,", "spoken: timing?.lines.map((l) => l.say)", "metrics: picture && measureFile(", "review: read(join(project, 'review.json'))", "heard = ask(project, 'hear', { file: mix,"]:
     if token not in video_deliver:
         raise SystemExit(f"video-creation delivery no longer checks the film itself: {token!r}")
@@ -104,10 +119,10 @@ package, english = types.ModuleType("whisper_normalizer"), types.ModuleType("whi
 english.EnglishTextNormalizer = lambda: lambda text: text.lower().replace(".", "")
 sys.modules.update({"whisper_normalizer": package, "whisper_normalizer.english": english})
 import voice
-print(json.dumps([voice.compare("It holds 40 litres.", "it holds 40 litres", "en"), voice.compare("It holds 40 litres.", "it holds litres", "en"), [voice.compare("Open 9:30 to 17:00 at 16:9.", heard, "en") for heard in ["open 930 to 17 at 16 by 9", "open 9.30 to 17:00 at 16:9", "open 9 30 to 1700 at 169"]], voice.compare("Open 9:30.", "open 945", "en")["missingNumbers"], voice.compare("From 12:30 to 12:30 at 2:1.", "from 1230 to 1230 at 2-1", "en"), voice.compare("It holds 40 litres.", "", "en")["error"], sys.stdin.encoding]))
+print(json.dumps([voice.compare("It holds 40 litres.", "it holds 40 litres", "en"), voice.compare("It holds 40 litres.", "it holds litres", "en"), [voice.compare("Open 9:30 to 17:00 at 16:9.", heard, "en") for heard in ["open 930 to 17 at 16 by 9", "open 9.30 to 17:00 at 16:9", "open 9 30 to 1700 at 169"]], voice.compare("Open 9:30.", "open 945", "en")["missingNumbers"], voice.compare("From 12:30 to 12:30 at 2:1.", "from 1230 to 1230 at 2-1", "en"), voice.compare("It holds 40 litres.", "", "en")["error"], sys.stdin.encoding, [voice.compare("From 2 to 5 to 2.", heard, "en")["missingNumbers"] for heard in ["from 5 to 2 to 2", "from 2 to 5", "from 2 to 5 to 2"]]]))
 """, str(video_scripts)], capture_output=True, text=True, encoding="utf-8", check=True, timeout=30)
 video_fine = {"error": 0, "missingNumbers": [], "differs": []}
-if json.loads(video_compare.stdout) != [video_fine, {"error": 0.25, "missingNumbers": ["40"], "differs": ["40 > -"]}, [video_fine] * 3, ["9", "30"], video_fine, 1, "utf-8"]:
+if json.loads(video_compare.stdout) != [video_fine, {"error": 0.25, "missingNumbers": ["40"], "differs": ["40 > -"]}, [video_fine] * 3, ["9", "30"], video_fine, 1, "utf-8", [["2"], ["2"], []]]:
     raise SystemExit(f"video-creation transcript check is wrong: {video_compare.stdout}")
 
 # The score is computed: right length, not silent, and an unknown effect is an error rather than nothing.

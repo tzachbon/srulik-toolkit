@@ -15,7 +15,7 @@ def normal(text, language):
 
 
 def compare(script, heard, language):
-    """Share of script words lost or changed, and script numbers that were never heard."""
+    """Share of script words lost or changed, and script numbers that were not heard in their place."""
     # 9:30 may be heard as 930, 9.30 or 9 30, 17:00 as 17, and 16:9 as 16 by 9.
     for (a, b), times in collections.Counter(re.findall(r"(\d+)[:/](\d+)", script)).items():
         heard = re.sub(rf"\b{a}(?:\s?[-:./]?\s?| by | to ){b}\b" + (rf"|\b{a}\b" if b == "00" else ""), f"{a} {b}", heard, count=times)
@@ -27,11 +27,10 @@ def compare(script, heard, language):
             last, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, last + (w != g))
     blocks = difflib.SequenceMatcher(None, want, got, autojunk=False).get_opcodes()
     differs = [f"{' '.join(want[a:b]) or '-'} > {' '.join(got[c:d]) or '-'}" for kind, a, b, c, d in blocks if kind != "equal"]
-    left = list(got)
-    missing = []
-    for w in want:
-        if re.search(r"\d", w):
-            left.remove(w) if w in left else missing.append(w)
+    # In order: two numbers that changed places are as wrong as a lost one.
+    said, caught = ([w for w in words if re.search(r"\d", w)] for words in (want, got))
+    kept = {a + k for a, _, size in difflib.SequenceMatcher(None, said, caught, autojunk=False).get_matching_blocks() for k in range(size)}
+    missing = [w for i, w in enumerate(said) if i not in kept]
     # Only the English normalizer turns spoken numbers into digits, so elsewhere a miss proves nothing.
     return {"error": round(row[-1] / max(len(want), 1), 3), "missingNumbers": missing if language == "en" else [], "differs": differs}
 
