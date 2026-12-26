@@ -4,7 +4,7 @@ Details behind the [README](../README.md): hooks, invocation, optional tools, up
 
 ## Startup hint
 
-On a new session, the plugin writes the twenty-nine skill names and a short routing
+On a new session, the plugin writes the twenty-eight skill names and a short routing
 instruction to model context. Claude Code uses the default
 `hooks/hooks.json` location and Codex uses `hooks/codex-hooks.json`. Both run it
 only for `SessionStart` with the `startup` matcher. Cursor runs it from
@@ -87,7 +87,6 @@ $tdd Implement expiration for cached sessions
 $research Trace how this repository handles retries
 $tour How did this repository's PR review workflow evolve?
 $show-me Explain the current request flow
-$video-creation Explain how our import flow works in a 90-second video
 $fix-ci Diagnose and fix the failing checks on this pull request
 $recap Catch me up on this thread from the beginning
 $handoff Focus the next session on the failing CI job
