@@ -1,4 +1,0 @@
-interface:
-  display_name: "Video Creation"
-  short_description: "Make a narrated explainer, walkthrough or demo film from code."
-  default_prompt: "Use $video-creation to make a narrated explainer video about this, with a source for every number, then show me the contact sheet."

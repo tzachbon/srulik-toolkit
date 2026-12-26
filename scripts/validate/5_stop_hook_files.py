@@ -235,8 +235,8 @@ for token in ["Bash(", "Claude", "Codex", "Cursor", "T3", "t3_", "html_preview",
 for skill_name in expected:
     if f"skills/{skill_name}/SKILL.md" not in readme:
         raise SystemExit(f"README is missing skill: {skill_name}")
-if "Twenty-nine focused skills" not in readme or "/hooks" not in readme:
-    raise SystemExit("README must document twenty-nine skills and Codex hook trust")
+if "Twenty-eight focused skills" not in readme or "/hooks" not in readme:
+    raise SystemExit("README must document twenty-eight skills and Codex hook trust")
 
 outcome_dod_contract = "Outcome and Definition of Done gate"
 create_plan_text = (skill_root / "create-plan" / "SKILL.md").read_text(encoding="utf-8")
