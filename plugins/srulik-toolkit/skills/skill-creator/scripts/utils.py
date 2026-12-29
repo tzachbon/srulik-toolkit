@@ -34,15 +34,18 @@ def parse_skill_md(skill_path: Path) -> tuple[str, str, str]:
             name = line[len("name:"):].strip().strip('"').strip("'")
         elif line.startswith("description:"):
             # The text may start on this line or, after blank and comment lines, on an indented one
-            parts = [line[len("description:"):].strip()]
-            while i + 1 < len(frontmatter_lines) and (not frontmatter_lines[i + 1].strip() or frontmatter_lines[i + 1][0] in " \t"):
+            raw = [" " + line[len("description:"):]]
+            while i + 1 < len(frontmatter_lines) and (not frontmatter_lines[i + 1].strip() or frontmatter_lines[i + 1][0] in " \t#"):
                 i += 1
-                parts.append(frontmatter_lines[i].strip())
-            while parts and (not parts[0] or parts[0].startswith("#")):
-                parts.pop(0)
+                raw.append(frontmatter_lines[i])
+            while raw and (not raw[0].strip() or raw[0].lstrip().startswith("#")):
+                raw.pop(0)
+            parts = [part.strip() for part in raw]
             text = " ".join(filter(None, parts))
             if parts and re.fullmatch(r"[>|][0-9+-]*(?:\s+#.*)?", parts[0]):  # block text, where a # is text
-                description = " ".join(filter(None, parts[1:]))
+                body = [part for part in raw[1:] if part.strip()]
+                indent = len(body[0]) - len(body[0].lstrip()) if body else 0  # a line indented less than the text is a comment
+                description = " ".join(part.strip() for part in body if len(part) - len(part.lstrip()) >= indent)
             elif quoted := re.fullmatch(r"""(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")(?:\s+#.*)?""", text):
                 description = quoted[1].replace("''", "'") if quoted[1] is not None else re.sub(r'\\(["\\/])', r"\1", quoted[2])
             else:

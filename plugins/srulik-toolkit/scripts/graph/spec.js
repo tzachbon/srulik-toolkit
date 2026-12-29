@@ -22,7 +22,7 @@ const AGREE = /^(.*\S)\s+and\s+([a-z0-9_-]+)\.([A-Za-z_]\w*)\s*==\s*([a-z0-9_-]+
 function untilOf(text) {
   const m = AGREE.exec(text); const base = condition(m ? m[1] : text);
   if (!m || !base) return base;
-  return m[2] === base.node ? { ...base, same: { field: m[3], node: m[4], as: m[5] } } : null;
+  return m[2] === base.node && m[4] !== base.node ? { ...base, same: { field: m[3], node: m[4], as: m[5] } } : null;
 }
 
 function checkArgv(where, argv, allowFile) {

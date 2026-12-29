@@ -52,7 +52,7 @@ small, well-understood bug gets no research or grill, only a short plan with a
 reproduction, a red test and the smallest fix. A `medium` task gets scoped
 research and at most two grill waves. Plan review counts only blockers and majors against the
 acceptance criteria, later rounds verify earlier fixes, and edge cases become
-follow-ups. When a review finds the task is larger, the research and grill for the
+follow-ups. When the grill or a review finds the task is larger, the research and grill for the
 higher level run before the next draft, and approval keeps the highest level reached. The plan records a time budget; past it, `create-plan` and
 `execute-task-end-to-end` ask whether to continue, cut to the smallest fix, or stop.
 Cutting scope stays with you, even in autonomous mode.

@@ -188,6 +188,7 @@ module.exports = {
     both('b.stop == true and b.level == a.level');
     assert.deepEqual(both('b.stop == "x and y"').loops.lp.until.literal, 'x and y');
     assert.throws(() => both('b.stop == true and a.level == b.level'), /loops\.lp: until must be node\.field == literal/);
+    assert.throws(() => both('b.stop == true and b.level == b.level'), /loops\.lp: until must be node\.field == literal/);
     assert.throws(() => both('b.stop == true and b.level == z.level'), /loops\.lp: until node z must be in the loop/);
     assert.throws(() => both('b.stop == true and b.level == a.nope'), /loops\.lp: until field "nope" must be listed in a's out/);
     assert.throws(() => both('b.stop == true and b.nope == a.level'), /loops\.lp: until field "nope" must be listed in b's out/);

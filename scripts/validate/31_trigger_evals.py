@@ -98,7 +98,7 @@ te_policy = {
         "At trivial or small, the request already authorizes execution and the merge, except for research or design work",
         "nodes: [effort-gate, draft, plan-review]", "Effort is ${plan-review.effort}, the highest level planning reached",
         "until: plan-review.clean == true and plan-review.effort == effort-gate.effort",
-        "never below ${effort-gate.effort}", "never return a lower one", "that is an actionable finding and clean is false",
+        "never below ${effort-gate.effort}", "never return a lower one", "higher than the level already planned for", "that is an actionable finding and clean is false",
         "run the research and the grill that $srulik-toolkit:create-plan requires at the new level",
         "that approval no longer covers it", "the approval that covers the current scope is true",
         "or an explicit request to merge", "the stand-in can agree to the plan, never to the merge",
