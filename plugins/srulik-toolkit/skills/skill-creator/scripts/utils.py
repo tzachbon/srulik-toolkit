@@ -34,17 +34,12 @@ def parse_skill_md(skill_path: Path) -> tuple[str, str, str]:
             name = line[len("name:"):].strip().strip('"').strip("'")
         elif line.startswith("description:"):
             value = line[len("description:"):].strip()
-            # Handle YAML multiline indicators (>, |, >-, |-)
-            if value in (">", "|", ">-", "|-"):
-                continuation_lines: list[str] = []
+            # A block indicator (>, |, >-, |+ ...) starts the text on the next line; any form may continue on indented or blank lines
+            parts = [] if re.fullmatch(r"[>|][0-9+-]*", value) else [value]
+            while i + 1 < len(frontmatter_lines) and (not frontmatter_lines[i + 1].strip() or frontmatter_lines[i + 1][0] in " \t"):
                 i += 1
-                while i < len(frontmatter_lines) and (frontmatter_lines[i].startswith("  ") or frontmatter_lines[i].startswith("\t")):
-                    continuation_lines.append(frontmatter_lines[i].strip())
-                    i += 1
-                description = " ".join(continuation_lines)
-                continue
-            else:
-                description = value.strip('"').strip("'")
+                parts.append(frontmatter_lines[i].strip())
+            description = " ".join(filter(None, parts)).strip('"').strip("'")
         i += 1
 
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or len(name) > 64:

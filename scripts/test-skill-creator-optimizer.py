@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 SKILL = Path(__file__).resolve().parents[1] / "plugins/srulik-toolkit/skills/skill-creator"
 sys.path.insert(0, str(SKILL))
-from scripts import generate_report, improve_description, run_eval, run_loop
+from scripts import generate_report, improve_description, run_eval, run_loop, utils
 
 
 def check_triggers():
@@ -60,6 +60,12 @@ elif mode == "installed-read":
     assistant([tool("Read", {"file_path":"/plugins/some-plugin/skills/fixture/SKILL.md"})])
 elif mode == "installed-stream":
     block("Skill", {"skill":"fixture"})
+elif mode in ("installed-then-error", "candidate-then-error"):  # both events reach the reader in one chunk
+    chosen = "some-plugin:fixture" if mode.startswith("installed") else name
+    events = [{"type":"assistant", "message":{"content":[tool("Skill", {"skill":chosen})]}},
+              {"type":"result", "subtype":"success", "is_error":True}]
+    os.write(1, "".join(json.dumps(event) + chr(10) for event in events).encode())
+    sys.exit(3)
 elif mode == "installed-args":  # the arguments mention the candidate, the selection does not
     block("Skill", {"skill":"some-plugin:fixture", "args":"compare with " + name})
 elif mode == "installed-after-null":
@@ -92,10 +98,11 @@ time.sleep(10)
             for mode in ("assistant-same-message", "assistant-later", "stream-skill", "stream-read",
                          "installed-assistant", "installed-read", "installed-stream", "installed-args",
                          "installed-after-null", "similar-name",
-                         "stream-unrelated", "unrelated", "error", "eof", "timeout"):
+                         "stream-unrelated", "unrelated", "installed-then-error", "candidate-then-error",
+                         "error", "eof", "timeout"):
                 started = time.monotonic()
                 try:
-                    if mode in ("error", "eof", "timeout"):
+                    if mode in ("error", "eof", "timeout") or mode.endswith("-then-error"):
                         try:
                             run_eval.run_single_query(mode, "fixture", "Synthetic fixture", 1, str(root))
                         except (RuntimeError, TimeoutError):
@@ -203,7 +210,9 @@ def check_inconclusive_loop():
         queries = [{"query": f"q{n}", "should_trigger": n % 2 == 0} for n in range(4)]
         with patch.object(run_loop, "find_project_root", return_value=root), \
                 patch.object(run_loop, "run_eval", side_effect=holdout_unknown):
-            output = run_loop.run_loop(queries, root, None, 1, 1, 3, 1, 0.5, 0.5, "fake-model", False)
+            output = run_loop.run_loop(queries, root, None, 1, 1, 3, 1, 0.5, 0.5, "fake-model", False,
+                                       live_report_path=root / "live.html")
+        assert "<strong>Best:</strong> N/A" in (root / "live.html").read_text(), "the live report named an unscored best"
         assert output["exit_reason"].startswith("inconclusive"), output["exit_reason"]
         assert output["best_description"] is None and output["best_score"] is None, output["best_score"]
         page = generate_report.generate_html(output, skill_name="fixture")
@@ -217,6 +226,17 @@ def check_inconclusive_loop():
     failed = prompt.split("PREVIOUS ATTEMPTS")[0]
     assert '"missed"' in failed and '"slow"' not in failed, "an unknown outcome was presented as a failure"
     assert '[UNKNOWN] "slow"' in prompt
+
+
+def check_descriptions():
+    """Every YAML form a host accepts for a description is read in full."""
+    with tempfile.TemporaryDirectory(prefix="creator-description-") as scratch:
+        root = Path(scratch)
+        for form in ("Use it here.", '"Use it here."', ">\n  Use it\n  here.", ">-\n  Use it\n\n  here.", "|+\n  Use it\n  here.",
+                     "\n  Use it\n  here.", "Use it\n  here."):
+            (root / "SKILL.md").write_text(f"---\nname: fixture\ndescription: {form}\nlicense: MIT\n---\nDo it.\n")
+            parsed = utils.parse_skill_md(root)[:2]
+            assert parsed == ("fixture", "Use it here."), (form, parsed)
 
 
 def check_holdout():
@@ -271,7 +291,7 @@ def check_holdout():
 
 if __name__ == "__main__":  # evaluation workers import this file under the spawn and forkserver start methods
     failures = []
-    for check in (check_triggers, check_inconclusive_loop, check_holdout):
+    for check in (check_triggers, check_inconclusive_loop, check_descriptions, check_holdout):
         try:
             check()
             print(f"PASS {check.__name__}")

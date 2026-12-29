@@ -90,10 +90,12 @@ te_policy = {
         "and not research or design work", "once the user has been told the work ends in a merge",
         "When it started from a plain request, follow such an instruction",
         "Steps 1-4 do not wait for that confirmation",
+        "Merge authority that came from the routine default ends there",
         "Where the repository marks no check or review as required, its CI must still pass",
     ],
     skill_root / "agent-swarm" / "graphs" / "task.yaml": [
         "At trivial or small, the request already authorizes execution and the merge, except for research or design work",
+        "Effort is ${plan-review.effort}.", "never below ${size.effort}", "the work has not grown past effort ${plan-review.effort}",
         "or an explicit request to merge", "the stand-in can agree to the plan, never to the merge",
         "false when the owner or a repository instruction withholds merging, or when only a stand-in agreed",
     ],

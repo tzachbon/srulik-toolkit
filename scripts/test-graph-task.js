@@ -17,7 +17,7 @@ module.exports = {
           case 'grill': return { answers: 'a' };
           case 'reresearch': return { ready: true, questions: [], notes: 'n' };
           case 'draft': return { plan_file: `/p${t.round}` };
-          case 'plan-review': return { ...plan[planRound++], findings: [], followups: [], hosted };
+          case 'plan-review': return { effort: opts.planned ?? opts.effort ?? 'large', ...plan[planRound++], findings: [], followups: [], hosted };
           case 'approve': return { merge: true };
           case 'issue': return { url: 'u' };
           case 'implement': return { branch: `b-${t.item.id}`, checks: 'ok' };
@@ -108,6 +108,11 @@ module.exports = {
     assert.match(draftPrompt, /Effort: small, budget 60 minutes\. Write the plan at that level/);
     // approve carries the effort, which decides whether the request already authorizes the merge
     assert.match(approvePrompt, /Effort is small\. At trivial or small, the request already authorizes execution and the merge/);
+    // planning can find that a small task is larger; approval then follows the reviewed plan's effort, not the first guess
+    const raised = temp('graph-'); let raisedPrompt;
+    drive(spec, raised, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { effort: 'small', planned: 'large' });
+      return t => { if (t.node === 'approve') raisedPrompt = t.prompt; return a(t); }; })(), { request: 'r' });
+    assert.match(raisedPrompt, /Effort is large\./);
     // medium effort keeps research and the grill, and the reresearch prompt carries the two-wave limit
     const medium = temp('graph-'); let rePrompt;
     drive(spec, medium, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { effort: 'medium' });
@@ -133,7 +138,7 @@ module.exports = {
           case 'grill': return { answers: 'a' };
           case 'reresearch': return { ready: true, questions: [], notes: 'n' };
           case 'draft': return { plan_file: `/p${t.round}` };
-          case 'plan-review': return { ...review(t.round), plan_file: `/p${t.round}`, hosted: true, tasks: [{ id: 't1' }] };
+          case 'plan-review': return { effort: 'small', ...review(t.round), plan_file: `/p${t.round}`, hosted: true, tasks: [{ id: 't1' }] };
           case 'approve': return { merge: false };
           case 'issue': return { url: 'u' };
           case 'implement': return { branch: 'b', checks: 'ok' };

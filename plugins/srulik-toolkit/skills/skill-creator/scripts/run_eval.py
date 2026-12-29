@@ -109,6 +109,7 @@ def run_single_query(
         # Track state for stream event detection
         pending_tool_name = None
         accumulated_json = ""
+        selected = None
 
         try:
             while time.time() - start_time < timeout:
@@ -163,8 +164,7 @@ def run_single_query(
                                 tool_input = json.loads(accumulated_json or "{}")
                             except json.JSONDecodeError:
                                 tool_input = {}
-                            if selected := selected_copy(pending_tool_name, tool_input, clean_name, skill_name):
-                                return selected
+                            selected = selected or selected_copy(pending_tool_name, tool_input, clean_name, skill_name)
                             pending_tool_name = None
                             accumulated_json = ""
 
@@ -174,14 +174,18 @@ def run_single_query(
                         for content_item in message.get("content", []):
                             if content_item.get("type") != "tool_use":
                                 continue
-                            if selected := selected_copy(content_item.get("name"), content_item.get("input"),
-                                                         clean_name, skill_name):
-                                return selected
+                            selected = selected or selected_copy(content_item.get("name"), content_item.get("input"),
+                                                                 clean_name, skill_name)
 
                     elif event.get("type") == "result":
                         if event.get("is_error") or str(event.get("subtype", "")).startswith("error"):
                             raise RuntimeError("claude reported an error; trigger result is unknown")
-                        return "none"
+                        return selected or "none"
+                # Stop at the first selection, unless what has already arrived shows that the run failed.
+                if selected:
+                    if process.poll():
+                        raise RuntimeError("claude process failed; trigger result is unknown")
+                    return selected
                 if exited:
                     raise RuntimeError("claude ended without a trigger result")
             raise TimeoutError("claude trigger evaluation timed out")

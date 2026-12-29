@@ -49,6 +49,12 @@ def split_eval_set(eval_set: list[dict], holdout: float, seed: int = 42) -> tupl
     return train_set, test_set
 
 
+def best_iteration(history: list[dict], kind: str) -> dict | None:
+    """The iteration that passed most `kind` queries; one without any verdict cannot be best."""
+    return max((h for h in history if h[f"{kind}_inconclusive"] < h[f"{kind}_total"]),
+               key=lambda h: h[f"{kind}_passed"], default=None)
+
+
 def run_loop(
     eval_set: list[dict],
     skill_path: Path,
@@ -80,6 +86,8 @@ def run_loop(
         train_set = eval_set
         test_set = []
 
+    # Judge iterations by TEST score, or by train when there is no test set
+    kind = "test" if test_set else "train"
     history = []
     exit_reason = "unknown"
 
@@ -143,9 +151,10 @@ def run_loop(
 
         # Write live report if path provided
         if live_report_path:
+            best = best_iteration(history, kind)
             partial_output = {
                 "original_description": original_description,
-                "best_description": current_description,
+                "best_description": best["description"] if best else None,
                 "best_score": "in progress",
                 "iterations_run": len(history),
                 "holdout": holdout,
@@ -231,10 +240,7 @@ def run_loop(
         unknown = entry[f"{kind}_inconclusive"]
         return f"{entry[f'{kind}_passed']}/{entry[f'{kind}_total']}" + (f", {unknown} inconclusive" if unknown else "")
 
-    # Find the best iteration by TEST score (or train if no test set); one without a verdict cannot be best
-    kind = "test" if test_set else "train"
-    best = max((h for h in history if h[f"{kind}_inconclusive"] < h[f"{kind}_total"]),
-               key=lambda h: h[f"{kind}_passed"], default=None)
+    best = best_iteration(history, kind)
     best_score = score(best, kind)
 
     if verbose:

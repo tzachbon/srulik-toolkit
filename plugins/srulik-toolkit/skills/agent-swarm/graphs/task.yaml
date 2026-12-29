@@ -74,6 +74,7 @@ nodes:
       Effort: ${size.effort}, budget ${size.budget} minutes. Write the plan at that level as $srulik-toolkit:create-plan's
       Effort section says: below medium from the size notes, otherwise by create-plan steps 8-9 at the level's depth.
       Write the plan to a file under the run directory.
+      When the last review raised the effort, write the plan at that level instead: ${prev.plan-review.effort}
       Previous draft, if any: ${prev.plan-review.plan_file}. Review findings to fix, if any: ${prev.plan-review.findings}
       Split the work into tasks; a task that needs another's code names it in after.
       Return JSON {"plan_file":"<absolute path>"}.
@@ -91,18 +92,21 @@ nodes:
       Earlier findings: ${prev.plan-review.findings}. When there are earlier findings, verify each fix and raise a
       new finding only if it is a blocker. Carry these earlier follow-ups into followups: ${prev.plan-review.followups}
       clean is true only when the review finds zero actionable comments.
+      effort is the level whose conditions the reviewed plan actually meets, never below ${size.effort}. When it is higher
+      than the level the plan was written at, that is an actionable finding.
       hosted is false only when no hosted Git repository applies, as execute-task-end-to-end's No Git hosting section says.
       When the plan splits the work into several PRs, such as waves, tasks lists only the first PR's tasks; continue
       runs each later PR as its own nested run, after the steps the plan orders before it.
-      Return JSON {"clean":true|false,"findings":[],"followups":[],"plan_file":"<path of the plan as reviewed>","hosted":true|false,
+      Return JSON {"clean":true|false,"effort":"trivial|small|medium|large","findings":[],"followups":[],"plan_file":"<path of the plan as reviewed>","hosted":true|false,
       "tasks":[{"id":"t1","after":[],"brief":"<self-contained task brief>","paths":["<owned paths>"]}]}.
-    out: [clean, findings, followups, plan_file, hosted, tasks]
+    out: [clean, effort, findings, followups, plan_file, hosted, tasks]
   approve:
     in:
       - "${plan-review.plan_file}"
       - "${plan-review.hosted}"
+      - "${plan-review.effort}"
     parent: |
-      Effort is ${size.effort}. At trivial or small, the request already authorizes execution and the merge, except for
+      Effort is ${plan-review.effort}. At trivial or small, the request already authorizes execution and the merge, except for
       research or design work. For that work, and at medium or large, show the owner the plan at ${plan-review.plan_file},
       say that it ends in a merge, and get their agreement unless they already gave it knowing that. In autonomous mode
       the stand-in can agree to the plan, never to the merge.
@@ -211,7 +215,8 @@ nodes:
       Drive the PR to MERGE READY as execute-task-end-to-end step 5 and $srulik-toolkit:pr-babysit describe. While
       checks or reviews are pending, end the turn with the watch active; this task comes back from next as resumed.
       After any push that fixes a finding, review the new head with a nested graphs/pr-review.yaml run before MERGE READY.
-      merge is true only when the state is MERGE READY and approve.merge is ${approve.merge}.
+      merge is true only when the state is MERGE READY, approve.merge is ${approve.merge}, and the work has not grown past
+      effort ${plan-review.effort}; when it has, get the owner's agreement as execute-task-end-to-end's Merge authority says.
       Return JSON {"state":"MERGE READY|WAITING|BLOCKED","merge":true|false}.
     in: ${approve.merge}
     out: [state, merge]

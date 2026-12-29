@@ -22,6 +22,7 @@ Narrower user limits and repository instructions take precedence.
 
 - **Routine and clear**, which means create-plan effort `trivial` or `small` and not research or design work: the request itself authorizes merging this task's PR. Do not ask again.
 - **Anything larger, and research or design work:** agree the plan with the user before implementing, and tell them the work ends in a merge. That agreement authorizes the merge, and so does an explicit request to merge. A stand-in's answer does not.
+- **Reassessed** whenever planning, implementation, or review shows the task is larger than its effort level. Merge authority that came from the routine default ends there. Get the user's agreement to the revised plan, and to the merge, before continuing.
 - **Withheld** when the user, or an instruction in force for this repository, says to stop at a PR, leave merging to someone, or ask first. It stays withheld until the user grants it.
 
 Merging is a deliberate act by the main agent after every `MERGE READY` condition passes. Where the repository marks no check or review as required, its CI must still pass and this workflow's review must still finish clean.

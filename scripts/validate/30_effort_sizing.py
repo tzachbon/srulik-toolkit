@@ -22,7 +22,7 @@ sizing_contracts = {
     "execute-task-end-to-end/SKILL.md": ["[effort level](../create-plan/SKILL.md#effort)", "Carry the budget through the whole task"],
     "agent-swarm/graphs/task.yaml": ["size: kind: reasoning", "create-plan's Effort section says", "when: size.grill == true",
                                      "out: [effort, grill, budget, notes]", "When the gate still fails after the second wave, raise the effort to large", "Any other effort or grill value is a failed result", "a positive whole number for every level", "Put rare edge", "raise a new finding only if it is a blocker",
-                                     "out: [clean, findings, followups, plan_file, hosted, tasks]", "List these follow-ups in the issue",
+                                     "out: [clean, effort, findings, followups, plan_file, hosted, tasks]", "List these follow-ups in the issue",
                                      "Carry these earlier follow-ups", "List the plan's follow-ups"],
     "agent-swarm/references/graph-spec.md": ["exit with reason `skipped` when `when` conditions skipped every node of the round",
                                              "Only an `until` or `skipped` exit releases"],
