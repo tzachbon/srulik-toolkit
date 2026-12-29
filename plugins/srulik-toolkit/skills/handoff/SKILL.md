@@ -40,6 +40,9 @@ Keep the document compact and actionable:
   decisions, and the next session's focus.
 - **Current state:** verified progress with evidence pointers, unverified claims,
   blockers, and relevant active or paused tasks, watches, and their owners.
+- **Local work:** machine, checkout path, branch, modified and untracked file
+  names from `git status --untracked-files=all`, and the last check commands with
+  their results. List names only, never file contents or secrets.
 - **Artifacts:** reference specs, plans, ADRs, issues, commits, and diffs by path
   or URL instead of duplicating their content. Mark inaccessible references;
   a local path may not be available on the receiving machine.

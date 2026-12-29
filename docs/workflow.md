@@ -168,3 +168,12 @@ the plan's acceptance criteria. `execute-task-end-to-end` runs its audit mode
 before publishing the PR and again on the final diff before merging; a `blocked`
 claim stops either step until the user accepts it by name. A new test at a code
 seam goes to `tdd`, which owns the red-green loop there.
+
+Reviews report a deleted or skipped test, a removed assertion, a loosened threshold
+or a new suppression, unless the requested behavior requires it. `implement-plan`
+reads the installed version and official documentation before it uses a dependency
+API that is new to the repository. `create-plan` prefers slices that each deliver a
+complete working path, riskiest ready slice first. Before a deploy or release,
+`execute-task-end-to-end` records the last good version, the way back and what
+triggers it, then checks the live target. `handoff` lists uncommitted work by file
+name only, and `refresh` compares that list with `git status`.

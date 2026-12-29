@@ -191,7 +191,7 @@ A work item should usually be the smallest unit that:
 
 Give work items stable IDs and explicit dependencies. Within each engineering work item, provide ordered checkbox steps with concrete implementation and verification detail. For research or review, use evidence-producing stages rather than implementation-style microsteps.
 
-Build the dependency graph before final ordering.
+Build the dependency graph before final ordering. For a user-facing feature, prefer items that each deliver a complete working path over one item per layer. Among items whose dependencies are met, put first the one most likely to invalidate the plan. Neither preference overrides a real dependency or moves the check artifacts out of task 1.
 
 Split the plan when independent subsystems or goals can succeed, fail, ship, or be reviewed separately. If a plan becomes too large for one executor to hold reliably, create subplans and define their contracts explicitly.
 

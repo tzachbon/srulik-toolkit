@@ -58,8 +58,14 @@ input/output contracts, allowed paths, acceptance checks, and authorization limi
 including the approved design of any generic mechanism it builds.
 Invoke [keep-it-simple](../keep-it-simple/SKILL.md) before implementation and cleanup.
 Use [tdd](../tdd/SKILL.md) for behavior changes at agreed public seams; follow
-repository checks for documentation and configuration work. Return changed paths,
-commit or patch, exact checks and results, and remaining gaps through the parent.
+repository checks for documentation and configuration work.
+When correctness depends on a dependency API this repository does not call yet, even
+from an installed package, read the installed version and the official documentation
+for it before writing the call. Return the link to the page you opened. Unless that
+page documents the API for the installed version, mark the API unverified and say
+what you tried. A rename or similar edit needs no lookup.
+Return changed paths, commit or patch, exact checks and results, and remaining gaps
+through the parent.
 
 For failures, inspect evidence and attempt a materially different authorized
 route. Keep dependent tasks blocked; continue independent work when safe.
