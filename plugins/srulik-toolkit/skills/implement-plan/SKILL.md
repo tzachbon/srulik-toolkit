@@ -61,8 +61,9 @@ Use [tdd](../tdd/SKILL.md) for behavior changes at agreed public seams; follow
 repository checks for documentation and configuration work.
 When correctness depends on a dependency API this repository does not use yet, read
 the installed version and the official documentation for it before writing the call.
-Return the link to the page you opened, or mark the API unverified. A rename or
-similar edit needs no lookup. Return changed paths,
+Return the link to the page you opened. Only if no official page opens, mark the API
+unverified and say what you tried. A rename or similar edit needs no lookup.
+Return changed paths,
 commit or patch, exact checks and results, and remaining gaps through the parent.
 
 For failures, inspect evidence and attempt a materially different authorized
