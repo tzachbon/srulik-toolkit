@@ -43,7 +43,7 @@ When the user asks you to be autonomous or to let an agent answer for them, read
 
 ## Effort
 
-Before deep research, pick the task's effort level: the lowest level whose conditions all hold. Any `large` condition, such as a public contract, data format or security change, makes the task `large` however short the change. A new public endpoint, command option or field extends a public contract, even when it follows an existing pattern and leaves current behavior unchanged. An addition used only inside the repository does not. When unsure between two levels, take the higher one. The level sets how much of the workflow runs; every level keeps the Outcome and Definition of Done gate and the acceptance criteria.
+Before deep research, pick the task's effort level: the lowest level whose conditions all hold. Any `large` condition, such as a public contract, data format or security change, makes the task `large` however short the change. A new public endpoint, command option or field extends a public contract, even when it follows an existing pattern and leaves current behavior unchanged. An addition used only inside the repository does not. A generic mechanism, such as a generalized filter or blanket rule, needs [approval of its design](../stay-in-scope/SKILL.md#generic-mechanisms-need-an-approved-design). Its design is an answer from the user, so the task is never `trivial` or `small`, and the plan shows the design for them to approve by itself. When unsure between two levels, take the higher one. The level sets how much of the workflow runs; every level keeps the Outcome and Definition of Done gate and the acceptance criteria.
 
 | Level | Conditions | Research | Grill | Plan |
 | --- | --- | --- | --- | --- |

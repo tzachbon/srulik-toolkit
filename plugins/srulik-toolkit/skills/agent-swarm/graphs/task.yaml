@@ -131,6 +131,9 @@ nodes:
       At trivial or small, the request already authorizes execution and the merge, except for research or design work. For that work, and at medium or large, show the owner the plan at ${plan-review.plan_file},
       say that it ends in a merge, and get their agreement unless they already gave it knowing that. In autonomous mode
       the stand-in can agree to the plan, never to the merge.
+      When the plan builds a generic mechanism, as $srulik-toolkit:stay-in-scope defines it, at any effort show the owner
+      its technical design by itself and get the owner's explicit approval of that design before returning. The request,
+      its scope, the effort level and a stand-in never count as that approval.
       If the owner declines, report this task failed with final true, which stops the run.
       merge follows execute-task-end-to-end's Merge authority: true for a routine task, a plan the owner agreed to, or an
       explicit request to merge, and false when the owner or a repository instruction withholds merging, or when only a

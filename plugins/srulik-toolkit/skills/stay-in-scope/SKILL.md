@@ -1,6 +1,6 @@
 ---
 name: stay-in-scope
-description: "Load this first, before any Read, Edit, Bash, or reply, on every request to review, fix, implement, add, or draft something. Examples: review a file or PR, tell me what's wrong with this code, diagnose a bug, fix a typo or one bug, add a function or feature (even when told to use whatever libraries help), draft an email, message, or document. Pins the exact ask (target, action, bounds) so a review reports without editing, a fix or feature changes only what was asked with no unrequested dependency, refactor, or extra file, and a draft is not sent. Also use whenever the user says stop, too much, out of scope, or only do X, even when phrased as a question. Skip only plain questions about what code does and calculations."
+description: "Load this first, before any Read, Edit, Bash, or reply, on every request to review, fix, implement, add, or draft something. Examples: review a file or PR, tell me what's wrong with this code, diagnose a bug, fix a typo or one bug, add a function or feature (even when told to use whatever libraries help), draft an email, message, or document, build a general filter, rule or classifier. Pins the exact ask (target, action, bounds) so a review reports without editing, a fix or feature changes only what was asked with no unrequested dependency, refactor, or extra file, a draft is not sent, and a generic mechanism waits for approval of its design. Also use whenever the user says stop, too much, out of scope, or only do X, even when phrased as a question. Skip only plain questions about what code does and calculations."
 ---
 
 # Stay in scope
@@ -14,5 +14,19 @@ Use this at the start of a request to pin what was asked, and again when work ma
 5. Preserve verb boundaries: draft does not authorize sending, review or diagnosis does not authorize fixes, planning does not authorize execution, and one artifact does not authorize changes to its collection.
 6. Read broadly when context requires it. Keep writes, external actions, and side effects inside the envelope.
 7. Resolve facts with read-only inspection. Ask one concise question before mutation only when two plausible readings would change the envelope.
+
+## Generic mechanisms need an approved design
+
+A generic mechanism decides cases the user did not name: a generalized filter, a blanket classification or rule, a catch-all handler, a heuristic, a reusable framework. Before building one, or widening a specific fix into one, show its technical design:
+
+- **Matches:** exactly what it acts on, and how it decides.
+- **Omits:** what it leaves out, hides or drops, and what it deliberately does not cover.
+- **Examples:** real cases it catches, cases it lets through, and the closest calls.
+- **Failure modes:** what a wrong match or a miss costs, how anyone would notice, and how to undo it.
+- **Acceptance criteria:** the checks that prove it does this and nothing more.
+
+Then ask the user to approve that design, and make no edit that implements it until they explicitly do. Approval of the scope, the outcome, a plan's effort level or the merge is not approval of the design, and a stand-in cannot give it. A request that asks for the mechanism, even one that says to go ahead, came before the design, so it does not approve it either. An explicit approval of a design the user already saw, in this conversation or an earlier one, does count; if what the design matches or omits has changed since, ask again. When nobody can answer, deliver the design and the question.
+
+A request that names its cases is specific, such as "hide messages from this address" or "fix this crash", and still runs end to end without this step. Solve the named cases only, and offer a general version as a follow-up.
 
 Invoking this skill does not authorize a mutation, send, fix, implementation, or expansion by itself.
