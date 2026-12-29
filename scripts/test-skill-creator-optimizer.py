@@ -232,6 +232,12 @@ def check_inconclusive_loop():
         page = generate_report.generate_html(output, skill_name="fixture")
         assert "score-bad" not in page.split("<tbody>")[1] and 'class="best-row"' not in page
 
+    # Reports saved before the train_* fields existed still highlight their best iteration.
+    old = [{"iteration": n, "description": f"d{n}", "passed": n - 1, "total": 1, "results": [row("q", n == 2)]} for n in (1, 2)]
+    page = generate_report.generate_html({"history": old, "holdout": 0}, skill_name="fixture")
+    best = page.split('class="best-row"')
+    assert len(best) == 2 and "d2" in best[1].split("</tr>")[0], "an older report highlighted the wrong iteration"
+
     mixed = results(row("slow", None), row("missed", False))
     with patch.object(improve_description, "_call_claude", return_value="<new_description>Better</new_description>") as call:
         improve_description.improve_description("fixture", "Do it.", "Synthetic fixture", mixed,
@@ -252,7 +258,9 @@ def check_descriptions():
             parsed = utils.parse_skill_md(root)[:2]
             assert parsed == ("fixture", "Use it here."), (form, parsed)
         for form, text in ((">\n  Use when the user says \"run\"", 'Use when the user says "run"'), ("Use for 'run'", "Use for 'run'"),
-                           ("'Use it'", "Use it")):
+                           ("'Use it'", "Use it"), ("Use it.\n  # A note", "Use it."), ("Use it. # A note", "Use it."),
+                           ("\n  # A note\n  Use it.", "Use it."), ("Fix C# and issue#1", "Fix C# and issue#1"),
+                           ('"Use it\n  # here"', "Use it # here"), (">\n  Use it\n  # here", "Use it # here")):
             (root / "SKILL.md").write_text(f"---\nname: fixture\ndescription: {form}\n---\nDo it.\n")
             assert utils.parse_skill_md(root)[1] == text, (form, utils.parse_skill_md(root)[1])
 

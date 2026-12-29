@@ -42,8 +42,9 @@ proven on its target, with a rollback path. Full end-to-end runtime behavior rem
 records the tradeoffs its owner has confirmed. Each keeps one page in the project.
 `create-plan` reads the principles at every effort level and the goals from `medium`
 up, and `research` checks new ideas against them.
-`research` may run a small experiment in a scratch directory; it never installs
-anything or touches production, shared systems or accounts.
+`research` reads internal documents, tickets and chat without changing them. It may
+run a small experiment in a scratch directory; its experiments never install anything
+or touch production, shared systems or accounts.
 
 `create-plan` picks an effort level first: `trivial`, `small`, `medium` or
 `large`. It sets how much research, grilling and plan detail the task gets. A
@@ -51,7 +52,8 @@ small, well-understood bug gets no research or grill, only a short plan with a
 reproduction, a red test and the smallest fix. A `medium` task gets scoped
 research and at most two grill waves. Plan review counts only blockers and majors against the
 acceptance criteria, later rounds verify earlier fixes, and edge cases become
-follow-ups. The plan records a time budget; past it, `create-plan` and
+follow-ups. When a review finds the task is larger, the research and grill for the
+higher level run before the next draft, and approval keeps the highest level reached. The plan records a time budget; past it, `create-plan` and
 `execute-task-end-to-end` ask whether to continue, cut to the smallest fix, or stop.
 Cutting scope stays with you, even in autonomous mode.
 

@@ -115,7 +115,7 @@ for token in [
     "With merge authority, continue immediately to step 6",
     "Recheck every `MERGE READY` condition immediately before merging",
     "Never bypass checks or branch protection, and never enable auto-merge",
-    "on an undocumented host show the capability mapping, label it untested and obtain confirmation before step 5 starts monitoring",
+    "on an undocumented host show the capability mapping, label it untested and obtain confirmation before starting",
     "discover existing owners and watches for the exact PR",
     "including standalone babysitters, delegated writers and pending launches",
     "Read every page of relevant ownership records",

@@ -13,7 +13,7 @@ loops:
     until: reresearch.ready == true
     max_rounds: 4
   plan-rounds:
-    nodes: [draft, plan-review]
+    nodes: [effort-gate, draft, plan-review]
     until: plan-review.clean == true
     max_rounds: 5
   review-rounds:
@@ -64,17 +64,32 @@ nodes:
       raise the effort to large: say so in notes and keep asking.
       Return JSON {"ready":true|false,"questions":["<next wave, at most 4>"],"notes":"<updated brief and ledger>"}.
     out: [ready, questions, notes]
+  effort-gate:
+    in:
+      - "${size.effort}"
+      - "${reresearch.notes}"
+    parent: |
+      Levels so far: ${size.effort}, ${prev.effort-gate.effort}, ${prev.plan-review.effort}, and any raise the reresearch notes record.
+      effort is the highest of them. Ignore null, and count anything else that is not one of create-plan's four levels as
+      large. Once raised, it stays raised: never return a lower one.
+      When the last plan review raised it to medium or large, first run the research and the grill that
+      $srulik-toolkit:create-plan requires at the new level (steps 1-7) with the owner or the autonomous stand-in, until
+      its readiness gate passes, and put the result in notes. Otherwise do no other work.
+      Keep these earlier notes in notes: ${prev.effort-gate.notes}
+      Return JSON {"effort":"trivial|small|medium|large","notes":"<research and answers for a raised level, or empty>"}.
+    out: [effort, notes]
   draft:
     kind: architecture
     pick: { tier: strong }
     in:
       - "${reresearch.notes}"
       - "${size.notes}"
+      - "${effort-gate.notes}"
     agent: |
-      Effort: ${size.effort}, budget ${size.budget} minutes. Write the plan at that level as $srulik-toolkit:create-plan's
-      Effort section says: below medium from the size notes, otherwise by create-plan steps 8-9 at the level's depth.
+      Effort: ${effort-gate.effort}, budget ${size.budget} minutes. Write the plan at that level as $srulik-toolkit:create-plan's
+      Effort section says: below medium from the size notes, otherwise from the research and grill notes by create-plan
+      steps 8-9 at the level's depth.
       Write the plan to a file under the run directory.
-      When the last review raised the effort, write the plan at that level instead: ${prev.plan-review.effort}
       Previous draft, if any: ${prev.plan-review.plan_file}. Review findings to fix, if any: ${prev.plan-review.findings}
       Split the work into tasks; a task that needs another's code names it in after.
       Return JSON {"plan_file":"<absolute path>"}.
@@ -84,7 +99,7 @@ nodes:
     pick: { tier: strong, differ_from: draft }
     in: ${draft.plan_file}
     agent: |
-      Effort: ${size.effort}. Review the plan against its level's shape in $srulik-toolkit:create-plan's Effort section.
+      Effort: ${effort-gate.effort}. Review the plan against its level's shape in $srulik-toolkit:create-plan's Effort section.
       Below medium, the full template, skill handoff and grill gates do not apply; otherwise review it as create-plan
       step 10 and references/quality-gates.md describe, for the sections its level requires.
       Findings are only blockers and majors that stop the plan from meeting its acceptance criteria. Put rare edge
@@ -92,8 +107,9 @@ nodes:
       Earlier findings: ${prev.plan-review.findings}. When there are earlier findings, verify each fix and raise a
       new finding only if it is a blocker. Carry these earlier follow-ups into followups: ${prev.plan-review.followups}
       clean is true only when the review finds zero actionable comments.
-      effort is the level whose conditions the reviewed plan actually meets, never below ${size.effort}. When it is higher
-      than the level the plan was written at, that is an actionable finding.
+      effort is the level whose conditions the reviewed plan actually meets, never below ${effort-gate.effort}. When it is
+      higher, that is an actionable finding and clean is false, so the next round can do the planning that level needs.
+      A higher effort with clean true is a failed result: retry this node.
       hosted is false only when no hosted Git repository applies, as execute-task-end-to-end's No Git hosting section says.
       When the plan splits the work into several PRs, such as waves, tasks lists only the first PR's tasks; continue
       runs each later PR as its own nested run, after the steps the plan orders before it.
@@ -107,8 +123,8 @@ nodes:
       - "${plan-review.effort}"
     parent: |
       Effort is the higher of ${size.effort} and ${plan-review.effort}; anything that is not one of create-plan's four levels
-      counts as large. At trivial or small, the request already authorizes execution and the merge, except for
-      research or design work. For that work, and at medium or large, show the owner the plan at ${plan-review.plan_file},
+      counts as large. When an earlier plan-review or effort-gate result in this run was higher, use that one.
+      At trivial or small, the request already authorizes execution and the merge, except for research or design work. For that work, and at medium or large, show the owner the plan at ${plan-review.plan_file},
       say that it ends in a merge, and get their agreement unless they already gave it knowing that. In autonomous mode
       the stand-in can agree to the plan, never to the merge.
       If the owner declines, report this task failed with final true, which stops the run.

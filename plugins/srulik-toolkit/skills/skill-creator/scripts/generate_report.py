@@ -202,7 +202,8 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
     # Find best iteration for highlighting
     kind = "test" if test_queries else "train"
     scored = [h for h in history if (h.get(f"{kind}_inconclusive") or 0) < (h.get(f"{kind}_total") or 1)]
-    best_iter = max(scored, key=lambda h: h.get(f"{kind}_passed") or 0).get("iteration") if scored else None
+    # Older histories hold the train score in "passed"
+    best_iter = max(scored, key=lambda h: h.get(f"{kind}_passed", h.get("passed") if kind == "train" else 0) or 0).get("iteration") if scored else None
 
     # Add rows for each iteration
     for h in history:
