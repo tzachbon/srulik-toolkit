@@ -182,6 +182,16 @@ module.exports = {
       /loops\.lp: max_rounds must be an integer from 1 to 20/);
     assert.throws(() => check({ ...base, loops: { lp: { nodes: ['a'], until: 'a.stop == true', max_rounds: 2 } }, nodes: { a: { agent: 'a' } } }),
       /loops\.lp: until field "stop" must be listed in a's out/);
+    // until may also require a field of its node to equal a field of another single node in the loop
+    const both = (until, nodes = {}) => check({ name: 'c', limits: { max_agents: 9 }, loops: { lp: { nodes: ['a', 'b'], until, max_rounds: 2 } },
+      nodes: { a: { agent: 'a', out: ['level'] }, b: { agent: 'b', needs: ['a'], out: ['stop', 'level'] }, z: { agent: 'z', needs: ['b'], out: ['level'] }, ...nodes } });
+    both('b.stop == true and b.level == a.level');
+    assert.deepEqual(both('b.stop == "x and y"').loops.lp.until.literal, 'x and y');
+    assert.throws(() => both('b.stop == true and a.level == b.level'), /loops\.lp: until must be node\.field == literal/);
+    assert.throws(() => both('b.stop == true and b.level == z.level'), /loops\.lp: until node z must be in the loop/);
+    assert.throws(() => both('b.stop == true and b.level == a.nope'), /loops\.lp: until field "nope" must be listed in a's out/);
+    assert.throws(() => both('b.stop == true and b.nope == a.level'), /loops\.lp: until field "nope" must be listed in b's out/);
+    assert.throws(() => both('b.stop == true and b.level == a.level', { a: { agent: 'a', for_each: [1, 2], out: ['level'] } }), /loops\.lp: until node a must be a single instance/);
     assert.throws(() => check({ ...base, loops: { lp: { nodes: ['a'], until: 'b.stop == true', max_rounds: 2 } }, nodes: { a: { agent: 'a' }, b: { agent: 'b', out: ['stop'] } } }),
       /loops\.lp: until node b must be in the loop/);
   },

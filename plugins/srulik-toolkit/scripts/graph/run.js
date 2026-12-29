@@ -136,10 +136,11 @@ function decideLoops(spec, dir, s) {
   let changed = false;
   for (const [L, loop] of Object.entries(spec.loops)) {
     if (L in s.loopExit || !loop.nodes.every(n => settled(s, n))) continue;
-    const round = s.round[L] ?? 1; const { node: u, field, literal } = loop.until;
+    const round = s.round[L] ?? 1; const { node: u, field, literal, same } = loop.until;
     const exit = survivors(s, u)[0];
+    const holds = exit && exit.result[field] === literal && (!same || exit.result[same.field] === survivors(s, same.node)[0]?.result[same.as]);
     const need = loop.nodes.filter(n => isAgent(spec.nodes[n])).reduce((t, n) => t + staticCount(spec.nodes[n]), 0);
-    const reason = loop.nodes.every(n => n in s.skipped) ? 'skipped' : impossible(s, u) ? 'failed' : exit && exit.result[field] === literal ? 'until' : round >= loop.max_rounds ? 'max_rounds'
+    const reason = loop.nodes.every(n => n in s.skipped) ? 'skipped' : impossible(s, u) ? 'failed' : holds ? 'until' : round >= loop.max_rounds ? 'max_rounds'
       : usedAgents(spec, s) + need + reserved(spec, s, n => spec.loopOf[n] === L) > spec.limits.max_agents ? 'cap' : null;
     emit(dir, s, reason ? { type: 'loop-exit', loop: L, round, reason } : { type: 'round', loop: L, round: round + 1 });
     changed = true;

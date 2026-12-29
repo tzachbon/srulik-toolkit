@@ -14,7 +14,7 @@ loops:
     max_rounds: 4
   plan-rounds:
     nodes: [effort-gate, draft, plan-review]
-    until: plan-review.clean == true
+    until: plan-review.clean == true and plan-review.effort == effort-gate.effort
     max_rounds: 5
   review-rounds:
     nodes: [review, verify, post, fix]
@@ -109,7 +109,7 @@ nodes:
       clean is true only when the review finds zero actionable comments.
       effort is the level whose conditions the reviewed plan actually meets, never below ${effort-gate.effort}. When it is
       higher, that is an actionable finding and clean is false, so the next round can do the planning that level needs.
-      A higher effort with clean true is a failed result: retry this node.
+      The loop ends only when clean is true and effort is ${effort-gate.effort}.
       hosted is false only when no hosted Git repository applies, as execute-task-end-to-end's No Git hosting section says.
       When the plan splits the work into several PRs, such as waves, tasks lists only the first PR's tasks; continue
       runs each later PR as its own nested run, after the steps the plan orders before it.
@@ -122,8 +122,8 @@ nodes:
       - "${plan-review.hosted}"
       - "${plan-review.effort}"
     parent: |
-      Effort is the higher of ${size.effort} and ${plan-review.effort}; anything that is not one of create-plan's four levels
-      counts as large. When an earlier plan-review or effort-gate result in this run was higher, use that one.
+      Effort is ${plan-review.effort}, the highest level planning reached. Anything that is not one of create-plan's four
+      levels counts as large.
       At trivial or small, the request already authorizes execution and the merge, except for research or design work. For that work, and at medium or large, show the owner the plan at ${plan-review.plan_file},
       say that it ends in a merge, and get their agreement unless they already gave it knowing that. In autonomous mode
       the stand-in can agree to the plan, never to the merge.

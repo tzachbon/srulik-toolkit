@@ -33,18 +33,20 @@ def parse_skill_md(skill_path: Path) -> tuple[str, str, str]:
         if line.startswith("name:"):
             name = line[len("name:"):].strip().strip('"').strip("'")
         elif line.startswith("description:"):
-            value = line[len("description:"):].strip()
-            # A block indicator (>, |, >-, |+ ...) starts the text on the next line; any form may continue on indented or blank lines
-            block = re.fullmatch(r"[>|][0-9+-]*(?:\s+#.*)?", value)
-            parts = [] if block else [value]
+            # The text may start on this line or, after blank and comment lines, on an indented one
+            parts = [line[len("description:"):].strip()]
             while i + 1 < len(frontmatter_lines) and (not frontmatter_lines[i + 1].strip() or frontmatter_lines[i + 1][0] in " \t"):
                 i += 1
                 parts.append(frontmatter_lines[i].strip())
-            description = " ".join(filter(None, parts))
-            if not block:
-                # In quotes a # is text. Otherwise one that starts a line or follows a space starts a comment.
-                quoted = re.fullmatch(r"""(["'])(.*?)\1(?:\s+#.*)?""", description)
-                description = quoted[2] if quoted else " ".join(filter(None, (re.sub(r"(?:^|\s+)#.*", "", part) for part in parts)))
+            while parts and (not parts[0] or parts[0].startswith("#")):
+                parts.pop(0)
+            text = " ".join(filter(None, parts))
+            if parts and re.fullmatch(r"[>|][0-9+-]*(?:\s+#.*)?", parts[0]):  # block text, where a # is text
+                description = " ".join(filter(None, parts[1:]))
+            elif quoted := re.fullmatch(r"""(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")(?:\s+#.*)?""", text):
+                description = quoted[1].replace("''", "'") if quoted[1] is not None else re.sub(r'\\(["\\/])', r"\1", quoted[2])
+            else:
+                description = " ".join(filter(None, (re.sub(r"(?:^|\s+)#.*", "", part) for part in parts)))
         i += 1
 
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or len(name) > 64:

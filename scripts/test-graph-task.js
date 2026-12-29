@@ -3,10 +3,9 @@
 const { assert, readFileSync, join, temp, mod, log } = require('./graph-fixtures.js');
 const { drive, events, TASK_YAML } = require('./graph-flow-helpers.js');
 
-// what the effort gate and the plan review do when they follow their prompts: neither returns a level below one already reached
-const highest = text => { const levels = ['trivial', 'small', 'medium', 'large']; return levels[Math.max(...text.split(', ').map(l => levels.indexOf(l)))]; };
-const effortGate = t => ({ effort: highest(/Levels so far: (.*), and any raise/.exec(t.prompt)[1]), notes: `gate-notes-${t.round}` });
-const reviewed = (t, effort) => highest(`${/never below (\w+)\./.exec(t.prompt)[1]}, ${effort}`);
+// what the orchestrator does in the effort gate: it keeps the highest level reached. Plan-review answers stay raw.
+const LEVELS = ['trivial', 'small', 'medium', 'large'];
+const effortGate = t => ({ effort: LEVELS[Math.max(.../Levels so far: (.*), and any raise/.exec(t.prompt)[1].split(', ').map(l => LEVELS.indexOf(l)))], notes: `gate-notes-${t.round}` });
 
 module.exports = {
   // the bundled task graph walks a task with and without Git hosting
@@ -22,7 +21,7 @@ module.exports = {
           case 'grill': return { answers: 'a' };
           case 'reresearch': return { ready: true, questions: [], notes: 'n' };
           case 'draft': return { plan_file: `/p${t.round}` };
-          case 'plan-review': { const p = plan[planRound++]; return { ...p, effort: reviewed(t, p.effort ?? opts.effort ?? 'large'), findings: [], followups: [], hosted }; }
+          case 'plan-review': { const p = plan[planRound++]; return { ...p, effort: p.effort ?? opts.effort ?? 'large', findings: [], followups: [], hosted }; }
           case 'effort-gate': return effortGate(t);
           case 'approve': return { merge: true };
           case 'issue': return { url: 'u' };
@@ -113,28 +112,34 @@ module.exports = {
       return t => { if (t.node === 'draft') draftPrompt = t.prompt; if (t.node === 'approve') approvePrompt = t.prompt; return a(t); }; })(), { request: 'r' });
     assert.match(draftPrompt, /Effort: small, budget 60 minutes\. Write the plan at that level/);
     // approve carries the effort, which decides whether the request already authorizes the merge
-    assert.match(approvePrompt, /Effort is the higher of small and small[^]*At trivial or small, the request already authorizes execution and the merge/);
-    // a review that finds a small task is larger sends it back through the gate, which plans at the new level before the
-    // next draft. A later lower review cannot undo the raise, and approval gets the highest level
-    for (const levels of [['large', 'large'], ['large', 'small'], ['medium', 'large', 'small']]) {
-      const raised = temp('graph-'); const prompts = {}; const order = [];
-      const plans = levels.map((effort, i) => ({ clean: i === levels.length - 1, effort, plan_file: '/p1', tasks: [{ id: 't1' }] }));
-      drive(spec, raised, (() => { const a = answers(true, plans, [{ clean: true, decided: [] }], () => [], { effort: 'small' });
-        return t => { const id = `${t.node}.${t.round ?? 1}`; order.push(id); prompts[id] = t; return a(t); }; })(), { request: 'r' });
-      const last = levels.length;
+    assert.match(approvePrompt, /Effort is small[^]*At trivial or small, the request already authorizes execution and the merge/);
+    // the plan loop ends only when a clean review's effort equals the gate's level. A review that raises the level goes back
+    // through the gate even when it says clean, and a later lower review can neither end the loop nor undo the raise
+    const walkLevels = (effort, levels) => {
+      const dir = temp('graph-'); const prompts = {}; const order = []; let n = 0;
+      const a = answers(true, [], [{ clean: true, decided: [] }], () => [], { effort });
+      drive(spec, dir, t => { const id = `${t.node}.${t.round ?? 1}`; order.push(id); prompts[id] = t;
+        return t.node === 'plan-review' ? { clean: true, effort: levels[Math.min(n++, levels.length - 1)], findings: [], followups: [], plan_file: '/p1', hosted: true, tasks: [{ id: 't1' }] } : a(t); }, { request: 'r' });
+      return { dir, prompts, order, exit: events(dir, 'loop-exit').find(e => e.loop === 'plan-rounds') };
+    };
+    for (const levels of [['large', 'large'], ['large', 'small', 'large'], ['medium', 'large', 'large']]) {
+      const { dir, prompts, order, exit } = walkLevels('small', levels);
+      assert.deepEqual([exit.reason, exit.round], ['until', levels.length], `${levels}: approval waits until the review agrees with the level reached`);
       assert.ok(order.indexOf('effort-gate.2') > order.indexOf('plan-review.1') && order.indexOf('draft.2') > order.indexOf('effort-gate.2'), `${levels}: the raised level is planned before the next draft`);
       assert.match(prompts['effort-gate.2'].prompt, new RegExp(`Levels so far: small, small, ${levels[0]},[^]*run the research and the grill`));
       assert.match(prompts['draft.2'].prompt, new RegExp(`Effort: ${levels[0]}, budget 60`), 'the next draft is written at the raised level');
       assert.match(JSON.stringify(prompts['draft.2'].input), /gate-notes-2/, 'the next draft gets the raised level\'s research and answers');
-      assert.match(prompts[`plan-review.${last}`].prompt, /Effort: large\.[^]*never below large\./, `${levels}: the last review has the highest level as its floor`);
-      assert.match(prompts['approve.1'].prompt, /Effort is the higher of small and large/, `${levels}: approval keeps the highest level`);
-      assert.equal(status(spec, raised).state, 'done');
+      assert.match(prompts[`plan-review.${levels.length}`].prompt, /Effort: large\.[^]*never below large\./);
+      assert.match(prompts['approve.1'].prompt, /Effort is large/, `${levels}: approval gets the highest level`);
+      assert.equal(status(spec, dir).state, 'done');
     }
-    // a review cannot lower the first estimate and restore routine authority
-    const lowered = temp('graph-'); let loweredPrompt;
-    drive(spec, lowered, (() => { const a = answers(true, [{ ...one[0], effort: 'small' }], [{ clean: true, decided: [] }], () => [], { effort: 'large' });
-      return t => { if (t.node === 'approve') loweredPrompt = t.prompt; return a(t); }; })(), { request: 'r' });
-    assert.match(loweredPrompt, /Effort is the higher of large and large/);
+    // a review that never agrees stops the run before approval, whether the level came from sizing or from a review
+    for (const [effort, levels] of [['large', ['small']], ['small', ['large', 'small']]]) {
+      const { dir, order, exit } = walkLevels(effort, levels);
+      assert.equal(exit.reason, 'max_rounds');
+      assert.ok(!order.includes('approve.1'), 'no approval without agreement on the level');
+      assert.equal(status(spec, dir).state, 'blocked');
+    }
     // medium effort keeps research and the grill, and the reresearch prompt carries the two-wave limit
     const medium = temp('graph-'); let rePrompt;
     drive(spec, medium, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { effort: 'medium' });

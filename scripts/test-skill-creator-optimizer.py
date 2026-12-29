@@ -260,7 +260,10 @@ def check_descriptions():
         for form, text in ((">\n  Use when the user says \"run\"", 'Use when the user says "run"'), ("Use for 'run'", "Use for 'run'"),
                            ("'Use it'", "Use it"), ("Use it.\n  # A note", "Use it."), ("Use it. # A note", "Use it."),
                            ("\n  # A note\n  Use it.", "Use it."), ("Fix C# and issue#1", "Fix C# and issue#1"),
-                           ('"Use it\n  # here"', "Use it # here"), (">\n  Use it\n  # here", "Use it # here")):
+                           ('"Use it\n  # here"', "Use it # here"), (">\n  Use it\n  # here", "Use it # here"),
+                           ("'Type ''run'' #123 to start'", "Type 'run' #123 to start"), ("'Use it' # it's a note", "Use it"),
+                           ('"Say \\"go\\" #1" # A note', 'Say "go" #1'), ("# A note\n  'Use it # here'", "Use it # here"),
+                           ("\n  # A note\n  >-\n  Use it\n  # here", "Use it # here")):
             (root / "SKILL.md").write_text(f"---\nname: fixture\ndescription: {form}\n---\nDo it.\n")
             assert utils.parse_skill_md(root)[1] == text, (form, utils.parse_skill_md(root)[1])
 

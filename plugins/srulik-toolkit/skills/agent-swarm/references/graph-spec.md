@@ -84,6 +84,7 @@ loops:
 The listed nodes repeat as one round. `check` requires:
 - no node outside the group lies on a path between two group nodes;
 - the `until` node is in the group, single-instance, with its field in `out`, and is the only group node with dependents outside the group;
+- `until` is `node.field == literal`. It may add `and node.field == other.field`, which also requires a field of the `until` node to equal a field of another single-instance node in the group. Use it when a later node must agree with an earlier one before the loop ends;
 - each node is in at most one loop, and `max_rounds` is an integer from 1 to 20;
 - `prev` refs stay inside one loop;
 - no two loops wait on each other's exit through their nodes' dependencies, directly or through nodes outside any loop.
