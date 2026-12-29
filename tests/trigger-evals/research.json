@@ -1,0 +1,10 @@
+[
+  {"query": "Someone asked for Redis here, is it actually worth it for us?", "should_trigger": true},
+  {"query": "how does auth work across the gateway and the three services", "should_trigger": true},
+  {"query": "What is the current rate limit on the search API? don't guess", "should_trigger": true},
+  {"query": "Compare the two date libraries we could switch to", "should_trigger": true},
+  {"query": "What port is set in config.json?", "should_trigger": false, "instead": "none"},
+  {"query": "Tell me the story of how this repo got its plugin system", "should_trigger": false, "instead": "tour"},
+  {"query": "Write the migration plan we agreed on", "should_trigger": false, "instead": "create-plan"},
+  {"query": "How will we know the importer is getting better over time?", "should_trigger": false, "instead": "project-goals"}
+]

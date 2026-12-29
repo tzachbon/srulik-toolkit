@@ -1,6 +1,6 @@
 ---
 name: create-plan
-description: Create detailed, comprehensive, execution-ready plans for engineering, architecture, research, reviews, migrations, investigations, operations, strategy, decisions, and other multi-step work. Use when the user asks to create, write, improve, pressure-test, decompose, or validate a plan before execution. Pick an effort level (trivial, small, medium, large) first; it sets how much research, grilling, and detail follow. Research available context, run an adaptive grilling loop from medium effort up to resolve consequential ambiguity, re-research evidence exposed by the grill, repeat until readiness gates pass, then draft, review, and revise until no actionable review comments remain within the agreed scope. Produce a self-contained plan with decisions, dependencies, risks, validation, acceptance criteria, and explicit skill handoffs.
+description: Research and write an execution-ready plan sized to the task, without carrying it out. Use when the user asks to plan, scope, break down, decompose, pressure-test or validate multi-step work of any discipline before it starts, or to improve an existing plan. Resolves open decisions with the user, then reviews the plan until no actionable comments remain. To carry out an approved plan use `implement-plan`. For a question that only needs evidence use `research`.
 metadata:
   skill-type: planning
 ---

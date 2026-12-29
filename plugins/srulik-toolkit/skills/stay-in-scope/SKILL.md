@@ -5,7 +5,7 @@ description: "Load this first, before any Read, Edit, Bash, or reply, on every r
 
 # Stay in scope
 
-Use this as a manual recovery command when work may be drifting.
+Use this at the start of a request to pin what was asked, and again when work may be drifting or the user says stop.
 
 1. State the active scope envelope in one compact line: target, action, bounds, deliverable, and stop condition.
 2. Use the narrowest clear reading. An explicit broad request remains broad.

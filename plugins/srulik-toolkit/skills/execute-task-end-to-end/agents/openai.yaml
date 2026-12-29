@@ -1,5 +1,5 @@
 interface:
   display_name: "Execute Task End to End"
-  short_description: "Drive a task's PR to MERGE READY or authorized MERGED"
+  short_description: "Take a clear task from request to a merged PR"
 policy:
   allow_implicit_invocation: true

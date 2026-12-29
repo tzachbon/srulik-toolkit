@@ -102,9 +102,12 @@ nodes:
       - "${plan-review.plan_file}"
       - "${plan-review.hosted}"
     parent: |
-      Show the owner the plan at ${plan-review.plan_file} and confirm execution, unless the request already authorized it.
+      Effort is ${size.effort}. At trivial or small, the request already authorizes execution and the merge. At medium or
+      large, and for research or design work, show the owner the plan at ${plan-review.plan_file}, say that it ends in a
+      merge, and get their agreement unless they already gave it.
       If the owner declines, report this task failed with final true, which stops the run.
-      merge is true only when the owner explicitly authorized merging this task's PR.
+      merge follows execute-task-end-to-end's Merge authority: true for a routine task or an agreed plan, and false when
+      the owner or a repository instruction withholds merging, or when only a stand-in agreed.
       Return JSON {"merge":true|false}.
     out: [merge]
   issue:

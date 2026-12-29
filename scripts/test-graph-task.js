@@ -102,10 +102,12 @@ module.exports = {
     assert.equal(events(small, 'loop-exit').find(e => e.loop === 'grill-rounds')?.reason, 'skipped');
     for (const node of ['draft', 'implement', 'pr', 'recap']) assert.ok(dispatched(small).includes(node), `${node} runs at small effort`);
     assert.equal(status(spec, small).state, 'done');
-    const replay = temp('graph-'); let draftPrompt;
+    const replay = temp('graph-'); let draftPrompt, approvePrompt;
     drive(spec, replay, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { effort: 'small' });
-      return t => { if (t.node === 'draft') draftPrompt = t.prompt; return a(t); }; })(), { request: 'r' });
+      return t => { if (t.node === 'draft') draftPrompt = t.prompt; if (t.node === 'approve') approvePrompt = t.prompt; return a(t); }; })(), { request: 'r' });
     assert.match(draftPrompt, /Effort: small, budget 60 minutes\. Write the plan at that level/);
+    // approve carries the effort, which decides whether the request already authorizes the merge
+    assert.match(approvePrompt, /Effort is small\. At trivial or small, the request already authorizes execution and the merge/);
     // medium effort keeps research and the grill, and the reresearch prompt carries the two-wave limit
     const medium = temp('graph-'); let rePrompt;
     drive(spec, medium, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { effort: 'medium' });

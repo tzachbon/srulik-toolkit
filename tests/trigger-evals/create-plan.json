@@ -1,0 +1,8 @@
+[
+  {"query": "Break the auth migration into steps before we touch anything", "should_trigger": true},
+  {"query": "poke holes in this rollout plan and tighten it", "should_trigger": true},
+  {"query": "Scope what it would take to support offline mode", "should_trigger": true},
+  {"query": "The plan in docs/offline.md is approved, start building it", "should_trigger": false, "instead": "implement-plan"},
+  {"query": "Which of these two queue libraries handles retries better?", "should_trigger": false, "instead": "research"},
+  {"query": "Fix the off-by-one in the pager", "should_trigger": false, "instead": "execute-task-end-to-end"}
+]

@@ -1,6 +1,6 @@
 ---
 name: show-me
-description: Help the user understand the current topic visually with concise diagrams, code-shape sketches, and focused HTML artifacts.
+description: Explain the current topic visually with a concise diagram, code-shape sketch or focused HTML page. Use when the user asks to see, draw, diagram, visualize or map something, or is still confused after a text explanation of a flow, structure or comparison. For how something evolved use `tour`. For judging an existing interface use `ui-ux-review`.
 ---
 
 Help the user understand the current topic of conversation visually. Skip the preamble and keep prose brief. Pick the smallest view that makes the key point clear.

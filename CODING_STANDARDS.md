@@ -14,11 +14,16 @@ Some older skills still name Claude Code or Codex directly; move that text into 
 
 | Stage | Skills | Add here when a skill or utility |
 | --- | --- | --- |
-| Understand and plan | `can-you-help`, `to-project`, `research`, `tour`, `show-me`, `recap`, `handoff`, `refresh`, `define-goal`, `create-plan`, `keep-it-simple` | clarifies a request or produces a decision or plan |
+| Understand and plan | `can-you-help`, `to-project`, `research`, `tour`, `show-me`, `recap`, `handoff`, `refresh`, `define-goal`, `project-goals`, `design-principles`, `create-plan`, `keep-it-simple` | clarifies a request or produces a decision or plan |
 | Implement | `implement-plan`, `execute-task-end-to-end`, `skill-creator`, `tdd`, `agent-swarm`, `stay-in-scope` | executes an approved plan or keeps execution on track |
 | Verify and ship | `make-it-verifiable`, `review-pro-max`, `ui-ux-review`, `create-pr`, `pr-babysit`, `fix-ci`, `resolving-merge-conflicts`, `stop-slop`, `no-prose`, `principle-encode-lessons-in-structure`, `retro` | checks, publishes, or maintains the result |
 
 Prefer extending an existing skill over adding a new one. A new skill needs a distinct trigger, a handoff to its neighbors in this flow, and a row in the README's skill table.
+
+A description says what the skill does, when to use it, and which neighbor to use instead when
+two could match. When you change one, update its prompts in
+[`tests/trigger-evals/`](tests/trigger-evals/): requests that should load the skill, and near misses
+with the skill that should load instead.
 
 Skill creation or editing follows [`skill-creator`](plugins/srulik-toolkit/skills/skill-creator/SKILL.md)
 through `create-plan` and `implement-plan`, including small changes. An already

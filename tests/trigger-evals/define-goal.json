@@ -1,0 +1,8 @@
+[
+  {"query": "Define a goal for this task so you can keep going overnight", "should_trigger": true},
+  {"query": "set a goal for the migration run before I leave", "should_trigger": true},
+  {"query": "Draft only: write a goal for fixing the CSV exports", "should_trigger": true},
+  {"query": "What should success look like for this product as a whole?", "should_trigger": false, "instead": "project-goals"},
+  {"query": "Write a step-by-step plan for the CSV fix", "should_trigger": false, "instead": "create-plan"},
+  {"query": "Fix the CSV exports", "should_trigger": false, "instead": "execute-task-end-to-end"}
+]

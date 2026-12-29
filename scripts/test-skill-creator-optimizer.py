@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 SKILL = Path(__file__).resolve().parents[1] / "plugins/srulik-toolkit/skills/skill-creator"
 sys.path.insert(0, str(SKILL))
-from scripts import run_eval, run_loop
+from scripts import generate_report, improve_description, run_eval, run_loop
 
 
 def check_triggers():
@@ -29,6 +29,11 @@ from pathlib import Path
 Path("pid").write_text(str(os.getpid()))
 name = next(Path(".claude/commands").glob("*.md")).stem
 mode = sys.argv[sys.argv.index("-p") + 1]
+if mode.startswith("sequence:"):  # one listed mode per run, in order
+    counter = Path("runs")
+    done = int(counter.read_text()) if counter.exists() else 0
+    counter.write_text(str(done + 1))
+    mode = mode.split(":")[1].split(",")[done]
 def emit(value):
     print(json.dumps(value), flush=True)
 def tool(name, value):
@@ -49,6 +54,15 @@ elif mode == "assistant-later":
     assistant([read])
     assistant([tool("Bash", {"command":"pwd"})])
     assistant([target])
+elif mode == "installed-assistant":
+    assistant([tool("Skill", {"skill":"some-plugin:fixture"})])
+elif mode == "installed-read":
+    assistant([tool("Read", {"file_path":"/plugins/some-plugin/skills/fixture/SKILL.md"})])
+elif mode == "installed-stream":
+    block("Skill", {"skill":"fixture"})
+elif mode == "similar-name":
+    block("Skill", {"skill":"some-plugin:fixture-extra"})
+    assistant([tool("Skill", {"skill":"my-fixture"}), tool("Read", {"file_path":"docs/fixture/README.md"})])
 elif mode.startswith("stream-"):
     block("Bash", {"command":"pwd"})
     block("Read", {"file_path":"README.md"})
@@ -71,6 +85,7 @@ time.sleep(10)
         failures = []
         with patch.dict(os.environ, {"PATH": str(binary) + os.pathsep + os.environ["PATH"]}):
             for mode in ("assistant-same-message", "assistant-later", "stream-skill", "stream-read",
+                         "installed-assistant", "installed-read", "installed-stream", "similar-name",
                          "stream-unrelated", "unrelated", "error", "eof", "timeout"):
                 started = time.monotonic()
                 try:
@@ -83,7 +98,9 @@ time.sleep(10)
                             raise AssertionError("unknown outcome was scored as a non-trigger")
                     else:
                         actual = run_eval.run_single_query(mode, "fixture", "Synthetic fixture", 1, str(root))
-                        expected = mode in ("assistant-same-message", "assistant-later", "stream-skill", "stream-read")
+                        expected = ("installed" if mode.startswith("installed-") else "candidate"
+                                    if mode in ("assistant-same-message", "assistant-later", "stream-skill", "stream-read")
+                                    else "none")
                         assert actual == expected, f"expected {expected}, got {actual}"
                     assert time.monotonic() - started < 3, "observation or cleanup exceeded its bound"
                 except AssertionError as error:
@@ -96,6 +113,78 @@ time.sleep(10)
                 else:
                     raise AssertionError("owned fake process survived cleanup")
         assert not failures, "; ".join(failures)
+        with patch.dict(os.environ, {"PATH": str(binary) + os.pathsep + os.environ["PATH"]}):
+            check_accounting(root)
+
+
+def check_accounting(root):
+    """Runs without a usable outcome stay visible and never become a pass or a miss."""
+    def evaluate(rows, runs=1):
+        (root / "runs").unlink(missing_ok=True)
+        output = run_eval.run_eval([{"query": q, "should_trigger": s} for q, s in rows],
+                                   "fixture", "Synthetic fixture", 1, 1, root, runs_per_query=runs)
+        return {row["query"]: row for row in output["results"]}, output["summary"]
+
+    rows, summary = evaluate([("assistant-later", True), ("unrelated", False), ("unrelated-miss", True),
+                              ("timeout", False), ("installed-assistant", True)])
+    assert [rows[q]["pass"] for q in ("assistant-later", "unrelated", "unrelated-miss")] == [True, True, False]
+    assert summary == {"total": 5, "passed": 2, "failed": 1, "inconclusive": 2}, summary
+    late, copy = rows["timeout"], rows["installed-assistant"]
+    assert (late["pass"], late["trigger_rate"], late["runs"], late["timeouts"]) == (None, None, 0, 1), late
+    assert (copy["pass"], copy["trigger_rate"], copy["runs"], copy["installed_triggers"]) == (None, None, 0, 1), copy
+
+    # A verdict stands only when the unknown runs could not change it.
+    for sequence, should_trigger, verdict in [
+        ("assistant-later,timeout,assistant-later", True, True),
+        ("assistant-later,timeout,assistant-later", False, False),
+        ("unrelated,installed-stream,unrelated", False, True),
+        ("assistant-later,timeout,unrelated", True, None),
+    ]:
+        query = "sequence:" + sequence
+        row = evaluate([(query, should_trigger)], runs=3)[0][query]
+        assert row["pass"] is verdict and row["runs"] == 2, (sequence, row)
+
+    (root / "skill").mkdir()
+    (root / "skill/SKILL.md").write_text("---\nname: fixture\ndescription: Synthetic fixture\n---\nDo it.\n")
+    (root / "evals.json").write_text(json.dumps([{"query": "assistant-later", "should_trigger": True},
+                                                {"query": "timeout", "should_trigger": False}]))
+    result = subprocess.run([sys.executable, "-m", "scripts.run_eval", "--eval-set", "evals.json", "--skill-path", "skill",
+                             "--runs-per-query", "1", "--timeout", "1"], cwd=root, capture_output=True, text=True, timeout=15,
+                            env={**os.environ, "PYTHONPATH": str(SKILL)})
+    assert result.returncode == 1 and "1 inconclusive" in result.stderr, result.stderr
+    assert json.loads(result.stdout)["summary"]["passed"] == 1, "completed results were discarded"
+
+
+def check_inconclusive_loop():
+    """The optimizer neither celebrates nor learns from a query without a verdict."""
+    def row(query, verdict):
+        return {"query": query, "should_trigger": True, "pass": verdict, "triggers": 0, "runs": int(verdict is not None),
+                "timeouts": int(verdict is None), "installed_triggers": 0, "trigger_rate": None if verdict is None else 0.0}
+
+    def results(*rows):
+        return {"results": list(rows), "summary": run_eval.summarize(rows)}
+
+    with tempfile.TemporaryDirectory(prefix="creator-inconclusive-") as scratch:
+        root = Path(scratch)
+        (root / "SKILL.md").write_text("---\nname: fixture\ndescription: Synthetic fixture\n---\nDo it.\n")
+        with patch.object(run_loop, "find_project_root", return_value=root), \
+                patch.object(run_loop, "run_eval", return_value=results(row("slow", None))), \
+                patch.object(run_loop, "improve_description") as improve:
+            output = run_loop.run_loop([{"query": "slow", "should_trigger": True}], root, None, 1, 1, 3, 1, 0.5,
+                                       0, "fake-model", False)
+        assert output["exit_reason"].startswith("inconclusive") and not improve.called, output["exit_reason"]
+        assert output["history"][0]["train_inconclusive"] == 1
+        cell = generate_report.generate_html(output, skill_name="fixture")
+        assert 'class="result inconclusive">?' in cell and 'class="result fail"' not in cell
+
+    mixed = results(row("slow", None), row("missed", False))
+    with patch.object(improve_description, "_call_claude", return_value="<new_description>Better</new_description>") as call:
+        improve_description.improve_description("fixture", "Do it.", "Synthetic fixture", mixed,
+                                                [{"description": "Old", "results": mixed["results"]}], "fake-model")
+    prompt = call.call_args.args[0]
+    failed = prompt.split("PREVIOUS ATTEMPTS")[0]
+    assert '"missed"' in failed and '"slow"' not in failed, "an unknown outcome was presented as a failure"
+    assert '[UNKNOWN] "slow"' in prompt
 
 
 def check_holdout():
@@ -108,7 +197,7 @@ def check_holdout():
         def failed_eval(**kwargs):
             rows = [{**q, "pass": False, "triggers": int(not q["should_trigger"]), "runs": 1}
                     for q in kwargs["eval_set"]]
-            return {"results": rows, "summary": {"total": len(rows), "passed": 0, "failed": len(rows)}}
+            return {"results": rows, "summary": run_eval.summarize(rows)}
 
         def optimize(queries, holdout):
             return run_loop.run_loop(queries, root, None, 1, 1, 2, 1, 0.5,
@@ -149,7 +238,7 @@ def check_holdout():
 
 
 failures = []
-for check in (check_triggers, check_holdout):
+for check in (check_triggers, check_inconclusive_loop, check_holdout):
     try:
         check()
         print(f"PASS {check.__name__}")

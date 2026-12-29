@@ -1,0 +1,8 @@
+[
+  {"query": "I still don't get how these three queues connect, draw it", "should_trigger": true},
+  {"query": "Can you visualize the login flow?", "should_trigger": true},
+  {"query": "map out which modules call the scheduler", "should_trigger": true},
+  {"query": "Is this settings screenshot accessible?", "should_trigger": false, "instead": "ui-ux-review"},
+  {"query": "How did our release process end up like this over the years?", "should_trigger": false, "instead": "tour"},
+  {"query": "What does parse_args return?", "should_trigger": false, "instead": "none"}
+]

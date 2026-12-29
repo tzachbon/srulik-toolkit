@@ -72,7 +72,7 @@ do not launch a separate top-level conversation.
    new batch with `delegate_task`, carrying the ledger; never continue a round
    with `t3_thread_send` on `childThreadId`. Do not poll or schedule a watcher.
 5. Before `MERGE READY`, refresh provider evidence for the current head and base.
-   Without merge authority, hand back readiness after cleanup; with explicit
+   Without merge authority, hand back readiness after cleanup; with
    authority, merge only from fresh readiness and verify `MERGED` and issue closure.
 6. On completion, closure or user STOP, call `unwatch_pull_request`, cancel any
    active child with `task_cancel`, and verify watch/task state before reporting

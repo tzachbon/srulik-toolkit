@@ -111,6 +111,7 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
         }
         .pass { color: #788c5d; }
         .fail { color: #c44; }
+        .inconclusive { color: #8a6d1b; }
         .rate {
             font-size: 9px;
             color: #b0aea5;
@@ -215,7 +216,7 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
         test_total = h.get("test_total")
         description = h.get("description", "")
         train_results = h.get("train_results", h.get("results", []))
-        test_results = h.get("test_results", [])
+        test_results = h.get("test_results") or []
 
         # Create lookups for results by query
         train_by_query = {r["query"]: r for r in train_results}
@@ -267,8 +268,7 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
             triggers = r.get("triggers", 0)
             runs = r.get("runs", 0)
 
-            icon = "✓" if did_pass else "✗"
-            css_class = "pass" if did_pass else "fail"
+            icon, css_class = {True: ("✓", "pass"), None: ("?", "inconclusive")}.get(did_pass, ("✗", "fail"))
 
             html_parts.append(f'                <td class="result {css_class}">{icon}<span class="rate">{triggers}/{runs}</span></td>\n')
 
@@ -279,8 +279,7 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
             triggers = r.get("triggers", 0)
             runs = r.get("runs", 0)
 
-            icon = "✓" if did_pass else "✗"
-            css_class = "pass" if did_pass else "fail"
+            icon, css_class = {True: ("✓", "pass"), None: ("?", "inconclusive")}.get(did_pass, ("✗", "fail"))
 
             html_parts.append(f'                <td class="result test-result {css_class}">{icon}<span class="rate">{triggers}/{runs}</span></td>\n')
 

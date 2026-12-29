@@ -1,0 +1,10 @@
+[
+  {"query": "How would we know the importer is getting better?", "should_trigger": true},
+  {"query": "what does success look like for this project", "should_trigger": true},
+  {"query": "Re-run our project metrics and tell me what moved since October", "should_trigger": true},
+  {"query": "Pick the few numbers that matter for search, billing and sync", "should_trigger": true},
+  {"query": "Set a goal for tonight's migration run", "should_trigger": false, "instead": "define-goal"},
+  {"query": "Write down why we always pick safety over speed", "should_trigger": false, "instead": "design-principles"},
+  {"query": "Make the test suite twice as fast", "should_trigger": false, "instead": "execute-task-end-to-end"},
+  {"query": "Add acceptance criteria to this plan", "should_trigger": false, "instead": "create-plan"}
+]

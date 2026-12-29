@@ -1,0 +1,12 @@
+[
+  {"query": "the export button crashes when the list is empty, can you fix it", "should_trigger": true},
+  {"query": "Add a --quiet flag to the sync command, same as the one on build", "should_trigger": true},
+  {"query": "Take issue 42 all the way through", "should_trigger": true},
+  {"query": "ship the retry fix for the webhook sender", "should_trigger": true},
+  {"query": "Update the install docs, they still say Node 18", "should_trigger": true},
+  {"query": "Fix this typo locally, don't commit or push anything", "should_trigger": false, "instead": "stay-in-scope"},
+  {"query": "Why does the export button crash when the list is empty?", "should_trigger": false, "instead": "research"},
+  {"query": "Plan how we would split the billing service, don't build it yet", "should_trigger": false, "instead": "create-plan"},
+  {"query": "The change is done on this branch, open a PR for it", "should_trigger": false, "instead": "create-pr"},
+  {"query": "Watch PR 91 until CI and review pass", "should_trigger": false, "instead": "pr-babysit"}
+]

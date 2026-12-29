@@ -169,3 +169,8 @@ Copyright (c) 2026 Theo Browne
 
 The adaptation merges it into the former `takeover` skill, reads sources of any
 type, and drafts every message to teammates instead of posting it.
+
+The `project-goals` and `design-principles` skills, and the idea-checking section
+of `research`, take their names and starting idea from
+[a post by Lauren Tan](https://x.com/poteto/status/2137630422595231887). Her skill
+files were not published when these were written, and no text was copied.

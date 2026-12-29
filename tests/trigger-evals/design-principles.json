@@ -1,0 +1,9 @@
+[
+  {"query": "Write down how we choose speed over safety here so you can stop asking me", "should_trigger": true},
+  {"query": "No, never drop user data to make a sync finish. remember that for every choice like this", "should_trigger": true},
+  {"query": "What rules should agents follow when two approaches are both fine?", "should_trigger": true},
+  {"query": "Pick a color palette for the settings page", "should_trigger": false, "instead": "none"},
+  {"query": "Add a lint rule that bans default exports", "should_trigger": false, "instead": "execute-task-end-to-end"},
+  {"query": "Should we use Postgres or SQLite for this one service?", "should_trigger": false, "instead": "research"},
+  {"query": "Which metrics tell us sync is healthy?", "should_trigger": false, "instead": "project-goals"}
+]

@@ -1,6 +1,6 @@
 ---
 name: create-pr
-description: Create a pull request for the current changes.
+description: Commit, push and open a pull request for changes that are already made. Use when the user asks to open, create or submit a PR, or to put finished work up for review. Not for a local commit only, unfinished work, or watching an existing PR, which is `pr-babysit`.
 ---
 
 # Create a pull request

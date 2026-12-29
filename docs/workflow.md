@@ -22,9 +22,12 @@ flowchart LR
 `execute-task-end-to-end` makes PR creation and verified readiness its primary
 Definition of Done. A plan, local changes, PR creation, or green CI alone is
 intermediate progress. The main agent owns monitoring and fixes; a read-only
-child filters event batches. Without merge authority, completion is `MERGE READY`
-with current-head evidence and monitoring stopped. Explicit merge authority
-requires verified `MERGED` and linked issue closure. Pending checks, missing
+child filters event batches. A routine, clear task carries merge authority by
+default. A larger, research or design task gets it when you agree to the plan.
+Your limits and the repository's always win, so "stop at the PR" ends the work at
+`MERGE READY` with current-head evidence and monitoring stopped. With merge
+authority, completion is verified `MERGED` and linked issue closure. The merge is
+a deliberate step after required checks and reviews pass, never auto-merge. Pending checks, missing
 approvals and inaccessible evidence remain incomplete. This workflow uses
 `pr-babysit`'s parent/subagent ownership and overrides its standalone stop
 conditions; it creates no separate top-level babysitter. It runs the whole task
@@ -34,6 +37,12 @@ dependency order, the PR, review rounds until one confirms nothing new, babysitt
 merge and recap. When no hosted Git repository tracks the change, such as a fix to a server's live
 configuration, the workflow skips the issue and PR and ends at `DONE`: the change
 proven on its target, with a rollback path. Full end-to-end runtime behavior remains unverified.
+
+`project-goals` records how a project and its parts are measured. `design-principles`
+records the tradeoffs its owner has confirmed. Each keeps one page in the project.
+`create-plan` reads both pages, and `research` checks new ideas against them.
+`research` may run a small experiment in a scratch directory; it never installs
+anything or touches production, shared systems or accounts.
 
 `create-plan` picks an effort level first: `trivial`, `small`, `medium` or
 `large`. It sets how much research, grilling and plan detail the task gets. A

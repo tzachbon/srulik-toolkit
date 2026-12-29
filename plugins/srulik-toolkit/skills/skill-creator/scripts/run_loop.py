@@ -18,7 +18,7 @@ from pathlib import Path
 
 from scripts.generate_report import generate_html
 from scripts.improve_description import improve_description
-from scripts.run_eval import find_project_root, run_eval
+from scripts.run_eval import find_project_root, run_eval, summarize
 from scripts.utils import parse_skill_md
 
 
@@ -111,15 +111,11 @@ def run_loop(
         train_result_list = [r for r in all_results["results"] if r["query"] in train_queries_set]
         test_result_list = [r for r in all_results["results"] if r["query"] not in train_queries_set]
 
-        train_passed = sum(1 for r in train_result_list if r["pass"])
-        train_total = len(train_result_list)
-        train_summary = {"passed": train_passed, "failed": train_total - train_passed, "total": train_total}
+        train_summary = summarize(train_result_list)
         train_results = {"results": train_result_list, "summary": train_summary}
 
         if test_set:
-            test_passed = sum(1 for r in test_result_list if r["pass"])
-            test_total = len(test_result_list)
-            test_summary = {"passed": test_passed, "failed": test_total - test_passed, "total": test_total}
+            test_summary = summarize(test_result_list)
             test_results = {"results": test_result_list, "summary": test_summary}
         else:
             test_results = None
@@ -130,10 +126,12 @@ def run_loop(
             "description": current_description,
             "train_passed": train_summary["passed"],
             "train_failed": train_summary["failed"],
+            "train_inconclusive": train_summary["inconclusive"],
             "train_total": train_summary["total"],
             "train_results": train_results["results"],
             "test_passed": test_summary["passed"] if test_summary else None,
             "test_failed": test_summary["failed"] if test_summary else None,
+            "test_inconclusive": test_summary["inconclusive"] if test_summary else None,
             "test_total": test_summary["total"] if test_summary else None,
             "test_results": test_results["results"] if test_results else None,
             # For backward compat with report generator
@@ -173,13 +171,19 @@ def run_loop(
                 accuracy = (tp + tn) / total if total > 0 else 0.0
                 print(f"{label}: {tp+tn}/{total} correct, precision={precision:.0%} recall={recall:.0%} accuracy={accuracy:.0%} ({elapsed:.1f}s)", file=sys.stderr)
                 for r in results:
-                    status = "PASS" if r["pass"] else "FAIL"
+                    status = {True: "PASS", False: "FAIL", None: "UNKNOWN"}[r["pass"]]
                     rate_str = f"{r['triggers']}/{r['runs']}"
                     print(f"  [{status}] rate={rate_str} expected={r['should_trigger']}: {r['query'][:60]}", file=sys.stderr)
 
             print_eval_stats("Train", train_results["results"], eval_elapsed)
             if test_summary:
                 print_eval_stats("Test ", test_results["results"], 0)
+
+        if train_summary["failed"] == 0 and train_summary["inconclusive"]:
+            exit_reason = f"inconclusive ({train_summary['inconclusive']} train queries without a verdict, iteration {iteration})"
+            if verbose:
+                print(f"\nStopped: {exit_reason}", file=sys.stderr)
+            break
 
         if train_summary["failed"] == 0:
             exit_reason = f"all_passed (iteration {iteration})"
