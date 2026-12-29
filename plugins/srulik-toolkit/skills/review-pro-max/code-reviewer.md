@@ -31,7 +31,7 @@ In a later round, recheck each prior finding first and say whether it is fixed, 
 Do not report these as findings:
 
 - a problem the change did not introduce or worsen; mention it only as context
-- an issue a configured linter, type checker, or required check already reports
+- an issue a configured linter, type checker, or required check already reports, except a check this change weakened
 - a speculative failure with no reachable trigger at the pinned state
 - a style or naming preference presented as a defect
 - a rule the code explicitly silences with a stated reason, unless this change added the suppression
