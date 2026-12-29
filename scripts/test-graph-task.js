@@ -206,6 +206,13 @@ module.exports = {
       assert.notEqual(status(spec, dir).state, 'running', `${last}: the declined run ends`);
     };
     answers.merge = { merged: true };
+    // a new hosted run: declining also keeps the rejected plan out of a published issue
+    const fresh = temp('graph-');
+    for (let i = 0; i < 40; i++) if (step(spec, fresh).some(t => t.node === 'approve')) break;
+    assert.deepEqual(next(spec, fresh).map(t => t.node), ['design'], 'a new hosted run: only the design question is open');
+    done(spec, fresh, { node: 'design', index: 0, attempt: 1, failed: 'the owner declined', final: true });
+    assert.deepEqual(next(spec, fresh), [], 'a new hosted run: nothing follows a declined design');
+    assert.equal(status(spec, fresh).state, 'blocked');
     for (const last of ['implement', 'integrate', 'audit', 'pr', 'review', 'post', 'fix', 'babysit']) resume(last, false);
     for (const last of ['implement', 'integrate', 'pr', 'post', 'fix', 'babysit', 'merge']) resume(last, true);
   },

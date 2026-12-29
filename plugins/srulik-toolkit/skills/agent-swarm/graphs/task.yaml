@@ -153,7 +153,7 @@ nodes:
       Return JSON {"approval":"<approved design and source, or none needed>"}.
     out: [approval]
   issue:
-    needs: [approve]
+    needs: [approve, design]
     when: plan-review.hosted == true
     parent: |
       Follow execute-task-end-to-end step 2: create or reuse the Git issue with the plan at ${plan-review.plan_file}.
