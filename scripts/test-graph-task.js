@@ -170,7 +170,7 @@ module.exports = {
     const raw = () => mod('yaml.js').parse(readFileSync(TASK_YAML, 'utf8'));
     const spec = check(raw());
     // the graph as 1.50.0 shipped it had no design step
-    const before = raw(); delete before.nodes.design; before.nodes.implement.needs = before.nodes.implement.needs.filter(n => n !== 'design');
+    const before = raw(); delete before.nodes.design; for (const n of Object.values(before.nodes)) if (n.needs) n.needs = n.needs.filter(id => id !== 'design');
     before.nodes.implement.agent = before.nodes.implement.agent.replace(/^.*\$\{design\.approval\}.*\n/m, '');
     const old = check(before);
     const answers = { size: { effort: 'small', grill: false, budget: 30, notes: 'n' }, 'effort-gate': { effort: 'small', notes: '' }, draft: { plan_file: '/p' },
@@ -188,6 +188,15 @@ module.exports = {
       const [implement] = step(spec, dir);
       assert.equal(implement.node, 'implement');
       assert.match(implement.prompt, /Design approval on record: owner approved: drops sender X only/, `${name}: the implementer sees what was approved`);
+    }
+    // work that 1.50.0 already implemented, or already took to the merge, still waits for the design answer
+    Object.assign(answers, { implement: { branch: 'b', checks: 'ok' }, integrate: { base: 'main', branch: 'feat', ok: true }, audit: { ok: true, gaps: [] }, issue: { url: 'u' }, pr: { number: 7, url: 'u' },
+      review: { findings: [] }, post: { posted: true }, fix: { clean: true, decided: [] }, babysit: { state: 'MERGE READY', merge: true } });
+    answers['plan-review'].hosted = true;
+    for (const last of ['implement', 'babysit']) {
+      const dir = temp('graph-');
+      for (let i = 0; i < 40; i++) if (step(old, dir).some(t => t.node === last)) break;
+      assert.deepEqual(step(spec, dir).map(t => t.node), ['design'], `a run past ${last} on 1.50.0 only asks for the design`);
     }
   },
   // before and after on the 2026-12-18 incident: a reviewer that raises new edge cases every round

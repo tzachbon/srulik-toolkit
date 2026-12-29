@@ -176,7 +176,7 @@ nodes:
       Return JSON {"branch":"<branch>","checks":"<commands and results>"}.
     out: [branch, checks]
   integrate:
-    needs: [implement]
+    needs: [implement, design]
     parent: |
       Follow $srulik-toolkit:implement-plan step 5: integrate the implement branches into one task branch in
       dependency order, then run the plan's checks on the integrated state. Without Git, base and branch name the backup
@@ -261,7 +261,7 @@ nodes:
     in: ${approve.merge}
     out: [state, merge]
   merge:
-    needs: [babysit]
+    needs: [babysit, design]
     when: babysit.merge == true
     parent: |
       Follow execute-task-end-to-end step 6: recheck MERGE READY, rerun the audit on the final diff, merge, and verify
