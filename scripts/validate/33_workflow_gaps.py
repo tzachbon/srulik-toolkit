@@ -43,7 +43,7 @@ for gaps_file, gaps_start, gaps_end, gaps_phrases in gaps_contracts:
         raise SystemExit(f"{gaps_file}: cannot find the part from {gaps_start!r} to {gaps_end!r}")
     gaps_part = gaps_text.split(gaps_start)[1].split(gaps_end)[0]
     if gaps_file.endswith(".md"):
-        gaps_part = re.split(r"\n {0,3}#", gaps_part)[0]  # another heading ends the part, even one added later
+        gaps_part = re.split(r"\n {0,3}#{1,6}(?:[ \t]|\n|$)", gaps_part)[0]  # another heading ends the part, even one added later
     gaps_part = " ".join(gaps_part.split())
     for gaps_phrase in gaps_phrases:
         if gaps_phrase not in gaps_part:
