@@ -89,7 +89,13 @@ const settledFor = (s, consumer, dep) => !(s.loopOf[dep] && s.loopOf[dep] !== s.
 function propagate(spec, dir, s) {
   while (blockAfter(spec, dir, s)) { /* an instance blocked by a sibling can block the next one */ }
   for (const node of spec.order) {
-    if (node in s.blocked || node in s.admitted || node in s.skipped) continue;
+    if (node in s.blocked || node in s.skipped) continue;
+    if (node in s.admitted) {
+      // Only a graph updated mid-run can add a dependency to work already handed out. When that dependency fails, the work must not come back as resumed.
+      const lost = spec.edges[node].find(d => impossible(s, d));
+      if (lost) for (const i of instances(s, node)) if (!i.settled) emit(dir, s, { type: 'failed', node, index: i.index, attempt: (i.failures ?? 0) + 1, reason: `blocked by ${lost}`, final: true });
+      continue;
+    }
     // a loop that stopped short of its until condition never converged, so work outside it can't use it
     const short = d => s.loopOf[d] && s.loopOf[d] !== s.loopOf[node] && s.loopExit[s.loopOf[d]] && !converged(s.loopExit[s.loopOf[d]]);
     const dep = spec.edges[node].find(d => impossible(s, d) || short(d));

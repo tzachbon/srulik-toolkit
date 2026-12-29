@@ -137,8 +137,23 @@ nodes:
       stand-in agreed.
       Return JSON {"merge":true|false}.
     out: [merge]
-  issue:
+  design:
     needs: [approve]
+    in: ${plan-review.plan_file}
+    parent: |
+      Read the plan at ${plan-review.plan_file}. When it builds a generic mechanism, as $srulik-toolkit:stay-in-scope
+      defines it, at any effort show the owner its technical design by itself and get the owner's explicit approval of
+      that design. The request, its scope, the effort level, the approved plan or merge, and a stand-in never count as
+      that approval. An explicit approval the owner already gave
+      this design does count; ask again only if what it matches or omits has changed since.
+      If the owner declines, report this task failed with final true, which stops the run,
+      and cancel any implementation still running.
+      approval is what the owner approved, in one or two sentences with where they said it, or exactly "none needed" when
+      the plan builds no generic mechanism.
+      Return JSON {"approval":"<approved design and source, or none needed>"}.
+    out: [approval]
+  issue:
+    needs: [approve, design]
     when: plan-review.hosted == true
     parent: |
       Follow execute-task-end-to-end step 2: create or reuse the Git issue with the plan at ${plan-review.plan_file}.
@@ -150,16 +165,19 @@ nodes:
     pick: { tier: strong }
     for_each: ${plan-review.tasks}
     after: id
-    needs: [approve, issue]
+    needs: [approve, design, issue]
     agent: |
       Implement this task from the plan at ${plan-review.plan_file}: {item}
+      Design approval on record: ${design.approval}
+      Build a generic mechanism, as $srulik-toolkit:stay-in-scope defines it, only as that approval describes. When the
+      task needs one it does not cover, build nothing for it and report this task failed, with the design the owner must approve.
       Follow $srulik-toolkit:implement-plan step 4 with $srulik-toolkit:tdd. Work on your own branch, based on the
       branches in input.after (the tasks you wait for) or on the plan's base when there are none. With no Git repository,
       back up each file first, change the target in place, and return the backup directory as branch.
       Return JSON {"branch":"<branch>","checks":"<commands and results>"}.
     out: [branch, checks]
   integrate:
-    needs: [implement]
+    needs: [implement, design]
     parent: |
       Follow $srulik-toolkit:implement-plan step 5: integrate the implement branches into one task branch in
       dependency order, then run the plan's checks on the integrated state. Without Git, base and branch name the backup
@@ -179,7 +197,7 @@ nodes:
       Return JSON {"ok":true|false,"gaps":[]}.
     out: [ok, gaps]
   pr:
-    needs: [audit]
+    needs: [audit, design]
     when: plan-review.hosted == true
     parent: |
       Fix every audit gap and rerun the audit until ok is true; if a gap cannot close, report failed with final true. Then follow execute-task-end-to-end step 4 with $srulik-toolkit:create-pr, and
@@ -213,7 +231,7 @@ nodes:
     out: [confirmed, evidence]
     gate: confirmed == true
   post:
-    needs: [verify]
+    needs: [verify, design]
     when: plan-review.hosted == true
     parent: |
       Post one PR review comment that ranks the confirmed findings by severity. If a resumed task finds the
@@ -221,7 +239,7 @@ nodes:
       Return JSON {"posted":true}.
     out: [posted]
   fix:
-    needs: [verify, post]
+    needs: [verify, post, design]
     parent: |
       Fix each confirmed finding test-first, push, and reply on it, as execute-task-end-to-end step 5 says. Without hosting,
       first close the audit gaps the same way: audit ok is ${audit.ok}; if a gap cannot close, report failed with final true.
@@ -230,7 +248,7 @@ nodes:
       Return JSON {"clean":true|false,"decided":[]}.
     out: [clean, decided]
   babysit:
-    needs: [fix]
+    needs: [fix, design]
     when: plan-review.hosted == true
     parent: |
       Drive the PR to MERGE READY as execute-task-end-to-end step 5 and $srulik-toolkit:pr-babysit describe. While
@@ -244,7 +262,7 @@ nodes:
     in: ${approve.merge}
     out: [state, merge]
   merge:
-    needs: [babysit]
+    needs: [babysit, design]
     when: babysit.merge == true
     parent: |
       Follow execute-task-end-to-end step 6: recheck MERGE READY, rerun the audit on the final diff, merge, and verify
@@ -252,7 +270,7 @@ nodes:
       Return JSON {"merged":true|false}.
     out: [merged]
   continue:
-    needs: [merge, babysit, fix]
+    needs: [merge, babysit, fix, design]
     in: ${merge.merged}
     parent: |
       merge reported merged ${merge.merged}. When it is not true, no merge ran: run no post-merge step, and return

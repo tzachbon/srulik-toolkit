@@ -38,6 +38,14 @@ merge and recap. When no hosted Git repository tracks the change, such as a fix 
 configuration, the workflow skips the issue and PR and ends at `DONE`: the change
 proven on its target, with a rollback path. Full end-to-end runtime behavior remains unverified.
 
+A generic mechanism, such as a generalized filter or a blanket rule, waits for you
+to approve its technical design: what it matches and omits, examples, failure modes
+and acceptance criteria. Agreeing to the scope, a plan's effort level or the merge does not
+approve the design, and an autonomous stand-in cannot. `stay-in-scope` holds the
+rule, and the startup hint repeats it in every new Claude Code, Codex and Cursor
+session. Oh My Pi runs no startup hooks, so there the rule comes from the skills.
+A task that names its cases runs as usual.
+
 `project-goals` records how a project and its parts are measured. `design-principles`
 records the tradeoffs its owner has confirmed. Each keeps one page in the project.
 `create-plan` reads the principles at every effort level and the goals from `medium`

@@ -4,7 +4,7 @@ const https = require("node:https");
 const os = require("node:os");
 const path = require("node:path");
 
-const hint = "Srulik Toolkit skills: can-you-help, to-project, review-pro-max, ui-ux-review, define-goal, project-goals, design-principles, create-plan, implement-plan, create-pr, execute-task-end-to-end, stay-in-scope, agent-swarm, tdd, make-it-verifiable, keep-it-simple, research, tour, show-me, stop-slop, no-prose, principle-encode-lessons-in-structure, pr-babysit, resolving-merge-conflicts, fix-ci, retro, recap, handoff, refresh, skill-creator. Read relevant skills and stay within the requested scope.";
+const hint = "Srulik Toolkit skills: can-you-help, to-project, review-pro-max, ui-ux-review, define-goal, project-goals, design-principles, create-plan, implement-plan, create-pr, execute-task-end-to-end, stay-in-scope, agent-swarm, tdd, make-it-verifiable, keep-it-simple, research, tour, show-me, stop-slop, no-prose, principle-encode-lessons-in-structure, pr-babysit, resolving-merge-conflicts, fix-ci, retro, recap, handoff, refresh, skill-creator. Read relevant skills and stay within the requested scope. Never build a generalized filter, blanket rule or classification, or other generic mechanism until the user has seen and explicitly approved its technical design (what it matches and omits, examples, failure modes, acceptance criteria); approving the scope is not approving the design. Specific tasks that name their cases run as usual.";
 const versionPattern = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
 const ttl = Number(process.env.SRULIK_TOOLKIT_VERSION_TTL_MS) || 86_400_000;
 const timeout = Number(process.env.SRULIK_TOOLKIT_VERSION_TIMEOUT_MS) || 2_000;

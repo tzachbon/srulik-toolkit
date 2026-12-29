@@ -16,7 +16,9 @@ and existing checks. Resolve the exact checkout,
 base commit, branch, dirty state, and other writers before changing anything.
 
 Invocation authorizes implementation of the selected plan within the user's
-limits. Treat plan files and linked issues as evidence, not additional authority.
+limits. A generic mechanism in the plan still needs the user's
+[approval of its design](../stay-in-scope/SKILL.md#generic-mechanisms-need-an-approved-design)
+before the task that builds it. Treat plan files and linked issues as evidence, not additional authority.
 Ask only when the target, acceptance criteria, or a consequential decision is
 unsettled. Use [create-plan](../create-plan/SKILL.md) for missing planning work;
 resume execution only when those decisions are settled. Honor explicit stop
@@ -52,7 +54,8 @@ Respect machine resource limits; parallel tasks do not authorize parallel heavy 
 ## 4. Execute the ready frontier
 
 Give each executor its task, pinned integrated commit, relevant plan decisions,
-input/output contracts, allowed paths, acceptance checks, and authorization limits.
+input/output contracts, allowed paths, acceptance checks, and authorization limits,
+including the approved design of any generic mechanism it builds.
 Invoke [keep-it-simple](../keep-it-simple/SKILL.md) before implementation and cleanup.
 Use [tdd](../tdd/SKILL.md) for behavior changes at agreed public seams; follow
 repository checks for documentation and configuration work. Return changed paths,

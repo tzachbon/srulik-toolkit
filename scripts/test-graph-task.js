@@ -24,6 +24,7 @@ module.exports = {
           case 'plan-review': { const p = plan[planRound++]; return { ...p, effort: p.effort ?? opts.effort ?? 'large', findings: [], followups: [], hosted }; }
           case 'effort-gate': return effortGate(t);
           case 'approve': return { merge: true };
+          case 'design': return { approval: opts.approval ?? 'none needed' };
           case 'issue': return { url: 'u' };
           case 'implement': return { branch: `b-${t.item.id}`, checks: 'ok' };
           case 'integrate': return { base: 'main', branch: 'feat', ok: true };
@@ -163,6 +164,58 @@ module.exports = {
     for (const node of ['research', 'grill', 'reresearch', 'pr']) assert.ok(dispatched(medium).includes(node), `${node} runs at medium effort`);
     assert.match(rePrompt, /Effort medium: at medium, research only the touched code\. When the gate still fails after the second wave,\s+raise the effort to large/);
   },
+  // a generic mechanism's design approval is its own step, so approving the plan and the merge never stands in for it
+  C73() {
+    const { check } = mod('spec.js'); const { next, done, status } = mod('run.js');
+    const raw = () => mod('yaml.js').parse(readFileSync(TASK_YAML, 'utf8'));
+    const spec = check(raw());
+    // the graph as 1.50.0 shipped it had no design step
+    const before = raw(); delete before.nodes.design; for (const n of Object.values(before.nodes)) if (n.needs) n.needs = n.needs.filter(id => id !== 'design');
+    before.nodes.implement.agent = before.nodes.implement.agent.replace(/^.*\$\{design\.approval\}.*\n/m, '');
+    const old = check(before);
+    const answers = { size: { effort: 'small', grill: false, budget: 30, notes: 'n' }, 'effort-gate': { effort: 'small', notes: '' }, draft: { plan_file: '/p' },
+      'plan-review': { clean: true, effort: 'small', findings: [], followups: [], plan_file: '/p', hosted: false, tasks: [{ id: 't1' }] }, approve: { merge: true } };
+    const step = (graph, dir) => { const tasks = next(graph, dir, { request: 'build a general noise filter' });
+      for (const t of tasks) if (answers[t.node]) done(graph, dir, { node: t.node, index: t.index, round: t.round, attempt: t.attempt, output: answers[t.node], model: 'fake' });
+      return tasks; };
+    for (const [name, start] of [['a new run', spec], ['a run approved on 1.50.0', old]]) {
+      const dir = temp('graph-');
+      for (let i = 0; i < 20; i++) if (step(start, dir).some(t => t.node === 'approve')) break;
+      const [design, ...rest] = step(spec, dir);
+      assert.deepEqual([design?.node, design?.taskType, rest.length], ['design', 'parent', 0], `${name}: the owner approves the design before any implementation`);
+      assert.match(design.prompt, /the owner's explicit approval of\s+that design/);
+      done(spec, dir, { node: 'design', index: 0, attempt: design.attempt, output: { approval: 'owner approved: drops sender X only' }, model: 'fake' });
+      const [implement] = step(spec, dir);
+      assert.equal(implement.node, 'implement');
+      assert.match(implement.prompt, /Design approval on record: owner approved: drops sender X only/, `${name}: the implementer sees what was approved`);
+    }
+    // work that 1.50.0 already implemented, or already took to the merge, still waits for the design answer
+    Object.assign(answers, { implement: { branch: 'b', checks: 'ok' }, integrate: { base: 'main', branch: 'feat', ok: true }, audit: { ok: true, gaps: [] }, issue: { url: 'u' }, pr: { number: 7, url: 'u' },
+      review: { findings: [] }, post: { posted: true }, fix: { clean: true, decided: [] }, babysit: { state: 'MERGE READY', merge: true } });
+    answers['plan-review'].hosted = true;
+    // audit, review and verify only read, so they may run beside the open question
+    const writes = tasks => tasks.map(t => t.node).filter(n => !['audit', 'review', 'verify'].includes(n));
+    // inFlight: 1.50.0 handed the task out and stopped before its result, so it would come back as resumed
+    const resume = (last, inFlight) => {
+      const dir = temp('graph-'); const answer = answers[last]; if (inFlight) delete answers[last];
+      for (let i = 0; i < 40; i++) if (step(old, dir).some(t => t.node === last)) break;
+      answers[last] = answer;
+      assert.deepEqual(writes(step(spec, dir)), ['design'], `${last}${inFlight ? ' in flight' : ''} on 1.50.0: only the design question is open`);
+      done(spec, dir, { node: 'design', index: 0, attempt: 1, failed: 'the owner declined', final: true });
+      for (let i = 0; i < 20; i++) assert.deepEqual(writes(step(spec, dir)), [], `${last}${inFlight ? ' in flight' : ''}: nothing changes after the owner declines`);
+      assert.notEqual(status(spec, dir).state, 'running', `${last}: the declined run ends`);
+    };
+    answers.merge = { merged: true };
+    // a new hosted run: declining also keeps the rejected plan out of a published issue
+    const fresh = temp('graph-');
+    for (let i = 0; i < 40; i++) if (step(spec, fresh).some(t => t.node === 'approve')) break;
+    assert.deepEqual(next(spec, fresh).map(t => t.node), ['design'], 'a new hosted run: only the design question is open');
+    done(spec, fresh, { node: 'design', index: 0, attempt: 1, failed: 'the owner declined', final: true });
+    assert.deepEqual(next(spec, fresh), [], 'a new hosted run: nothing follows a declined design');
+    assert.equal(status(spec, fresh).state, 'blocked');
+    for (const last of ['implement', 'integrate', 'audit', 'pr', 'review', 'post', 'fix', 'babysit']) resume(last, false);
+    for (const last of ['implement', 'integrate', 'pr', 'post', 'fix', 'babysit', 'merge']) resume(last, true);
+  },
   // before and after on the 2026-12-18 incident: a reviewer that raises new edge cases every round
   C55() {
     const { check } = mod('spec.js'); const { status } = mod('run.js');
@@ -184,6 +237,7 @@ module.exports = {
           case 'plan-review': return { effort: 'small', ...review(t.round), plan_file: `/p${t.round}`, hosted: true, tasks: [{ id: 't1' }] };
           case 'effort-gate': return effortGate(t);
           case 'approve': return { merge: false };
+          case 'design': return { approval: 'none needed' };
           case 'issue': return { url: 'u' };
           case 'implement': return { branch: 'b', checks: 'ok' };
           case 'integrate': return { base: 'main', branch: 'feat', ok: true };

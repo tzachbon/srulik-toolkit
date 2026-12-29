@@ -18,6 +18,8 @@ Invocation grants this task's **authority** for:
 
 Narrower user limits and repository instructions take precedence.
 
+**A generic mechanism**, such as a generalized filter or blanket rule, needs the user's explicit [approval of its technical design](../stay-in-scope/SKILL.md#generic-mechanisms-need-an-approved-design) before implementation. No effort level or merge authority covers it, and one found during implementation or review stops that part until they approve. Specific tasks continue without it.
+
 **Merge authority** depends on the task:
 
 - **Routine and clear**, which means create-plan effort `trivial` or `small` and not research or design work: the request itself authorizes merging this task's PR. Do not ask again.
@@ -36,6 +38,7 @@ Ask only when you cannot continue alone:
 - a blocker is outside your authority, or an input you need is unavailable
 - the goal is ambiguous in a way that changes the result
 - another PR makes this one obsolete
+- the task needs a generic mechanism whose design the user has not approved
 
 Ask through the host's question capability so the conversation shows it is waiting, and put the PR link, the blocker, and the options with your recommendation first in the question. Without that capability, or without an answer, take the safe path: leave the PR unmerged and start the handoff with the question. Decide everything else with sensible defaults and list those decisions in the handoff.
 

@@ -66,6 +66,11 @@ of output. Keep submissions under 200,000 characters. Use file references
 for large evidence. The idle grace is 24 hours and the total timeout is seven
 days. Neither replaces the watch.
 
+A native run keeps the graph and scripts of the version that started it, so a
+plugin update does not change it. One started before 1.51.0 has no `design`
+step: before it implements a generic mechanism, get the owner's approval of the
+design yourself, or cancel the run and start a new one.
+
 A paused run still owns the graph. Inspect the failed step and target before
 resuming. For an unknown write use the ordinary `apply --mark` recovery after
 confirming the outcome. For a paused `reconcile/<node>/<index>/<round>/<attempt>`

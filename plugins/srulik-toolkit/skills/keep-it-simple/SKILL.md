@@ -16,6 +16,8 @@ Choose the first option in this order that satisfies the request:
 5. Add the minimum new code.
 6. Add a dependency or abstraction only when a concrete constraint requires it or more than one current use needs it.
 
+A generic filter, rule or other mechanism that decides cases the user did not name also needs [their approval of its design](../stay-in-scope/SKILL.md#generic-mechanisms-need-an-approved-design), however many uses it has.
+
 During planning, remove work that does not advance a current requirement. Prefer existing interfaces and native capabilities, select the smallest approach that satisfies every requirement, and omit speculative phases, abstractions, adapters, options, and tasks.
 
 During implementation, implement one default behavior for the active task. Follow the project's established patterns when they remain clear and fit the requested behavior. Do not add modes, flags, hooks, companion commands, generic frameworks, speculative extension points, or wrappers around a single simple call unless the request requires them.
