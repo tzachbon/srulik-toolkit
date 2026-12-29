@@ -16,10 +16,10 @@ gaps_contracts = [
     ("agent-swarm/graphs/task.yaml", "\n  review:\n", "\n  verify:\n", [
         gaps_plan, "For bugs, also report each deleted or skipped test, removed assertion, loosened threshold and new suppression, unless the agreed behavior requires it"]),
     ("agent-swarm/graphs/task.yaml", "\n  verify:\n", "\n  post:\n", [gaps_plan]),
-    ("agent-swarm/graphs/task.yaml", "\n  implement:\n", "\n  integrate:\n", ["checks also holds the documentation link it opened, or \"unverified\""]),
+    ("agent-swarm/graphs/task.yaml", "\n  implement:\n", "\n  integrate:\n", ["checks also holds the documentation link it opened and any \"unverified\" mark"]),
     ("implement-plan/SKILL.md", "## 4. Execute", "## 5. Integrate", [
         "When correctness depends on a dependency API this repository does not use yet, read the installed version and the official documentation for it before writing the call",
-        "Return the link to the page you opened. Only if no official page opens, mark the API unverified and say what you tried", "A rename or similar edit needs no lookup"]),
+        "Return the link to the page you opened. Only if no official page covers the installed version, mark the API unverified and say what you tried", "A rename or similar edit needs no lookup"]),
     ("create-plan/SKILL.md", "### 9. Right-size", "### 10. Run plan QA", [
         "For a user-facing feature, prefer items that each deliver a complete working path over one item per layer",
         "Among items whose dependencies are met, put first the one most likely to invalidate the plan",

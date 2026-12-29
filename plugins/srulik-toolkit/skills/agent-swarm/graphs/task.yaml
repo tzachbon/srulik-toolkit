@@ -174,7 +174,8 @@ nodes:
       Follow $srulik-toolkit:implement-plan step 4 with $srulik-toolkit:tdd. Work on your own branch, based on the
       branches in input.after (the tasks you wait for) or on the plan's base when there are none. With no Git repository,
       back up each file first, change the target in place, and return the backup directory as branch.
-      When step 4's dependency API lookup applies, checks also holds the documentation link it opened, or "unverified".
+      When step 4's dependency API lookup applies, checks also holds the documentation link it opened and any
+      "unverified" mark.
       Return JSON {"branch":"<branch>","checks":"<commands and results>"}.
     out: [branch, checks]
   integrate:
