@@ -29,6 +29,18 @@ def find_project_root() -> Path:
     return current
 
 
+def selected_copy(tool_name: str | None, tool_input: object, clean_name: str, skill_name: str) -> str | None:
+    """Which copy of the skill a tool call selects: "candidate", "installed" for another copy, or None."""
+    if tool_name not in ("Skill", "Read") or not isinstance(tool_input, dict):
+        return None
+    target = str(tool_input.get("skill" if tool_name == "Skill" else "file_path", ""))
+    if clean_name in target:
+        return "candidate"
+    installed = (target.split(":")[-1] == skill_name if tool_name == "Skill"
+                 else Path(target).parts[-2:] == (skill_name, "SKILL.md"))
+    return "installed" if installed else None
+
+
 def run_single_query(
     query: str,
     skill_name: str,
@@ -36,8 +48,11 @@ def run_single_query(
     timeout: int,
     project_root: str,
     model: str | None = None,
-) -> bool:
-    """Run a single query and return whether the skill was triggered.
+) -> str:
+    """Run a single query and return the first copy of the skill it selected.
+
+    Returns "candidate" for the description under test, "installed" for another
+    copy of the same skill, or "none". Raises TimeoutError without an outcome.
 
     Creates a command file in .claude/commands/ so it appears in Claude's
     available_skills list, then runs `claude -p` with the raw query.
@@ -89,12 +104,13 @@ def run_single_query(
             start_new_session=True,
         )
 
-        triggered = False
         start_time = time.time()
         buffer = ""
         # Track state for stream event detection
         pending_tool_name = None
         accumulated_json = ""
+        selected = None
+        finished = False
 
         try:
             while time.time() - start_time < timeout:
@@ -108,7 +124,10 @@ def run_single_query(
                 if chunk:
                     buffer += chunk.decode("utf-8", errors="replace")
                 else:
-                    process.wait(timeout=max(0.1, timeout-(time.time()-start_time)))
+                    try:
+                        process.wait(timeout=max(0.1, timeout-(time.time()-start_time)))
+                    except subprocess.TimeoutExpired as error:
+                        raise TimeoutError("claude trigger evaluation timed out") from error
                     if process.returncode:
                         raise RuntimeError("claude process failed; trigger result is unknown")
                     exited = True
@@ -140,12 +159,13 @@ def run_single_query(
                             delta = se.get("delta", {})
                             if delta.get("type") == "input_json_delta":
                                 accumulated_json += delta.get("partial_json", "")
-                                if clean_name in accumulated_json:
-                                    return True
 
                         elif se_type in ("content_block_stop", "message_stop"):
-                            if pending_tool_name and clean_name in accumulated_json:
-                                return True
+                            try:
+                                tool_input = json.loads(accumulated_json or "{}")
+                            except json.JSONDecodeError:
+                                tool_input = {}
+                            selected = selected or selected_copy(pending_tool_name, tool_input, clean_name, skill_name)
                             pending_tool_name = None
                             accumulated_json = ""
 
@@ -155,19 +175,20 @@ def run_single_query(
                         for content_item in message.get("content", []):
                             if content_item.get("type") != "tool_use":
                                 continue
-                            tool_name = content_item.get("name", "")
-                            tool_input = content_item.get("input", {})
-                            if tool_name == "Skill" and clean_name in tool_input.get("skill", ""):
-                                triggered = True
-                            elif tool_name == "Read" and clean_name in tool_input.get("file_path", ""):
-                                triggered = True
-                            if triggered:
-                                return True
+                            selected = selected or selected_copy(content_item.get("name"), content_item.get("input"),
+                                                                 clean_name, skill_name)
 
                     elif event.get("type") == "result":
                         if event.get("is_error") or str(event.get("subtype", "")).startswith("error"):
                             raise RuntimeError("claude reported an error; trigger result is unknown")
-                        return triggered
+                        finished = True
+                        break
+                # Stop at the first selection or the final result, unless the run is already known to have failed.
+                # ponytail: a failure that shows up later is missed; waiting for it would pay for the rest of the run.
+                if selected or finished:
+                    if process.poll():
+                        raise RuntimeError("claude process failed; trigger result is unknown")
+                    return selected or "none"
                 if exited:
                     raise RuntimeError("claude ended without a trigger result")
             raise TimeoutError("claude trigger evaluation timed out")
@@ -178,11 +199,16 @@ def run_single_query(
             except ProcessLookupError:
                 pass
             process.wait()
-
-        return triggered
     finally:
         if command_file.exists():
             command_file.unlink()
+
+
+def summarize(results: list[dict]) -> dict:
+    """Count verdicts; a query without one is neither passed nor failed."""
+    verdicts = [r["pass"] for r in results]
+    return {"total": len(verdicts), "passed": verdicts.count(True), "failed": verdicts.count(False),
+            "inconclusive": verdicts.count(None)}
 
 
 def run_eval(
@@ -196,12 +222,19 @@ def run_eval(
     trigger_threshold: float = 0.5,
     model: str | None = None,
 ) -> dict:
-    """Run the full eval set and return results."""
+    """Run the full eval set and return results.
+
+    A timed-out run, or one that selected an installed copy, says nothing about
+    this description. Such runs are counted apart, and `pass` is None unless the
+    verdict would be the same whatever they had shown.
+    """
     if (not isinstance(eval_set, list) or not eval_set
             or any(not isinstance(item, dict) or not isinstance(item.get("query"), str)
                    or not item["query"].strip() or type(item.get("should_trigger")) is not bool
                    for item in eval_set)):
         raise ValueError("eval set requires nonempty queries with boolean should_trigger")
+    if len({item["query"] for item in eval_set}) != len(eval_set):
+        raise ValueError("eval set has a duplicate query; use --runs-per-query to repeat one")
     if min(num_workers, timeout, runs_per_query) < 1 or not 0 <= trigger_threshold <= 1:
         raise ValueError("positive limits and a trigger threshold between zero and one are required")
     results = []
@@ -221,48 +254,43 @@ def run_eval(
                 )
                 future_to_info[future] = (item, run_idx)
 
-        query_triggers: dict[str, list[bool]] = {}
+        query_outcomes: dict[str, list[str]] = {}
         query_items: dict[str, dict] = {}
         for future in as_completed(future_to_info):
             item, _ = future_to_info[future]
             query = item["query"]
             query_items[query] = item
-            if query not in query_triggers:
-                query_triggers[query] = []
             try:
-                query_triggers[query].append(future.result())
+                outcome = future.result()
+            except TimeoutError:
+                outcome = "timeout"
             except Exception as e:
                 raise RuntimeError("trigger evaluation failed; no benchmark produced") from e
+            query_outcomes.setdefault(query, []).append(outcome)
 
-    for query, triggers in query_triggers.items():
-        item = query_items[query]
-        trigger_rate = sum(triggers) / len(triggers)
-        should_trigger = item["should_trigger"]
-        if should_trigger:
-            did_pass = trigger_rate >= trigger_threshold
-        else:
-            did_pass = trigger_rate < trigger_threshold
+    for query, outcomes in query_outcomes.items():
+        should_trigger = query_items[query]["should_trigger"]
+        triggers = outcomes.count("candidate")
+        runs = triggers + outcomes.count("none")
+        unknown = len(outcomes) - runs
+        # Would the query count as triggered if every unknown run missed, or if every one hit?
+        lowest, highest = (count / len(outcomes) >= trigger_threshold for count in (triggers, triggers + unknown))
         results.append({
             "query": query,
             "should_trigger": should_trigger,
-            "trigger_rate": trigger_rate,
-            "triggers": sum(triggers),
-            "runs": len(triggers),
-            "pass": did_pass,
+            "trigger_rate": triggers / runs if runs else None,
+            "triggers": triggers,
+            "runs": runs,
+            "timeouts": outcomes.count("timeout"),
+            "installed_triggers": outcomes.count("installed"),
+            "pass": lowest == should_trigger if runs and lowest == highest else None,
         })
-
-    passed = sum(1 for r in results if r["pass"])
-    total = len(results)
 
     return {
         "skill_name": skill_name,
         "description": description,
         "results": results,
-        "summary": {
-            "total": total,
-            "passed": passed,
-            "failed": total - passed,
-        },
+        "summary": summarize(results),
     }
 
 
@@ -309,11 +337,15 @@ def main():
         summary = output["summary"]
         print(f"Results: {summary['passed']}/{summary['total']} passed", file=sys.stderr)
         for r in output["results"]:
-            status = "PASS" if r["pass"] else "FAIL"
+            status = {True: "PASS", False: "FAIL", None: "UNKNOWN"}[r["pass"]]
             rate_str = f"{r['triggers']}/{r['runs']}"
             print(f"  [{status}] rate={rate_str} expected={r['should_trigger']}: {r['query'][:70]}", file=sys.stderr)
 
     print(json.dumps(output, indent=2))
+    if output["summary"]["inconclusive"]:
+        print(f"{output['summary']['inconclusive']} inconclusive: raise --timeout for `timeouts`, and disable the "
+              "installed copy in this project for `installed_triggers`", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -50,6 +50,14 @@ python3 -m scripts.run_loop --eval-set /absolute/path/trigger-evals.json \
   --results-dir /absolute/path/optimizer-results
 ```
 
+Each result separates runs that say nothing about the description: `timeouts`,
+and `installed_triggers`, where the model chose another copy of the same skill.
+Neither counts as a trigger or a miss. When they could change a verdict, `pass`
+is null and the query counts as `inconclusive`; raise `--timeout`, or turn the
+installed plugin off for the disposable project with `enabledPlugins` in its
+`.claude/settings.json`, then run again. Turning a plugin off also hides its
+other skills, so confusion between neighbors needs a separate check.
+
 Select an actual supported Claude model; do not pass the parent model identifier
 from another provider. Review the mixed positive/negative trigger queries with
 the human first, using [the template](../assets/eval_review.html). Substitute

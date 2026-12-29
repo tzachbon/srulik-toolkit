@@ -18,7 +18,7 @@ from pathlib import Path
 
 from scripts.generate_report import generate_html
 from scripts.improve_description import improve_description
-from scripts.run_eval import find_project_root, run_eval
+from scripts.run_eval import find_project_root, run_eval, summarize
 from scripts.utils import parse_skill_md
 
 
@@ -47,6 +47,12 @@ def split_eval_set(eval_set: list[dict], holdout: float, seed: int = 42) -> tupl
     train_set = trigger[n_trigger_test:] + no_trigger[n_no_trigger_test:]
 
     return train_set, test_set
+
+
+def best_iteration(history: list[dict], kind: str) -> dict | None:
+    """The iteration that passed most `kind` queries; one without any verdict cannot be best."""
+    return max((h for h in history if h[f"{kind}_inconclusive"] < h[f"{kind}_total"]),
+               key=lambda h: h[f"{kind}_passed"], default=None)
 
 
 def run_loop(
@@ -80,6 +86,8 @@ def run_loop(
         train_set = eval_set
         test_set = []
 
+    # Judge iterations by TEST score, or by train when there is no test set
+    kind = "test" if test_set else "train"
     history = []
     exit_reason = "unknown"
 
@@ -111,15 +119,11 @@ def run_loop(
         train_result_list = [r for r in all_results["results"] if r["query"] in train_queries_set]
         test_result_list = [r for r in all_results["results"] if r["query"] not in train_queries_set]
 
-        train_passed = sum(1 for r in train_result_list if r["pass"])
-        train_total = len(train_result_list)
-        train_summary = {"passed": train_passed, "failed": train_total - train_passed, "total": train_total}
+        train_summary = summarize(train_result_list)
         train_results = {"results": train_result_list, "summary": train_summary}
 
         if test_set:
-            test_passed = sum(1 for r in test_result_list if r["pass"])
-            test_total = len(test_result_list)
-            test_summary = {"passed": test_passed, "failed": test_total - test_passed, "total": test_total}
+            test_summary = summarize(test_result_list)
             test_results = {"results": test_result_list, "summary": test_summary}
         else:
             test_results = None
@@ -130,10 +134,12 @@ def run_loop(
             "description": current_description,
             "train_passed": train_summary["passed"],
             "train_failed": train_summary["failed"],
+            "train_inconclusive": train_summary["inconclusive"],
             "train_total": train_summary["total"],
             "train_results": train_results["results"],
             "test_passed": test_summary["passed"] if test_summary else None,
             "test_failed": test_summary["failed"] if test_summary else None,
+            "test_inconclusive": test_summary["inconclusive"] if test_summary else None,
             "test_total": test_summary["total"] if test_summary else None,
             "test_results": test_results["results"] if test_results else None,
             # For backward compat with report generator
@@ -145,9 +151,10 @@ def run_loop(
 
         # Write live report if path provided
         if live_report_path:
+            best = best_iteration(history, kind)
             partial_output = {
                 "original_description": original_description,
-                "best_description": current_description,
+                "best_description": best["description"] if best else None,
                 "best_score": "in progress",
                 "iterations_run": len(history),
                 "holdout": holdout,
@@ -173,13 +180,20 @@ def run_loop(
                 accuracy = (tp + tn) / total if total > 0 else 0.0
                 print(f"{label}: {tp+tn}/{total} correct, precision={precision:.0%} recall={recall:.0%} accuracy={accuracy:.0%} ({elapsed:.1f}s)", file=sys.stderr)
                 for r in results:
-                    status = "PASS" if r["pass"] else "FAIL"
+                    status = {True: "PASS", False: "FAIL", None: "UNKNOWN"}[r["pass"]]
                     rate_str = f"{r['triggers']}/{r['runs']}"
                     print(f"  [{status}] rate={rate_str} expected={r['should_trigger']}: {r['query'][:60]}", file=sys.stderr)
 
             print_eval_stats("Train", train_results["results"], eval_elapsed)
             if test_summary:
                 print_eval_stats("Test ", test_results["results"], 0)
+
+        inconclusive = train_summary["inconclusive"] + (test_summary["inconclusive"] if test_summary else 0)
+        if train_summary["failed"] == 0 and inconclusive:
+            exit_reason = f"inconclusive ({inconclusive} queries without a verdict, iteration {iteration})"
+            if verbose:
+                print(f"\nStopped: {exit_reason}", file=sys.stderr)
+            break
 
         if train_summary["failed"] == 0:
             exit_reason = f"all_passed (iteration {iteration})"
@@ -220,25 +234,26 @@ def run_loop(
 
         current_description = new_description
 
-    # Find the best iteration by TEST score (or train if no test set)
-    if test_set:
-        best = max(history, key=lambda h: h["test_passed"] or 0)
-        best_score = f"{best['test_passed']}/{best['test_total']}"
-    else:
-        best = max(history, key=lambda h: h["train_passed"])
-        best_score = f"{best['train_passed']}/{best['train_total']}"
+    def score(entry: dict | None, kind: str) -> str | None:
+        if entry is None:
+            return None
+        unknown = entry[f"{kind}_inconclusive"]
+        return f"{entry[f'{kind}_passed']}/{entry[f'{kind}_total']}" + (f", {unknown} inconclusive" if unknown else "")
+
+    best = best_iteration(history, kind)
+    best_score = score(best, kind)
 
     if verbose:
         print(f"\nExit reason: {exit_reason}", file=sys.stderr)
-        print(f"Best score: {best_score} (iteration {best['iteration']})", file=sys.stderr)
+        print(f"Best score: {best_score or 'none'} (iteration {best['iteration'] if best else 'none'})", file=sys.stderr)
 
     return {
         "exit_reason": exit_reason,
         "original_description": original_description,
-        "best_description": best["description"],
+        "best_description": best["description"] if best else None,
         "best_score": best_score,
-        "best_train_score": f"{best['train_passed']}/{best['train_total']}",
-        "best_test_score": f"{best['test_passed']}/{best['test_total']}" if test_set else None,
+        "best_train_score": score(best, "train"),
+        "best_test_score": score(best, "test") if test_set else None,
         "final_description": current_description,
         "iterations_run": len(history),
         "holdout": holdout,

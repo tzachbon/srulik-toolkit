@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 root = pathlib.Path(sys.argv[1])
 plugin = root / "plugins" / "srulik-toolkit"
 version = (plugin / "VERSION").read_text(encoding="utf-8").strip()
-if version != "1.49.0":
+if version != "1.50.0":
     raise SystemExit("wrong packaged VERSION")
 expected = {
     "can-you-help",
@@ -22,6 +22,8 @@ expected = {
     "review-pro-max",
     "ui-ux-review",
     "define-goal",
+    "project-goals",
+    "design-principles",
     "create-plan",
     "implement-plan",
     "create-pr",
@@ -90,7 +92,7 @@ end_to_end_ui = (skill_root / "execute-task-end-to-end" / "agents" / "openai.yam
 for token in [
     "Creating a PR and driving it to the terminal Definition of Done",
     "**`MERGE READY` without merge authority:**",
-    "**`MERGED` with explicit merge authority:**",
+    "**`MERGED` with merge authority:**",
     "acceptance criteria pass at the current head",
     "successful required checks, satisfied review requirements, zero unresolved review conversations",
     "no unaddressed actionable human or bot findings",
@@ -113,7 +115,7 @@ for token in [
     "With merge authority, continue immediately to step 6",
     "Recheck every `MERGE READY` condition immediately before merging",
     "Never bypass checks or branch protection, and never enable auto-merge",
-    "on an undocumented host show the capability mapping, label it untested and obtain confirmation",
+    "on an undocumented host show the capability mapping, label it untested and obtain confirmation before starting",
     "discover existing owners and watches for the exact PR",
     "including standalone babysitters, delegated writers and pending launches",
     "Read every page of relevant ownership records",
@@ -126,7 +128,7 @@ for token in [
     "Register the main watch and start maintenance only after verifying no competing writer remains",
     "Keep the main watch unregistered and perform no PR maintenance writes until the handoff is verified",
     "including when step 4 reuses a PR",
-    "Merge authority exists only when the user explicitly asks to merge this task's PR",
+    "**Merge authority** depends on the task:",
     "## No Git hosting",
     "if its source or deployment lives in a hosted repository, change it there and run the full workflow",
     "Never create a repository, remote, or fork only to satisfy this workflow",

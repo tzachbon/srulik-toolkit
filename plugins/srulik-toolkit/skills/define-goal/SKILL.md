@@ -1,6 +1,6 @@
 ---
 name: define-goal
-description: Draft or set a verifiable goal for unattended work when the user explicitly asks to define a goal for the current task.
+description: Draft or set a verifiable goal for unattended work when the user explicitly asks to define a goal for the current task. For measures of a whole project use `project-goals`.
 ---
 
 # Define a goal

@@ -84,6 +84,7 @@ loops:
 The listed nodes repeat as one round. `check` requires:
 - no node outside the group lies on a path between two group nodes;
 - the `until` node is in the group, single-instance, with its field in `out`, and is the only group node with dependents outside the group;
+- `until` is `node.field == literal`. It may add `and node.field == other.field`, which also requires a field of the `until` node to equal a field of another single-instance node in the group. Use it when a later node must agree with an earlier one before the loop ends;
 - each node is in at most one loop, and `max_rounds` is an integer from 1 to 20;
 - `prev` refs stay inside one loop;
 - no two loops wait on each other's exit through their nodes' dependencies, directly or through nodes outside any loop.
@@ -100,6 +101,8 @@ Only an `until` or `skipped` exit releases the nodes outside the loop. After any
 A `round` event moves the round's instances, picks, blocks, skips and failures into history, so each round starts clean. Earlier rounds' files stay as `nodes/<node>-<index>.md`; round n ≥ 2 writes `nodes/<node>-<index>.r<n>.md` and attachments under `nodes/<node>-<index>.r<n>/`. Node names have no dots, so these never collide.
 
 `dispatch`, every task and every `done` carry `round`; a report for another round is a duplicate. From round 2 on, `done` refuses a loop node's report without `round`, because attempt numbers restart each round. `pick` events carry the round too; a `pick` whose loop moved to another round while it ran is refused, so pick again. A node outside the loop treats a loop node as unsettled until `loop-exit`, then sees the final round. The round decision happens in the same locked call that settles a round, so `status` never sees a settled round without it.
+
+A run keeps the loops it started with. `next` and `done` refuse a graph file in which any loop, finished or not, has other nodes, such as one from a newer plugin version. Finish the run with the graph file it started with, or start a new run.
 
 Inside a loop, `${prev.<node>.<field>}` is that loop node's value from the previous round: `null` in round 1, a list for a fan-out node. It adds no edge, so an early node can read a later node's output from the last round. It is valid only in `agent` or `parent` text and only in this three-part form; `check` rejects `${prev.x}` and `prev` in `in` or `for_each`.
 

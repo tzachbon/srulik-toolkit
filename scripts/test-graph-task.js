@@ -3,6 +3,10 @@
 const { assert, readFileSync, join, temp, mod, log } = require('./graph-fixtures.js');
 const { drive, events, TASK_YAML } = require('./graph-flow-helpers.js');
 
+// what the orchestrator does in the effort gate: it keeps the highest level reached. Plan-review answers stay raw.
+const LEVELS = ['trivial', 'small', 'medium', 'large'];
+const effortGate = t => ({ effort: LEVELS[Math.max(.../Levels so far: (.*)\.\n/.exec(t.prompt)[1].split(', ').map(l => LEVELS.indexOf(l)))], notes: `gate-notes-${t.round}` });
+
 module.exports = {
   // the bundled task graph walks a task with and without Git hosting
   C48() {
@@ -15,9 +19,10 @@ module.exports = {
           case 'size': { const effort = opts.effort ?? 'large'; return { effort, grill: effort === 'medium' || effort === 'large', budget: 60, notes: 't' }; }
           case 'research': return { notes: 'n' };
           case 'grill': return { answers: 'a' };
-          case 'reresearch': return { ready: true, questions: [], notes: 'n' };
+          case 'reresearch': return { ready: true, effort: opts.regrilled ?? opts.effort ?? 'large', questions: [], notes: 'n' };
           case 'draft': return { plan_file: `/p${t.round}` };
-          case 'plan-review': return { ...plan[planRound++], findings: [], followups: [], hosted };
+          case 'plan-review': { const p = plan[planRound++]; return { ...p, effort: p.effort ?? opts.effort ?? 'large', findings: [], followups: [], hosted }; }
+          case 'effort-gate': return effortGate(t);
           case 'approve': return { merge: true };
           case 'issue': return { url: 'u' };
           case 'implement': return { branch: `b-${t.item.id}`, checks: 'ok' };
@@ -102,10 +107,55 @@ module.exports = {
     assert.equal(events(small, 'loop-exit').find(e => e.loop === 'grill-rounds')?.reason, 'skipped');
     for (const node of ['draft', 'implement', 'pr', 'recap']) assert.ok(dispatched(small).includes(node), `${node} runs at small effort`);
     assert.equal(status(spec, small).state, 'done');
-    const replay = temp('graph-'); let draftPrompt;
+    const replay = temp('graph-'); let draftPrompt, approvePrompt;
     drive(spec, replay, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { effort: 'small' });
-      return t => { if (t.node === 'draft') draftPrompt = t.prompt; return a(t); }; })(), { request: 'r' });
+      return t => { if (t.node === 'draft') draftPrompt = t.prompt; if (t.node === 'approve') approvePrompt = t.prompt; return a(t); }; })(), { request: 'r' });
     assert.match(draftPrompt, /Effort: small, budget 60 minutes\. Write the plan at that level/);
+    // approve carries the effort, which decides whether the request already authorizes the merge
+    assert.match(approvePrompt, /Effort is small[^]*At trivial or small, the request already authorizes execution and the merge/);
+    // the plan loop ends only when a clean review's effort equals the gate's level. A review that raises the level goes back
+    // through the gate even when it says clean, and a later lower review can neither end the loop nor undo the raise
+    const walkLevels = (effort, levels) => {
+      const dir = temp('graph-'); const prompts = {}; const order = []; let n = 0;
+      const a = answers(true, [], [{ clean: true, decided: [] }], () => [], { effort });
+      drive(spec, dir, t => { const id = `${t.node}.${t.round ?? 1}`; order.push(id); prompts[id] = t;
+        return t.node === 'plan-review' ? { clean: true, effort: levels[Math.min(n++, levels.length - 1)], findings: [], followups: [], plan_file: '/p1', hosted: true, tasks: [{ id: 't1' }] } : a(t); }, { request: 'r' });
+      return { dir, prompts, order, exit: events(dir, 'loop-exit').find(e => e.loop === 'plan-rounds') };
+    };
+    for (const levels of [['large', 'large'], ['large', 'small', 'large'], ['medium', 'large', 'large']]) {
+      const { dir, prompts, order, exit } = walkLevels('small', levels);
+      assert.deepEqual([exit.reason, exit.round], ['until', levels.length], `${levels}: approval waits until the review agrees with the level reached`);
+      assert.ok(order.indexOf('effort-gate.2') > order.indexOf('plan-review.1') && order.indexOf('draft.2') > order.indexOf('effort-gate.2'), `${levels}: the raised level is planned before the next draft`);
+      assert.match(prompts['effort-gate.2'].prompt, new RegExp(`Levels so far: small, null, small, ${levels[0]}\\.[^]*run the research and the grill`));
+      assert.match(prompts['draft.2'].prompt, new RegExp(`Effort: ${levels[0]}, budget 60`), 'the next draft is written at the raised level');
+      assert.match(JSON.stringify(prompts['draft.2'].input), /gate-notes-2/, 'the next draft gets the raised level\'s research and answers');
+      assert.match(prompts[`plan-review.${levels.length}`].prompt, /Effort: large\.[^]*never below large\./);
+      assert.match(prompts['approve.1'].prompt, /Effort is large/, `${levels}: approval gets the highest level`);
+      assert.equal(status(spec, dir).state, 'done');
+    }
+    // grill rounds that raise a medium task to large hand the raise to the gate, which owes that level its full research
+    const regrilled = temp('graph-'); const gates = [];
+    drive(spec, regrilled, (() => { const a = answers(true, [{ ...one[0], effort: 'large' }], [{ clean: true, decided: [] }], () => [], { effort: 'medium', regrilled: 'large' });
+      return t => { if (['effort-gate', 'draft', 'approve'].includes(t.node)) gates.push(t.prompt); return a(t); }; })(), { request: 'r' });
+    assert.match(gates[0], /Levels so far: medium, large, null, null\.[^]*higher than the level already planned for, which is null, or medium when\s+that is null,[^]*run the research and the grill/);
+    assert.match(gates[1], /Effort: large, budget 60/);
+    assert.match(gates[2], /Effort is large/);
+    // the gate's own grill can raise the level again: the prompt asks for the level it ends at, and the draft and approval use it
+    const again = temp('graph-'); const late = {};
+    drive(spec, again, (() => { let n = 0; const a = answers(true, [], [{ clean: true, decided: [] }], () => [], { effort: 'small' });
+      return t => { late[`${t.node}.${t.round ?? 1}`] = t.prompt;
+        if (t.node === 'effort-gate' && t.round === 2) return { effort: 'large', notes: 'third wave needed' };
+        return t.node === 'plan-review' ? { clean: true, effort: ['medium', 'large'][n++], findings: [], followups: [], plan_file: '/p1', hosted: true, tasks: [{ id: 't1' }] } : a(t); }; })(), { request: 'r' });
+    assert.match(late['effort-gate.2'], /When this grill raises the level again[^]*do that level's research and grill too and return\s+that level/);
+    assert.match(late['draft.2'], /Effort: large, budget 60/);
+    assert.match(late['approve.1'], /Effort is large/);
+    // a review that never agrees stops the run before approval, whether the level came from sizing or from a review
+    for (const [effort, levels] of [['large', ['small']], ['small', ['large', 'small']]]) {
+      const { dir, order, exit } = walkLevels(effort, levels);
+      assert.equal(exit.reason, 'max_rounds');
+      assert.ok(!order.includes('approve.1'), 'no approval without agreement on the level');
+      assert.equal(status(spec, dir).state, 'blocked');
+    }
     // medium effort keeps research and the grill, and the reresearch prompt carries the two-wave limit
     const medium = temp('graph-'); let rePrompt;
     drive(spec, medium, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { effort: 'medium' });
@@ -129,9 +179,10 @@ module.exports = {
           case 'size': return { effort: 'small', grill: false, budget: 45, notes: 'Starlette cancels the stream on disconnect; the reply is saved only on completion' };
           case 'research': return { notes: 'n' };
           case 'grill': return { answers: 'a' };
-          case 'reresearch': return { ready: true, questions: [], notes: 'n' };
+          case 'reresearch': return { ready: true, effort: 'large', questions: [], notes: 'n' };
           case 'draft': return { plan_file: `/p${t.round}` };
-          case 'plan-review': return { ...review(t.round), plan_file: `/p${t.round}`, hosted: true, tasks: [{ id: 't1' }] };
+          case 'plan-review': return { effort: 'small', ...review(t.round), plan_file: `/p${t.round}`, hosted: true, tasks: [{ id: 't1' }] };
+          case 'effort-gate': return effortGate(t);
           case 'approve': return { merge: false };
           case 'issue': return { url: 'u' };
           case 'implement': return { branch: 'b', checks: 'ok' };

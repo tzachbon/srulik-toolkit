@@ -1,7 +1,7 @@
 pr_babysit_contract = [
-    "If the user asked for `execute-task-end-to-end` for this task",
+    "If `execute-task-end-to-end` is handling this task",
     "load [that workflow](../execute-task-end-to-end/SKILL.md) before applying the standalone roles below",
-    "Its ownership and completion rules take precedence",
+    "Its ownership, merge authority, and completion rules take precedence",
     "If it is absent from the skill catalog, check the linked bundled file",
     "If that file is unavailable, report the missing skill and blocked phase instead of substituting a background handoff",
     "The babysitter is a subagent under the original conversation",

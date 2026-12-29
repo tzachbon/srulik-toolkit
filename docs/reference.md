@@ -4,7 +4,7 @@ Details behind the [README](../README.md): hooks, invocation, optional tools, up
 
 ## Startup hint
 
-On a new session, the plugin writes the twenty-eight skill names and a short routing
+On a new session, the plugin writes the thirty skill names and a short routing
 instruction to model context. Claude Code uses the default
 `hooks/hooks.json` location and Codex uses `hooks/codex-hooks.json`. Both run it
 only for `SessionStart` with the `startup` matcher. Cursor runs it from
@@ -74,17 +74,21 @@ not started.
 $can-you-help Here is a Slack thread. Can you help?
 $srulik-toolkit:define-goal
 $srulik-toolkit:define-goal Draft only. Fix CSV exports so quoted names round-trip.
+$project-goals How would we know the importer is getting better?
+$design-principles Write down how we trade speed for safety so you can stop asking
 $create-plan Add offline support to this app
 $create-plan Add offline support to this app. Be autonomous and answer the grill for me.
 $implement-plan Execute the approved plan in docs/offline-plan.md
 $srulik-toolkit:skill-creator Create a skill for release notes and evaluate it on real examples
-$execute-task-end-to-end Add offline support and drive its PR to MERGE READY
+$execute-task-end-to-end Fix the crash when the config file is empty
+$execute-task-end-to-end Add offline support, but stop at a ready PR
 $create-pr Open a pull request for the current changes
 $make-it-verifiable Before I add the --json flag, how do we make this fully verifiable?
 $review-pro-max Review the changes on my current branch
 $ui-ux-review Review the checkout flow for usability and accessibility
 $tdd Implement expiration for cached sessions
 $research Trace how this repository handles retries
+$research Is a cache worth adding here?
 $tour How did this repository's PR review workflow evolve?
 $show-me Explain the current request flow
 $fix-ci Diagnose and fix the failing checks on this pull request
@@ -96,7 +100,10 @@ $retro Review this session and suggest environment improvements
 
 Claude Code may expose skills as slash commands. Codex uses `$skill-name`.
 Plain-language requests can trigger a matching skill in either tool, except
-`handoff`, which preserves upstream’s explicit invocation policy. `handoff` writes
+`handoff`, which preserves upstream’s explicit invocation policy, and
+`principle-encode-lessons-in-structure`. Codex CLI 0.176.0 and later [list skill names without descriptions](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli)
+by default, so matching on descriptions there needs `omit_skill_descriptions = false` under
+`[features]` in `~/.codex/config.toml`. `handoff` writes
 outgoing notes; `refresh` verifies incoming work before continuing.
 Invoking `refresh` acts on the user's own work without asking: on drop it closes
 their pull requests and issues and keeps their branches; on continue it rebases
@@ -148,11 +155,11 @@ activation. Installing a shared copy is a separate action.
   use the project toolchain.
 - `pr-babysit` uses a subagent under the original conversation for bounded
   read-only triage. The parent owns the native PR watch, receives completion
-  and PR events, applies fixes, and merges only with explicit authority. It
+  and PR events, applies fixes, and merges only with merge authority. It
   never creates a separate babysitter conversation. After addressing feedback,
   it applies the hand-back the repository documents, such as a label swap.
   Listening continues after green CI and quiet passes until closure or STOP;
-  an explicit end-to-end invocation uses its own terminal gate. Hosts missing child/result/watch
+  an end-to-end task uses its own merge authority and terminal gate. Hosts missing child/result/watch
   capabilities report the limitation. T3 Code's tool mapping is in
   [`plugins/srulik-toolkit/skills/pr-babysit/references/t3-code.md`](../plugins/srulik-toolkit/skills/pr-babysit/references/t3-code.md).
 - `agent-swarm` and `pr-babysit` use

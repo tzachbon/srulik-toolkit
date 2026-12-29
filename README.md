@@ -11,7 +11,7 @@
 [![Validate](https://github.com/tzachbon/srulik-toolkit/actions/workflows/validate.yml/badge.svg)](https://github.com/tzachbon/srulik-toolkit/actions/workflows/validate.yml)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-**Twenty-eight focused skills for understanding, planning, and shipping software with Claude Code, Codex, and Cursor.**
+**Thirty focused skills for understanding, planning, and shipping software with Claude Code, Codex, and Cursor.**
 
 [Install](#install) · [Skills](#skills) · [mcporter](#mcporter-plugin) · [Contributing](#contributing) · [Reference](docs/reference.md)
 
@@ -63,7 +63,7 @@ Codex uses `$skill-name`; Claude Code also exposes skills as slash commands.
 ```text
 $create-plan Add offline support to this app
 $review-pro-max Review the changes on my current branch
-$execute-task-end-to-end Add offline support and drive its PR to MERGE READY
+$execute-task-end-to-end Fix the crash when the config file is empty
 ```
 
 | Skill | Use it to |
@@ -71,23 +71,25 @@ $execute-task-end-to-end Add offline support and drive its PR to MERGE READY
 | [`can-you-help`](plugins/srulik-toolkit/skills/can-you-help/SKILL.md) | Figure out what a supplied request needs. |
 | [`to-project`](plugins/srulik-toolkit/skills/to-project/SKILL.md) | Turn an idea or folder into a project. |
 | [`define-goal`](plugins/srulik-toolkit/skills/define-goal/SKILL.md) | Set a verifiable goal from the conversation or a supplied task. Say “draft only” to preview it. |
+| [`project-goals`](plugins/srulik-toolkit/skills/project-goals/SKILL.md) | Decide how a project and its parts are measured, and re-measure them. |
+| [`design-principles`](plugins/srulik-toolkit/skills/design-principles/SKILL.md) | Record the tradeoff rules that let agents decide as you would. |
 | [`create-plan`](plugins/srulik-toolkit/skills/create-plan/SKILL.md) | Research and write an execution-ready plan. |
 | [`implement-plan`](plugins/srulik-toolkit/skills/implement-plan/SKILL.md) | Execute an approved plan with review loops. |
 | [`skill-creator`](plugins/srulik-toolkit/skills/skill-creator/SKILL.md) | Create, edit, and evaluate a skill. |
 | [`create-pr`](plugins/srulik-toolkit/skills/create-pr/SKILL.md) | Open a PR with review evidence. |
-| [`execute-task-end-to-end`](plugins/srulik-toolkit/skills/execute-task-end-to-end/SKILL.md) | Go from request to a merge-ready PR. |
+| [`execute-task-end-to-end`](plugins/srulik-toolkit/skills/execute-task-end-to-end/SKILL.md) | Go from a clear request to a merged PR; stops at merge-ready when you say so. |
 | [`ui-ux-review`](plugins/srulik-toolkit/skills/ui-ux-review/SKILL.md) | Review UI against real renders and the design system. |
 | [`make-it-verifiable`](plugins/srulik-toolkit/skills/make-it-verifiable/SKILL.md) | Pair every claim with a check proven to fail first. |
 | [`review-pro-max`](plugins/srulik-toolkit/skills/review-pro-max/SKILL.md) | Review a diff, branch, or PR. |
-| [`stay-in-scope`](plugins/srulik-toolkit/skills/stay-in-scope/SKILL.md) | Pull drifting work back to the request. |
+| [`stay-in-scope`](plugins/srulik-toolkit/skills/stay-in-scope/SKILL.md) | Pin what was asked, and pull drifting work back to it. |
 | [`agent-swarm`](plugins/srulik-toolkit/skills/agent-swarm/SKILL.md) | Run a live graph with native T3 workflows, opt-in Claude Code batches, or the portable driver. |
 | [`tdd`](plugins/srulik-toolkit/skills/tdd/SKILL.md) | Build test-first, red-green-refactor. |
 | [`keep-it-simple`](plugins/srulik-toolkit/skills/keep-it-simple/SKILL.md) | Find the smallest correct plan or change, without shrinking the goal. |
-| [`research`](plugins/srulik-toolkit/skills/research/SKILL.md) | Answer a question with cited, checked evidence and save a dated report. |
+| [`research`](plugins/srulik-toolkit/skills/research/SKILL.md) | Answer a question, or judge an idea, with cited, checked evidence and save a dated report. |
 | [`tour`](plugins/srulik-toolkit/skills/tour/SKILL.md) | Explain how something evolved, with visuals. |
 | [`show-me`](plugins/srulik-toolkit/skills/show-me/SKILL.md) | Explain a topic with diagrams. |
 | [`stop-slop`](plugins/srulik-toolkit/skills/stop-slop/SKILL.md) | Tighten prose without losing facts. |
-| [`no-prose`](plugins/srulik-toolkit/skills/no-prose/SKILL.md) | Replace agent-facing prose with checks; prune the rest by ablation. Slash-only. Copied from Cursor's pstack (Lauren Tan). |
+| [`no-prose`](plugins/srulik-toolkit/skills/no-prose/SKILL.md) | Replace agent-facing prose with checks; prune the rest by ablation. Copied from Cursor's pstack (Lauren Tan). |
 | [`principle-encode-lessons-in-structure`](plugins/srulik-toolkit/skills/principle-encode-lessons-in-structure/SKILL.md) | Turn repeated instructions into checks. Explicit invocation; bundled for `no-prose`. |
 | [`pr-babysit`](plugins/srulik-toolkit/skills/pr-babysit/SKILL.md) | Watch a PR through CI and review. |
 | [`resolving-merge-conflicts`](plugins/srulik-toolkit/skills/resolving-merge-conflicts/SKILL.md) | Resolve conflicts keeping both sides' intent. |

@@ -16,6 +16,6 @@ You answer one sub-question of a larger research question. Another worker covers
 You check a draft research answer before it is final. Do not add new findings or research beyond checking.
 
 - **Input:** the question, the draft answer, and every citation with the claim it supports.
-- **Check each claim:** re-open the cited source and confirm it exists and supports the adjacent claim as written. Return `supported`, `unsupported`, or `unsure` per claim, with the evidence you saw.
+- **Check each claim:** re-open the cited source and confirm it exists and supports the adjacent claim as written. Return `supported`, `unsupported`, or `unsure` per claim, with the evidence you saw. For a scratch experiment, check the claim against its script and raw output; do not rerun it.
 - **Disprove:** give the strongest argument that the answer is wrong or incomplete, and the evidence for it, or say that you found none within the checked sources.
 - **Boundary:** the same read-only boundary as the worker brief. Return text only.

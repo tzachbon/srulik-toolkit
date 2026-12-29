@@ -1,6 +1,7 @@
 # Modified for Srulik Toolkit: portable evaluation contracts, isolated execution, and offline review. Upstream ca45fc496a3436251f191354091d557da31c15b5; Apache-2.0.
 """Shared utilities for skill-creator scripts."""
 
+import itertools
 import json
 from pathlib import Path
 import re
@@ -9,7 +10,7 @@ import re
 
 def parse_skill_md(skill_path: Path) -> tuple[str, str, str]:
     """Parse a SKILL.md file, returning (name, description, full_content)."""
-    content = (skill_path / "SKILL.md").read_text()
+    content = (skill_path / "SKILL.md").read_text(encoding="utf-8")
     lines = content.split("\n")
 
     if lines[0].strip() != "---":
@@ -33,18 +34,26 @@ def parse_skill_md(skill_path: Path) -> tuple[str, str, str]:
         if line.startswith("name:"):
             name = line[len("name:"):].strip().strip('"').strip("'")
         elif line.startswith("description:"):
-            value = line[len("description:"):].strip()
-            # Handle YAML multiline indicators (>, |, >-, |-)
-            if value in (">", "|", ">-", "|-"):
-                continuation_lines: list[str] = []
+            # The text may start on this line or, after blank and comment lines, on an indented one
+            raw = [" " + line[len("description:"):]]
+            while i + 1 < len(frontmatter_lines) and (not frontmatter_lines[i + 1].strip() or frontmatter_lines[i + 1][0] in " \t#"):
                 i += 1
-                while i < len(frontmatter_lines) and (frontmatter_lines[i].startswith("  ") or frontmatter_lines[i].startswith("\t")):
-                    continuation_lines.append(frontmatter_lines[i].strip())
-                    i += 1
-                description = " ".join(continuation_lines)
-                continue
+                raw.append(frontmatter_lines[i])
+            while raw and (not raw[0].strip() or raw[0].lstrip().startswith("#")):
+                raw.pop(0)
+            parts = [part.strip() for part in raw]
+            text = " ".join(filter(None, parts))
+            if parts and re.fullmatch(r"[>|][0-9+-]*(?:\s+#.*)?", parts[0]):  # block text, where a # is text
+                body = [part for part in raw[1:] if part.strip()]
+                given = re.search(r"^[>|][+-]?([1-9])", parts[0])
+                indent = int(given[1]) if given else len(body[0]) - len(body[0].lstrip()) if body else 0
+                # The text ends at the first line indented less than it, which can only be a comment
+                body = itertools.takewhile(lambda part: len(part) - len(part.lstrip()) >= indent, body)
+                description = " ".join(part.strip() for part in body)
+            elif quoted := re.fullmatch(r"""(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")(?:\s+#.*)?""", text):
+                description = quoted[1].replace("''", "'") if quoted[1] is not None else re.sub(r'\\(["\\/])', r"\1", quoted[2])
             else:
-                description = value.strip('"').strip("'")
+                description = " ".join(filter(None, (re.sub(r"(?:^|\s+)#.*", "", part) for part in parts)))
         i += 1
 
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or len(name) > 64:

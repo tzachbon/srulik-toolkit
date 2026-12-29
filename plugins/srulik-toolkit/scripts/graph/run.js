@@ -136,10 +136,11 @@ function decideLoops(spec, dir, s) {
   let changed = false;
   for (const [L, loop] of Object.entries(spec.loops)) {
     if (L in s.loopExit || !loop.nodes.every(n => settled(s, n))) continue;
-    const round = s.round[L] ?? 1; const { node: u, field, literal } = loop.until;
+    const round = s.round[L] ?? 1; const { node: u, field, literal, same } = loop.until;
     const exit = survivors(s, u)[0];
+    const holds = exit && exit.result[field] === literal && (!same || exit.result[same.field] === survivors(s, same.node)[0]?.result[same.as]);
     const need = loop.nodes.filter(n => isAgent(spec.nodes[n])).reduce((t, n) => t + staticCount(spec.nodes[n]), 0);
-    const reason = loop.nodes.every(n => n in s.skipped) ? 'skipped' : impossible(s, u) ? 'failed' : exit && exit.result[field] === literal ? 'until' : round >= loop.max_rounds ? 'max_rounds'
+    const reason = loop.nodes.every(n => n in s.skipped) ? 'skipped' : impossible(s, u) ? 'failed' : holds ? 'until' : round >= loop.max_rounds ? 'max_rounds'
       : usedAgents(spec, s) + need + reserved(spec, s, n => spec.loopOf[n] === L) > spec.limits.max_agents ? 'cap' : null;
     emit(dir, s, reason ? { type: 'loop-exit', loop: L, round, reason } : { type: 'round', loop: L, round: round + 1 });
     changed = true;
@@ -244,8 +245,17 @@ function orderItems(items, field) {
   return items.some((_, n) => visit(n)) ? 'after: the items\' after lists form a cycle' : null;
 }
 
+// A run keeps the loops it started with. A graph whose loop has other nodes, such as after a plugin update, would run half applied, even past that loop.
+function sameLoops(spec, s) {
+  if (!s.started) return;
+  const nodes = l => JSON.stringify([...(l?.nodes ?? [])].sort());
+  for (const L of new Set([...Object.keys(s.loops), ...Object.keys(spec.loops)]))
+    if (nodes(s.loops[L]) !== nodes(spec.loops[L])) throw new Error(`loop ${L} has other nodes than when this run started: finish the run with the graph file it started with, or start a new run`);
+}
+
 function nextUnlocked(spec, dir, overrides = {}, { cwd = process.cwd(), resumeDispatched = false } = {}) {
   const s = fold(dir);
+  sameLoops(spec, s);
   if (!s.started) {
     const inputs = { ...spec.inputs, ...overrides };
     for (const [k, v] of Object.entries(inputs)) if (String(v).startsWith('-')) throw new Error(`input "${k}" must not start with "-"`);
@@ -324,6 +334,7 @@ function recordOutcome(spec, dir, s, inst, ok) {
 
 function doneUnlocked(spec, dir, result) {
   const s = fold(dir);
+  sameLoops(spec, s);
   const { node: name, index = 0 } = result;
   const node = spec.nodes[name];
   if (!node) throw new Error(`${name}: unknown node`);

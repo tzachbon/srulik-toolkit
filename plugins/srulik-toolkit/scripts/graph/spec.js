@@ -17,6 +17,14 @@ const PREV = /\$\{prev\.([a-z0-9_-]+)\.([A-Za-z_]\w*)\}/gi;
 const prevRefs = text => typeof text === 'string' ? [...text.matchAll(PREV)].map(m => ({ node: m[1], field: m[2] })) : [];
 const condition = text => { const m = COND.exec(text); return m && { node: m[1], field: m[2], literal: JSON.parse(m[3]) }; };
 
+// until: node.field == literal, optionally "and node.field == other.field" to compare two nodes of the loop.
+const AGREE = /^(.*\S)\s+and\s+([a-z0-9_-]+)\.([A-Za-z_]\w*)\s*==\s*([a-z0-9_-]+)\.([A-Za-z_]\w*)\s*$/i;
+function untilOf(text) {
+  const m = AGREE.exec(text); const base = condition(m ? m[1] : text);
+  if (!m || !base) return base;
+  return m[2] === base.node && m[4] !== base.node ? { ...base, same: { field: m[3], node: m[4], as: m[5] } } : null;
+}
+
 function checkArgv(where, argv, allowFile) {
   if (!Array.isArray(argv) || !argv.length) fail(`${where}: run must be a list`);
   for (const arg of argv) {
@@ -149,16 +157,19 @@ function checkLoops(raw = {}, nodes, deps) {
     for (const k of Object.keys(l ?? {})) if (!['nodes', 'until', 'max_rounds'].includes(k)) fail(`${where}: unknown key "${k}"`);
     if (!Array.isArray(l?.nodes) || !l.nodes.length) fail(`${where}: nodes must be a non-empty list`);
     if (!Number.isInteger(l.max_rounds) || l.max_rounds < 1 || l.max_rounds > 20) fail(`${where}: max_rounds must be an integer from 1 to 20`);
-    const until = condition(String(l.until ?? ''));
-    if (!until) fail(`${where}: until must be node.field == literal`);
+    const until = untilOf(String(l.until ?? ''));
+    if (!until) fail(`${where}: until must be node.field == literal, optionally "and node.field == other.field"`);
     for (const n of l.nodes) {
       if (!Object.hasOwn(nodes, n)) fail(`${where}: unknown node "${n}"`);
       if (loopOf[n]) fail(`${where}: ${n} is already in loop ${loopOf[n]}`);
       loopOf[n] = name;
     }
-    if (!l.nodes.includes(until.node)) fail(`${where}: until node ${until.node} must be in the loop`);
-    if ('for_each' in nodes[until.node]) fail(`${where}: until node ${until.node} must be a single instance`);
-    if (!(nodes[until.node].out ?? []).includes(until.field)) fail(`${where}: until field "${until.field}" must be listed in ${until.node}'s out`);
+    const { same } = until;
+    for (const [n, field] of [[until.node, until.field], ...(same ? [[until.node, same.field], [same.node, same.as]] : [])]) {
+      if (!l.nodes.includes(n)) fail(`${where}: until node ${n} must be in the loop`);
+      if ('for_each' in nodes[n]) fail(`${where}: until node ${n} must be a single instance`);
+      if (!(nodes[n].out ?? []).includes(field)) fail(`${where}: until field "${field}" must be listed in ${n}'s out`);
+    }
     const group = new Set(l.nodes);
     for (const n of Object.keys(nodes)) {
       if (group.has(n)) continue;

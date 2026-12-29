@@ -14,6 +14,7 @@ Use the strongest applicable sources available, such as:
 
 - conversation context and user-provided files, specs, notes, and prior decisions
 - relevant code, tests, configuration, schemas, interfaces, and repository conventions
+- the project's recorded design principles and goals, usually `docs/design-principles.md` and `docs/project-goals.md`; follow the agreed ones and take targets from them
 - connected internal systems and organizational documentation
 - authoritative external documentation and primary sources
 - current web sources when freshness matters

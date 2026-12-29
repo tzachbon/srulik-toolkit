@@ -72,11 +72,11 @@ def improve_description(
     """Call Claude to improve the description based on eval results."""
     failed_triggers = [
         r for r in eval_results["results"]
-        if r["should_trigger"] and not r["pass"]
+        if r["should_trigger"] and r["pass"] is False
     ]
     false_triggers = [
         r for r in eval_results["results"]
-        if not r["should_trigger"] and not r["pass"]
+        if not r["should_trigger"] and r["pass"] is False
     ]
 
     # Build scores summary
@@ -122,7 +122,7 @@ Current scores ({scores_summary}):
             if "results" in h:
                 prompt += "Train results:\n"
                 for r in h["results"]:
-                    status = "PASS" if r["pass"] else "FAIL"
+                    status = {True: "PASS", False: "FAIL", None: "UNKNOWN"}[r["pass"]]
                     prompt += f'  [{status}] "{r["query"][:80]}" (triggered {r["triggers"]}/{r["runs"]})\n'
             if h.get("note"):
                 prompt += f'Note: {h["note"]}\n'
