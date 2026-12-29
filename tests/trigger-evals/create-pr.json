@@ -1,6 +1,7 @@
 [
   {"query": "This is done, put it up for review", "should_trigger": true},
   {"query": "open a PR for what's on this branch", "should_trigger": true},
+  {"query": "Open a draft PR for this work in progress", "should_trigger": true},
   {"query": "Commit and push these changes and create a pull request against main", "should_trigger": true},
   {"query": "Commit this locally, no push yet", "should_trigger": false, "instead": "none"},
   {"query": "Keep an eye on PR 91 until CI passes", "should_trigger": false, "instead": "pr-babysit"},

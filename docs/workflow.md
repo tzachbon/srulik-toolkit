@@ -40,7 +40,8 @@ proven on its target, with a rollback path. Full end-to-end runtime behavior rem
 
 `project-goals` records how a project and its parts are measured. `design-principles`
 records the tradeoffs its owner has confirmed. Each keeps one page in the project.
-`create-plan` reads both pages, and `research` checks new ideas against them.
+`create-plan` reads the principles at every effort level and the goals from `medium`
+up, and `research` checks new ideas against them.
 `research` may run a small experiment in a scratch directory; it never installs
 anything or touches production, shared systems or accounts.
 

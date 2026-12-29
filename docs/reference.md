@@ -102,7 +102,7 @@ Claude Code may expose skills as slash commands. Codex uses `$skill-name`.
 Plain-language requests can trigger a matching skill in either tool, except
 `handoff`, which preserves upstream’s explicit invocation policy, and
 `principle-encode-lessons-in-structure`. Codex CLI 0.176.0 and later [list skill names without descriptions](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli)
-by default, so plain-language matching there needs `omit_skill_descriptions = false` under
+by default, so matching on descriptions there needs `omit_skill_descriptions = false` under
 `[features]` in `~/.codex/config.toml`. `handoff` writes
 outgoing notes; `refresh` verifies incoming work before continuing.
 Invoking `refresh` acts on the user's own work without asking: on drop it closes
@@ -155,11 +155,11 @@ activation. Installing a shared copy is a separate action.
   use the project toolchain.
 - `pr-babysit` uses a subagent under the original conversation for bounded
   read-only triage. The parent owns the native PR watch, receives completion
-  and PR events, applies fixes, and merges only with explicit authority. It
+  and PR events, applies fixes, and merges only with merge authority. It
   never creates a separate babysitter conversation. After addressing feedback,
   it applies the hand-back the repository documents, such as a label swap.
   Listening continues after green CI and quiet passes until closure or STOP;
-  an explicit end-to-end invocation uses its own terminal gate. Hosts missing child/result/watch
+  an end-to-end task uses its own merge authority and terminal gate. Hosts missing child/result/watch
   capabilities report the limitation. T3 Code's tool mapping is in
   [`plugins/srulik-toolkit/skills/pr-babysit/references/t3-code.md`](../plugins/srulik-toolkit/skills/pr-babysit/references/t3-code.md).
 - `agent-swarm` and `pr-babysit` use

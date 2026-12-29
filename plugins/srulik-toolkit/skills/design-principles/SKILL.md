@@ -35,7 +35,7 @@ When the owner overrules a choice, ask whether the reason is general. If it is, 
 
 ## Use
 
-An agent facing a choice cites the principle that decides it and proceeds within its existing authority. When principles conflict or none applies, it asks. A principle never overrides an instruction, a security rule, or an approval requirement.
+An agent facing a choice cites the principle that decides it and proceeds within its existing authority. When two agreed principles conflict and their order is not recorded, it asks. When none applies, it uses its normal judgment and may note the choice as a candidate. A principle never overrides an instruction, a security rule, or an approval requirement.
 
 ## Done when
 

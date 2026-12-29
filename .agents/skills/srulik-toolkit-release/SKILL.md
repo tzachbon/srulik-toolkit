@@ -35,8 +35,8 @@ Link every created or pushed PR through the host's native PR tracking immediatel
 
 Immediately before merging, reread the exact remote PR head, base, required and
 applicable checks, review decision and unresolved blocking conversations. Resolve
-in-scope blockers first. Merge only the validated current head with explicit merge
-authority; use a head-matching operation. Never bypass checks or protections,
+in-scope blockers first. Merge only the validated current head with merge authority,
+from an explicit request or from `execute-task-end-to-end`; use a head-matching operation. Never bypass checks or protections,
 force-update another branch, or enable auto-merge as a substitute for readiness.
 When checks are pending, use the host's native PR watch and end the turn. On wake,
 recheck readiness; do not poll, sleep or start another watcher. Stop that watch

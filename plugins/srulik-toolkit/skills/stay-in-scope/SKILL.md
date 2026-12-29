@@ -8,7 +8,7 @@ description: "Load this first, before any Read, Edit, Bash, or reply, on every r
 Use this at the start of a request to pin what was asked, and again when work may be drifting or the user says stop.
 
 1. State the active scope envelope in one compact line: target, action, bounds, deliverable, and stop condition.
-2. Use the narrowest clear reading. An explicit broad request remains broad.
+2. Use the narrowest clear reading. An explicit broad request remains broad. When the request is handled by a delivery workflow such as `execute-task-end-to-end`, the steps that workflow authorizes are inside the envelope unless the user or repository limits them.
 3. Identify any work already started outside the envelope. Stop that work and preserve its state when doing so avoids data loss.
 4. Return to the requested task and finish the authorized work that remains.
 5. Preserve verb boundaries: draft does not authorize sending, review or diagnosis does not authorize fixes, planning does not authorize execution, and one artifact does not authorize changes to its collection.
