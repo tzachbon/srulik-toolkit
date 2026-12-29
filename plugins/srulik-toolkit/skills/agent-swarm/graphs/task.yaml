@@ -131,15 +131,26 @@ nodes:
       At trivial or small, the request already authorizes execution and the merge, except for research or design work. For that work, and at medium or large, show the owner the plan at ${plan-review.plan_file},
       say that it ends in a merge, and get their agreement unless they already gave it knowing that. In autonomous mode
       the stand-in can agree to the plan, never to the merge.
-      When the plan builds a generic mechanism, as $srulik-toolkit:stay-in-scope defines it, at any effort show the owner
-      its technical design by itself and get the owner's explicit approval of that design before returning. The request,
-      its scope, the effort level and a stand-in never count as that approval.
       If the owner declines, report this task failed with final true, which stops the run.
       merge follows execute-task-end-to-end's Merge authority: true for a routine task, a plan the owner agreed to, or an
       explicit request to merge, and false when the owner or a repository instruction withholds merging, or when only a
       stand-in agreed.
       Return JSON {"merge":true|false}.
     out: [merge]
+  design:
+    needs: [approve]
+    in: ${plan-review.plan_file}
+    parent: |
+      Read the plan at ${plan-review.plan_file}. When it builds a generic mechanism, as $srulik-toolkit:stay-in-scope
+      defines it, at any effort show the owner its technical design by itself and get the owner's explicit approval of
+      that design. The request, its scope, the effort level, the approved plan or merge, and a stand-in never count as
+      that approval. An explicit approval the owner already gave
+      this design does count; ask again only if what it matches or omits has changed since.
+      If the owner declines, report this task failed with final true, which stops the run.
+      approval is what the owner approved, in one or two sentences with where they said it, or exactly "none needed" when
+      the plan builds no generic mechanism.
+      Return JSON {"approval":"<approved design and source, or none needed>"}.
+    out: [approval]
   issue:
     needs: [approve]
     when: plan-review.hosted == true
@@ -153,9 +164,12 @@ nodes:
     pick: { tier: strong }
     for_each: ${plan-review.tasks}
     after: id
-    needs: [approve, issue]
+    needs: [approve, design, issue]
     agent: |
       Implement this task from the plan at ${plan-review.plan_file}: {item}
+      Design approval on record: ${design.approval}
+      Build a generic mechanism, as $srulik-toolkit:stay-in-scope defines it, only as that approval describes. When the
+      task needs one it does not cover, build nothing for it and report this task failed, with the design the owner must approve.
       Follow $srulik-toolkit:implement-plan step 4 with $srulik-toolkit:tdd. Work on your own branch, based on the
       branches in input.after (the tasks you wait for) or on the plan's base when there are none. With no Git repository,
       back up each file first, change the target in place, and return the backup directory as branch.

@@ -13,7 +13,7 @@ Use this at the start of a request to pin what was asked, and again when work ma
 4. Return to the requested task and finish the authorized work that remains.
 5. Preserve verb boundaries: draft does not authorize sending, review or diagnosis does not authorize fixes, planning does not authorize execution, and one artifact does not authorize changes to its collection.
 6. Read broadly when context requires it. Keep writes, external actions, and side effects inside the envelope.
-7. Resolve facts with read-only inspection. Ask one concise question before mutation only when two plausible readings would change the envelope.
+7. Resolve facts with read-only inspection. To clarify scope, ask one concise question before mutation, and only when two plausible readings would change the envelope. The design approval below is separate and always asked for.
 
 ## Generic mechanisms need an approved design
 

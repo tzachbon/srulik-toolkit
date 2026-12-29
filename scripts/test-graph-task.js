@@ -24,6 +24,7 @@ module.exports = {
           case 'plan-review': { const p = plan[planRound++]; return { ...p, effort: p.effort ?? opts.effort ?? 'large', findings: [], followups: [], hosted }; }
           case 'effort-gate': return effortGate(t);
           case 'approve': return { merge: true };
+          case 'design': return { approval: opts.approval ?? 'none needed' };
           case 'issue': return { url: 'u' };
           case 'implement': return { branch: `b-${t.item.id}`, checks: 'ok' };
           case 'integrate': return { base: 'main', branch: 'feat', ok: true };
@@ -163,6 +164,32 @@ module.exports = {
     for (const node of ['research', 'grill', 'reresearch', 'pr']) assert.ok(dispatched(medium).includes(node), `${node} runs at medium effort`);
     assert.match(rePrompt, /Effort medium: at medium, research only the touched code\. When the gate still fails after the second wave,\s+raise the effort to large/);
   },
+  // a generic mechanism's design approval is its own step, so approving the plan and the merge never stands in for it
+  C73() {
+    const { check } = mod('spec.js'); const { next, done } = mod('run.js');
+    const raw = () => mod('yaml.js').parse(readFileSync(TASK_YAML, 'utf8'));
+    const spec = check(raw());
+    // the graph as 1.50.0 shipped it had no design step
+    const before = raw(); delete before.nodes.design; before.nodes.implement.needs = before.nodes.implement.needs.filter(n => n !== 'design');
+    before.nodes.implement.agent = before.nodes.implement.agent.replace(/^.*\$\{design\.approval\}.*\n/m, '');
+    const old = check(before);
+    const answers = { size: { effort: 'small', grill: false, budget: 30, notes: 'n' }, 'effort-gate': { effort: 'small', notes: '' }, draft: { plan_file: '/p' },
+      'plan-review': { clean: true, effort: 'small', findings: [], followups: [], plan_file: '/p', hosted: false, tasks: [{ id: 't1' }] }, approve: { merge: true } };
+    const step = (graph, dir) => { const tasks = next(graph, dir, { request: 'build a general noise filter' });
+      for (const t of tasks) if (answers[t.node]) done(graph, dir, { node: t.node, index: t.index, round: t.round, attempt: t.attempt, output: answers[t.node], model: 'fake' });
+      return tasks; };
+    for (const [name, start] of [['a new run', spec], ['a run approved on 1.50.0', old]]) {
+      const dir = temp('graph-');
+      for (let i = 0; i < 20; i++) if (step(start, dir).some(t => t.node === 'approve')) break;
+      const [design, ...rest] = step(spec, dir);
+      assert.deepEqual([design?.node, design?.taskType, rest.length], ['design', 'parent', 0], `${name}: the owner approves the design before any implementation`);
+      assert.match(design.prompt, /the owner's explicit approval of\s+that design/);
+      done(spec, dir, { node: 'design', index: 0, attempt: design.attempt, output: { approval: 'owner approved: drops sender X only' }, model: 'fake' });
+      const [implement] = step(spec, dir);
+      assert.equal(implement.node, 'implement');
+      assert.match(implement.prompt, /Design approval on record: owner approved: drops sender X only/, `${name}: the implementer sees what was approved`);
+    }
+  },
   // before and after on the 2026-12-18 incident: a reviewer that raises new edge cases every round
   C55() {
     const { check } = mod('spec.js'); const { status } = mod('run.js');
@@ -184,6 +211,7 @@ module.exports = {
           case 'plan-review': return { effort: 'small', ...review(t.round), plan_file: `/p${t.round}`, hosted: true, tasks: [{ id: 't1' }] };
           case 'effort-gate': return effortGate(t);
           case 'approve': return { merge: false };
+          case 'design': return { approval: 'none needed' };
           case 'issue': return { url: 'u' };
           case 'implement': return { branch: 'b', checks: 'ok' };
           case 'integrate': return { base: 'main', branch: 'feat', ok: true };

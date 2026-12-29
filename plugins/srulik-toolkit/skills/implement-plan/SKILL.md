@@ -54,7 +54,8 @@ Respect machine resource limits; parallel tasks do not authorize parallel heavy 
 ## 4. Execute the ready frontier
 
 Give each executor its task, pinned integrated commit, relevant plan decisions,
-input/output contracts, allowed paths, acceptance checks, and authorization limits.
+input/output contracts, allowed paths, acceptance checks, and authorization limits,
+including the approved design of any generic mechanism it builds.
 Invoke [keep-it-simple](../keep-it-simple/SKILL.md) before implementation and cleanup.
 Use [tdd](../tdd/SKILL.md) for behavior changes at agreed public seams; follow
 repository checks for documentation and configuration work. Return changed paths,
