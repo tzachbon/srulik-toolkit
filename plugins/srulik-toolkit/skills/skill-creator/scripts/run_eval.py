@@ -29,11 +29,16 @@ def find_project_root() -> Path:
     return current
 
 
-def is_installed_copy(tool_name: str, tool_input: dict, skill_name: str) -> bool:
-    """Whether a tool call selects another copy of the skill, such as an installed plugin's."""
-    if tool_name == "Skill":
-        return str(tool_input.get("skill", "")).split(":")[-1] == skill_name
-    return tool_name == "Read" and Path(str(tool_input.get("file_path", ""))).parts[-2:] == (skill_name, "SKILL.md")
+def selected_copy(tool_name: str | None, tool_input: object, clean_name: str, skill_name: str) -> str | None:
+    """Which copy of the skill a tool call selects: "candidate", "installed" for another copy, or None."""
+    if tool_name not in ("Skill", "Read") or not isinstance(tool_input, dict):
+        return None
+    target = str(tool_input.get("skill" if tool_name == "Skill" else "file_path", ""))
+    if clean_name in target:
+        return "candidate"
+    installed = (target.split(":")[-1] == skill_name if tool_name == "Skill"
+                 else Path(target).parts[-2:] == (skill_name, "SKILL.md"))
+    return "installed" if installed else None
 
 
 def run_single_query(
@@ -152,18 +157,14 @@ def run_single_query(
                             delta = se.get("delta", {})
                             if delta.get("type") == "input_json_delta":
                                 accumulated_json += delta.get("partial_json", "")
-                                if clean_name in accumulated_json:
-                                    return "candidate"
 
                         elif se_type in ("content_block_stop", "message_stop"):
-                            if pending_tool_name and clean_name in accumulated_json:
-                                return "candidate"
                             try:
                                 tool_input = json.loads(accumulated_json or "{}")
                             except json.JSONDecodeError:
                                 tool_input = {}
-                            if pending_tool_name and is_installed_copy(pending_tool_name, tool_input, skill_name):
-                                return "installed"
+                            if selected := selected_copy(pending_tool_name, tool_input, clean_name, skill_name):
+                                return selected
                             pending_tool_name = None
                             accumulated_json = ""
 
@@ -173,14 +174,9 @@ def run_single_query(
                         for content_item in message.get("content", []):
                             if content_item.get("type") != "tool_use":
                                 continue
-                            tool_name = content_item.get("name", "")
-                            tool_input = content_item.get("input", {})
-                            if tool_name == "Skill" and clean_name in tool_input.get("skill", ""):
-                                return "candidate"
-                            if tool_name == "Read" and clean_name in tool_input.get("file_path", ""):
-                                return "candidate"
-                            if is_installed_copy(tool_name, tool_input, skill_name):
-                                return "installed"
+                            if selected := selected_copy(content_item.get("name"), content_item.get("input"),
+                                                         clean_name, skill_name):
+                                return selected
 
                     elif event.get("type") == "result":
                         if event.get("is_error") or str(event.get("subtype", "")).startswith("error"):
@@ -230,6 +226,8 @@ def run_eval(
                    or not item["query"].strip() or type(item.get("should_trigger")) is not bool
                    for item in eval_set)):
         raise ValueError("eval set requires nonempty queries with boolean should_trigger")
+    if len({item["query"] for item in eval_set}) != len(eval_set):
+        raise ValueError("eval set has a duplicate query; use --runs-per-query to repeat one")
     if min(num_workers, timeout, runs_per_query) < 1 or not 0 <= trigger_threshold <= 1:
         raise ValueError("positive limits and a trigger threshold between zero and one are required")
     results = []
@@ -278,7 +276,7 @@ def run_eval(
             "runs": runs,
             "timeouts": outcomes.count("timeout"),
             "installed_triggers": outcomes.count("installed"),
-            "pass": lowest == should_trigger if lowest == highest else None,
+            "pass": lowest == should_trigger if runs and lowest == highest else None,
         })
 
     return {

@@ -179,8 +179,9 @@ def run_loop(
             if test_summary:
                 print_eval_stats("Test ", test_results["results"], 0)
 
-        if train_summary["failed"] == 0 and train_summary["inconclusive"]:
-            exit_reason = f"inconclusive ({train_summary['inconclusive']} train queries without a verdict, iteration {iteration})"
+        inconclusive = train_summary["inconclusive"] + (test_summary["inconclusive"] if test_summary else 0)
+        if train_summary["failed"] == 0 and inconclusive:
+            exit_reason = f"inconclusive ({inconclusive} queries without a verdict, iteration {iteration})"
             if verbose:
                 print(f"\nStopped: {exit_reason}", file=sys.stderr)
             break
@@ -224,25 +225,29 @@ def run_loop(
 
         current_description = new_description
 
-    # Find the best iteration by TEST score (or train if no test set)
-    if test_set:
-        best = max(history, key=lambda h: h["test_passed"] or 0)
-        best_score = f"{best['test_passed']}/{best['test_total']}"
-    else:
-        best = max(history, key=lambda h: h["train_passed"])
-        best_score = f"{best['train_passed']}/{best['train_total']}"
+    def score(entry: dict | None, kind: str) -> str | None:
+        if entry is None:
+            return None
+        unknown = entry[f"{kind}_inconclusive"]
+        return f"{entry[f'{kind}_passed']}/{entry[f'{kind}_total']}" + (f", {unknown} inconclusive" if unknown else "")
+
+    # Find the best iteration by TEST score (or train if no test set); one without a verdict cannot be best
+    kind = "test" if test_set else "train"
+    best = max((h for h in history if h[f"{kind}_inconclusive"] < h[f"{kind}_total"]),
+               key=lambda h: h[f"{kind}_passed"], default=None)
+    best_score = score(best, kind)
 
     if verbose:
         print(f"\nExit reason: {exit_reason}", file=sys.stderr)
-        print(f"Best score: {best_score} (iteration {best['iteration']})", file=sys.stderr)
+        print(f"Best score: {best_score or 'none'} (iteration {best['iteration'] if best else 'none'})", file=sys.stderr)
 
     return {
         "exit_reason": exit_reason,
         "original_description": original_description,
-        "best_description": best["description"],
+        "best_description": best["description"] if best else None,
         "best_score": best_score,
-        "best_train_score": f"{best['train_passed']}/{best['train_total']}",
-        "best_test_score": f"{best['test_passed']}/{best['test_total']}" if test_set else None,
+        "best_train_score": score(best, "train"),
+        "best_test_score": score(best, "test") if test_set else None,
         "final_description": current_description,
         "iterations_run": len(history),
         "holdout": holdout,

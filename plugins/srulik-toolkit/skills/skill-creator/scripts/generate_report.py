@@ -152,13 +152,11 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
 """]
 
     # Summary section
-    best_test_score = data.get('best_test_score')
-    best_train_score = data.get('best_train_score')
     html_parts.append(f"""
     <div class="summary">
         <p><strong>Original:</strong> {html.escape(data.get('original_description', 'N/A'))}</p>
-        <p class="best"><strong>Best:</strong> {html.escape(data.get('best_description', 'N/A'))}</p>
-        <p><strong>Best Score:</strong> {data.get('best_score', 'N/A')} {'(test)' if best_test_score else '(train)'}</p>
+        <p class="best"><strong>Best:</strong> {html.escape(data.get('best_description') or 'N/A')}</p>
+        <p><strong>Best Score:</strong> {data.get('best_score') or 'N/A'} {'(test)' if data.get('test_size') else '(train)'}</p>
         <p><strong>Iterations:</strong> {data.get('iterations_run', 0)} | <strong>Train:</strong> {data.get('train_size', '?')} | <strong>Test:</strong> {data.get('test_size', '?')}</p>
     </div>
 """)
@@ -202,10 +200,9 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
 """)
 
     # Find best iteration for highlighting
-    if test_queries:
-        best_iter = max(history, key=lambda h: h.get("test_passed") or 0).get("iteration")
-    else:
-        best_iter = max(history, key=lambda h: h.get("train_passed", h.get("passed", 0))).get("iteration")
+    kind = "test" if test_queries else "train"
+    scored = [h for h in history if (h.get(f"{kind}_inconclusive") or 0) < (h.get(f"{kind}_total") or 1)]
+    best_iter = max(scored, key=lambda h: h.get(f"{kind}_passed") or 0).get("iteration") if scored else None
 
     # Add rows for each iteration
     for h in history:
@@ -247,7 +244,8 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
                     return "score-good"
                 elif ratio >= 0.5:
                     return "score-ok"
-            return "score-bad"
+                return "score-bad"
+            return "inconclusive"
 
         train_class = score_class(train_correct, train_runs)
         test_class = score_class(test_correct, test_runs)

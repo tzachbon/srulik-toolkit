@@ -1,5 +1,7 @@
 # Trigger prompts: tests/trigger-evals/<skill>.json feeds skill-creator's trigger evaluator, so each set must
 # load there, mix both classes, and name the skill that should win each near miss.
+import runpy
+
 te_dir = root / "tests" / "trigger-evals"
 te_skills = {path.parent.name for path in skill_root.glob("*/SKILL.md")}
 te_required = {"execute-task-end-to-end", "create-pr", "show-me", "create-plan", "research", "stay-in-scope",
@@ -19,13 +21,15 @@ for te_name in sorted(te_found):
             raise SystemExit(f"trigger prompts {te_name}: a near miss names another skill or none in `instead`: {te_row}")
         if te_expected.setdefault(te_query.lower(), te_winner) != te_winner:
             raise SystemExit(f"trigger prompts disagree on which skill should load: {te_query}")
+    if len({row["query"].lower() for row in te_rows}) != len(te_rows):
+        raise SystemExit(f"trigger prompts {te_name}: duplicate query")
     if min(sum(row["should_trigger"] is te_class for row in te_rows) for te_class in (True, False)) < 3:
         raise SystemExit(f"trigger prompts {te_name}: need at least three requests and three near misses")
 
 # Hosts read the description to choose a skill: keep it within the Agent Skills limit and point at real neighbors.
+te_parse = runpy.run_path(str(skill_root / "skill-creator" / "scripts" / "utils.py"))["parse_skill_md"]
 for te_name in sorted(te_skills):
-    te_text = (skill_root / te_name / "SKILL.md").read_text(encoding="utf-8")
-    te_description = re.search(r"^description:\s*(.*)$", te_text, re.MULTILINE).group(1)
+    te_description = te_parse(skill_root / te_name)[1]
     if len(te_description) > 1024:
         raise SystemExit(f"{te_name} description exceeds 1024 characters: {len(te_description)}")
     te_unknown = set(re.findall(r"`([a-z-]+)`", te_description)) - te_skills

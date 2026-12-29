@@ -60,6 +60,11 @@ elif mode == "installed-read":
     assistant([tool("Read", {"file_path":"/plugins/some-plugin/skills/fixture/SKILL.md"})])
 elif mode == "installed-stream":
     block("Skill", {"skill":"fixture"})
+elif mode == "installed-args":  # the arguments mention the candidate, the selection does not
+    block("Skill", {"skill":"some-plugin:fixture", "args":"compare with " + name})
+elif mode == "installed-after-null":
+    block("Skill", None)
+    assistant([tool("Skill", {"skill":"some-plugin:fixture"})])
 elif mode == "similar-name":
     block("Skill", {"skill":"some-plugin:fixture-extra"})
     assistant([tool("Skill", {"skill":"my-fixture"}), tool("Read", {"file_path":"docs/fixture/README.md"})])
@@ -85,7 +90,8 @@ time.sleep(10)
         failures = []
         with patch.dict(os.environ, {"PATH": str(binary) + os.pathsep + os.environ["PATH"]}):
             for mode in ("assistant-same-message", "assistant-later", "stream-skill", "stream-read",
-                         "installed-assistant", "installed-read", "installed-stream", "similar-name",
+                         "installed-assistant", "installed-read", "installed-stream", "installed-args",
+                         "installed-after-null", "similar-name",
                          "stream-unrelated", "unrelated", "error", "eof", "timeout"):
                 started = time.monotonic()
                 try:
@@ -144,6 +150,18 @@ def check_accounting(root):
         row = evaluate([(query, should_trigger)], runs=3)[0][query]
         assert row["pass"] is verdict and row["runs"] == 2, (sequence, row)
 
+    # No usable run means no verdict, even at a threshold that everything meets.
+    for query in ("timeout", "installed-assistant"):
+        row = run_eval.run_eval([{"query": query, "should_trigger": True}], "fixture", "Synthetic fixture", 1, 1, root,
+                                trigger_threshold=0)["results"][0]
+        assert row["pass"] is None, row
+    try:
+        evaluate([("unrelated", True), ("unrelated", False)])
+    except ValueError as error:
+        assert "duplicate" in str(error)
+    else:
+        raise AssertionError("duplicate queries were merged into one verdict")
+
     (root / "skill").mkdir()
     (root / "skill/SKILL.md").write_text("---\nname: fixture\ndescription: Synthetic fixture\n---\nDo it.\n")
     (root / "evals.json").write_text(json.dumps([{"query": "assistant-later", "should_trigger": True},
@@ -176,6 +194,20 @@ def check_inconclusive_loop():
         assert output["history"][0]["train_inconclusive"] == 1
         cell = generate_report.generate_html(output, skill_name="fixture")
         assert 'class="result inconclusive">?' in cell and 'class="result fail"' not in cell
+
+        # Passing train queries cannot name a best description when the held-out ones have no verdict.
+        def holdout_unknown(**kwargs):
+            train = {q["query"] for q in run_loop.split_eval_set(queries, 0.5)[0]}
+            return results(*[{**row(q["query"], q["query"] in train or None), "should_trigger": q["should_trigger"]}
+                             for q in kwargs["eval_set"]])
+        queries = [{"query": f"q{n}", "should_trigger": n % 2 == 0} for n in range(4)]
+        with patch.object(run_loop, "find_project_root", return_value=root), \
+                patch.object(run_loop, "run_eval", side_effect=holdout_unknown):
+            output = run_loop.run_loop(queries, root, None, 1, 1, 3, 1, 0.5, 0.5, "fake-model", False)
+        assert output["exit_reason"].startswith("inconclusive"), output["exit_reason"]
+        assert output["best_description"] is None and output["best_score"] is None, output["best_score"]
+        page = generate_report.generate_html(output, skill_name="fixture")
+        assert "score-bad" not in page.split("<tbody>")[1] and 'class="best-row"' not in page
 
     mixed = results(row("slow", None), row("missed", False))
     with patch.object(improve_description, "_call_claude", return_value="<new_description>Better</new_description>") as call:
@@ -237,12 +269,13 @@ def check_holdout():
                 assert not output["exit_reason"].startswith("all_passed")
 
 
-failures = []
-for check in (check_triggers, check_inconclusive_loop, check_holdout):
-    try:
-        check()
-        print(f"PASS {check.__name__}")
-    except AssertionError as error:
-        failures.append(f"{check.__name__}: {error}")
-        print(f"FAIL {failures[-1]}")
-assert not failures, "Optional optimizer regressions failed"
+if __name__ == "__main__":  # evaluation workers import this file under the spawn and forkserver start methods
+    failures = []
+    for check in (check_triggers, check_inconclusive_loop, check_holdout):
+        try:
+            check()
+            print(f"PASS {check.__name__}")
+        except AssertionError as error:
+            failures.append(f"{check.__name__}: {error}")
+            print(f"FAIL {failures[-1]}")
+    assert not failures, "Optional optimizer regressions failed"
