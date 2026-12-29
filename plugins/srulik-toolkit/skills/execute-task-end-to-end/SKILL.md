@@ -50,7 +50,7 @@ Proof is evidence you observed in this session. Build proof with `$srulik-toolki
 
 This invocation authorizes the test methods that proof needs, including running the app or a dev server, browser automation, simulators or devices, screenshots, and visual checks. When the user asked for this workflow or for end-to-end delivery, that holds even when a project instruction says to ask first or to leave testing to the user. When it started from a plain request, follow such an instruction. Instructions about how to test still apply: the correct command, fixture, resource limits, and load checks. This grant covers only this task's proof. It does not authorize production changes, data deletion, or bypassing a host approval prompt.
 
-**Deploys and releases.** Before a deploy or release, record the last good version, how to return to it, and the result that triggers the return. Afterwards, check the live target itself. A task that ends at the merge needs none of this.
+**Deploys and releases.** Before a deploy or release, record the last good version, how to return to it, and the result that triggers the return. Afterwards, check the live target itself. A task with no deploy or release step needs none of this.
 
 ## Primary Definition of Done
 
