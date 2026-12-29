@@ -166,7 +166,7 @@ module.exports = {
   },
   // a generic mechanism's design approval is its own step, so approving the plan and the merge never stands in for it
   C73() {
-    const { check } = mod('spec.js'); const { next, done } = mod('run.js');
+    const { check } = mod('spec.js'); const { next, done, status } = mod('run.js');
     const raw = () => mod('yaml.js').parse(readFileSync(TASK_YAML, 'utf8'));
     const spec = check(raw());
     // the graph as 1.50.0 shipped it had no design step
@@ -193,11 +193,21 @@ module.exports = {
     Object.assign(answers, { implement: { branch: 'b', checks: 'ok' }, integrate: { base: 'main', branch: 'feat', ok: true }, audit: { ok: true, gaps: [] }, issue: { url: 'u' }, pr: { number: 7, url: 'u' },
       review: { findings: [] }, post: { posted: true }, fix: { clean: true, decided: [] }, babysit: { state: 'MERGE READY', merge: true } });
     answers['plan-review'].hosted = true;
-    for (const last of ['implement', 'babysit']) {
-      const dir = temp('graph-');
+    // audit, review and verify only read, so they may run beside the open question
+    const writes = tasks => tasks.map(t => t.node).filter(n => !['audit', 'review', 'verify'].includes(n));
+    // inFlight: 1.50.0 handed the task out and stopped before its result, so it would come back as resumed
+    const resume = (last, inFlight) => {
+      const dir = temp('graph-'); const answer = answers[last]; if (inFlight) delete answers[last];
       for (let i = 0; i < 40; i++) if (step(old, dir).some(t => t.node === last)) break;
-      assert.deepEqual(step(spec, dir).map(t => t.node), ['design'], `a run past ${last} on 1.50.0 only asks for the design`);
-    }
+      answers[last] = answer;
+      assert.deepEqual(writes(step(spec, dir)), ['design'], `${last}${inFlight ? ' in flight' : ''} on 1.50.0: only the design question is open`);
+      done(spec, dir, { node: 'design', index: 0, attempt: 1, failed: 'the owner declined', final: true });
+      for (let i = 0; i < 20; i++) assert.deepEqual(writes(step(spec, dir)), [], `${last}${inFlight ? ' in flight' : ''}: nothing changes after the owner declines`);
+      assert.notEqual(status(spec, dir).state, 'running', `${last}: the declined run ends`);
+    };
+    answers.merge = { merged: true };
+    for (const last of ['implement', 'integrate', 'audit', 'pr', 'review', 'post', 'fix', 'babysit']) resume(last, false);
+    for (const last of ['implement', 'integrate', 'pr', 'post', 'fix', 'babysit', 'merge']) resume(last, true);
   },
   // before and after on the 2026-12-18 incident: a reviewer that raises new edge cases every round
   C55() {

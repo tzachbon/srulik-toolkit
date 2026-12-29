@@ -18,7 +18,8 @@ gate_contracts = {
     "execute-task-end-to-end/SKILL.md": [f"needs the user's explicit [approval of its technical design](../{gate_link}) before implementation",
                                          "No effort level or merge authority covers it"],
     "agent-swarm/graphs/task.yaml": ["the owner's explicit approval of that design", "and a stand-in never count as that approval",
-                                     "only as that approval describes", "build nothing for it and report this task failed"],
+                                     "only as that approval describes", "build nothing for it and report this task failed",
+                                     "and cancel any implementation still running"],
 }
 for gate_file, gate_phrases in gate_contracts.items():
     gate_text = " ".join((skill_root / gate_file).read_text(encoding="utf-8").split())
