@@ -106,7 +106,8 @@ nodes:
       - "${plan-review.hosted}"
       - "${plan-review.effort}"
     parent: |
-      Effort is ${plan-review.effort}. At trivial or small, the request already authorizes execution and the merge, except for
+      Effort is the higher of ${size.effort} and ${plan-review.effort}; anything that is not one of create-plan's four levels
+      counts as large. At trivial or small, the request already authorizes execution and the merge, except for
       research or design work. For that work, and at medium or large, show the owner the plan at ${plan-review.plan_file},
       say that it ends in a merge, and get their agreement unless they already gave it knowing that. In autonomous mode
       the stand-in can agree to the plan, never to the merge.
@@ -215,8 +216,10 @@ nodes:
       Drive the PR to MERGE READY as execute-task-end-to-end step 5 and $srulik-toolkit:pr-babysit describe. While
       checks or reviews are pending, end the turn with the watch active; this task comes back from next as resumed.
       After any push that fixes a finding, review the new head with a nested graphs/pr-review.yaml run before MERGE READY.
-      merge is true only when the state is MERGE READY, approve.merge is ${approve.merge}, and the work has not grown past
-      effort ${plan-review.effort}; when it has, get the owner's agreement as execute-task-end-to-end's Merge authority says.
+      approve.merge is ${approve.merge}, for the plan as approved. When the work has since grown past that plan's effort,
+      that approval no longer covers it: get the owner's agreement to the revised scope and its merge, as
+      execute-task-end-to-end's Merge authority says, and use their answer instead.
+      merge is true only when the state is MERGE READY and the approval that covers the current scope is true.
       Return JSON {"state":"MERGE READY|WAITING|BLOCKED","merge":true|false}.
     in: ${approve.merge}
     out: [state, merge]

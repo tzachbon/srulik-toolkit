@@ -110,6 +110,7 @@ def run_single_query(
         pending_tool_name = None
         accumulated_json = ""
         selected = None
+        finished = False
 
         try:
             while time.time() - start_time < timeout:
@@ -180,12 +181,14 @@ def run_single_query(
                     elif event.get("type") == "result":
                         if event.get("is_error") or str(event.get("subtype", "")).startswith("error"):
                             raise RuntimeError("claude reported an error; trigger result is unknown")
-                        return selected or "none"
-                # Stop at the first selection, unless what has already arrived shows that the run failed.
-                if selected:
+                        finished = True
+                        break
+                # Stop at the first selection or the final result, unless the run is already known to have failed.
+                # ponytail: a failure that shows up later is missed; waiting for it would pay for the rest of the run.
+                if selected or finished:
                     if process.poll():
                         raise RuntimeError("claude process failed; trigger result is unknown")
-                    return selected
+                    return selected or "none"
                 if exited:
                     raise RuntimeError("claude ended without a trigger result")
             raise TimeoutError("claude trigger evaluation timed out")

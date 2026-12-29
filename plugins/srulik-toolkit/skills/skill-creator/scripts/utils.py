@@ -35,11 +35,14 @@ def parse_skill_md(skill_path: Path) -> tuple[str, str, str]:
         elif line.startswith("description:"):
             value = line[len("description:"):].strip()
             # A block indicator (>, |, >-, |+ ...) starts the text on the next line; any form may continue on indented or blank lines
-            parts = [] if re.fullmatch(r"[>|][0-9+-]*", value) else [value]
+            block = re.fullmatch(r"[>|][0-9+-]*", value)
+            parts = [] if block else [value]
             while i + 1 < len(frontmatter_lines) and (not frontmatter_lines[i + 1].strip() or frontmatter_lines[i + 1][0] in " \t"):
                 i += 1
                 parts.append(frontmatter_lines[i].strip())
-            description = " ".join(filter(None, parts)).strip('"').strip("'")
+            description = " ".join(filter(None, parts))
+            if not block and len(description) > 1 and description[0] == description[-1] and description[0] in "\"'":
+                description = description[1:-1]
         i += 1
 
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or len(name) > 64:

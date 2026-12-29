@@ -95,7 +95,8 @@ te_policy = {
     ],
     skill_root / "agent-swarm" / "graphs" / "task.yaml": [
         "At trivial or small, the request already authorizes execution and the merge, except for research or design work",
-        "Effort is ${plan-review.effort}.", "never below ${size.effort}", "the work has not grown past effort ${plan-review.effort}",
+        "Effort is the higher of ${size.effort} and ${plan-review.effort}", "never below ${size.effort}",
+        "that approval no longer covers it", "the approval that covers the current scope is true",
         "or an explicit request to merge", "the stand-in can agree to the plan, never to the merge",
         "false when the owner or a repository instruction withholds merging, or when only a stand-in agreed",
     ],

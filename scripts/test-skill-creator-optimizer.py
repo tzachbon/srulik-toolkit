@@ -60,10 +60,10 @@ elif mode == "installed-read":
     assistant([tool("Read", {"file_path":"/plugins/some-plugin/skills/fixture/SKILL.md"})])
 elif mode == "installed-stream":
     block("Skill", {"skill":"fixture"})
-elif mode in ("installed-then-error", "candidate-then-error"):  # both events reach the reader in one chunk
+elif mode in ("installed-then-error", "candidate-then-error", "candidate-then-exit", "none-then-exit"):  # both events reach the reader in one chunk
     chosen = "some-plugin:fixture" if mode.startswith("installed") else name
-    events = [{"type":"assistant", "message":{"content":[tool("Skill", {"skill":chosen})]}},
-              {"type":"result", "subtype":"success", "is_error":True}]
+    events = [{"type":"assistant", "message":{"content":[read if mode.startswith("none") else tool("Skill", {"skill":chosen})]}},
+              {"type":"result", "subtype":"success", "is_error":mode.endswith("error")}]
     os.write(1, "".join(json.dumps(event) + chr(10) for event in events).encode())
     sys.exit(3)
 elif mode == "installed-args":  # the arguments mention the candidate, the selection does not
@@ -127,6 +127,20 @@ time.sleep(10)
                     raise AssertionError("owned fake process survived cleanup")
         assert not failures, "; ".join(failures)
         with patch.dict(os.environ, {"PATH": str(binary) + os.pathsep + os.environ["PATH"]}):
+            # A reported success does not hide a failed exit that is already visible when the output is read.
+            real_select = run_eval.select.select
+            def late_select(*args):
+                ready = real_select(*args)
+                if ready[0]:
+                    time.sleep(0.5)  # output has arrived; let the fake exit before it is read
+                return ready
+            for mode in ("candidate-then-exit", "none-then-exit"):
+                with patch.object(run_eval.select, "select", late_select):
+                    try:
+                        outcome = run_eval.run_single_query(mode, "fixture", "Synthetic fixture", 3, str(root))
+                    except RuntimeError:
+                        continue
+                raise AssertionError(f"{mode}: a failed process was scored as {outcome}")
             check_accounting(root)
 
 
@@ -237,6 +251,10 @@ def check_descriptions():
             (root / "SKILL.md").write_text(f"---\nname: fixture\ndescription: {form}\nlicense: MIT\n---\nDo it.\n")
             parsed = utils.parse_skill_md(root)[:2]
             assert parsed == ("fixture", "Use it here."), (form, parsed)
+        for form, text in ((">\n  Use when the user says \"run\"", 'Use when the user says "run"'), ("Use for 'run'", "Use for 'run'"),
+                           ("'Use it'", "Use it")):
+            (root / "SKILL.md").write_text(f"---\nname: fixture\ndescription: {form}\n---\nDo it.\n")
+            assert utils.parse_skill_md(root)[1] == text, (form, utils.parse_skill_md(root)[1])
 
 
 def check_holdout():

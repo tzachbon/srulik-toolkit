@@ -107,12 +107,17 @@ module.exports = {
       return t => { if (t.node === 'draft') draftPrompt = t.prompt; if (t.node === 'approve') approvePrompt = t.prompt; return a(t); }; })(), { request: 'r' });
     assert.match(draftPrompt, /Effort: small, budget 60 minutes\. Write the plan at that level/);
     // approve carries the effort, which decides whether the request already authorizes the merge
-    assert.match(approvePrompt, /Effort is small\. At trivial or small, the request already authorizes execution and the merge/);
+    assert.match(approvePrompt, /Effort is the higher of small and small[^]*At trivial or small, the request already authorizes execution and the merge/);
     // planning can find that a small task is larger; approval then follows the reviewed plan's effort, not the first guess
     const raised = temp('graph-'); let raisedPrompt;
     drive(spec, raised, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { effort: 'small', planned: 'large' });
       return t => { if (t.node === 'approve') raisedPrompt = t.prompt; return a(t); }; })(), { request: 'r' });
-    assert.match(raisedPrompt, /Effort is large\./);
+    assert.match(raisedPrompt, /Effort is the higher of small and large/);
+    // a review that lowers the effort cannot restore routine authority: approval sees both levels and takes the higher
+    const lowered = temp('graph-'); let loweredPrompt;
+    drive(spec, lowered, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { effort: 'large', planned: 'small' });
+      return t => { if (t.node === 'approve') loweredPrompt = t.prompt; return a(t); }; })(), { request: 'r' });
+    assert.match(loweredPrompt, /Effort is the higher of large and small/);
     // medium effort keeps research and the grill, and the reresearch prompt carries the two-wave limit
     const medium = temp('graph-'); let rePrompt;
     drive(spec, medium, (() => { const a = answers(true, one, [{ clean: true, decided: [] }], () => [], { effort: 'medium' });
