@@ -245,8 +245,17 @@ function orderItems(items, field) {
   return items.some((_, n) => visit(n)) ? 'after: the items\' after lists form a cycle' : null;
 }
 
+// A run keeps the loops it started with. A graph whose unfinished loop has other nodes, such as after a plugin update, would run it half applied.
+function sameLoops(spec, s) {
+  if (!s.started) return;
+  const nodes = l => JSON.stringify([...(l?.nodes ?? [])].sort());
+  for (const L of new Set([...Object.keys(s.loops), ...Object.keys(spec.loops)]))
+    if (!(L in s.loopExit) && nodes(s.loops[L]) !== nodes(spec.loops[L])) throw new Error(`loop ${L} has other nodes than when this run started: finish the run with the graph file it started with, or start a new run`);
+}
+
 function nextUnlocked(spec, dir, overrides = {}, { cwd = process.cwd(), resumeDispatched = false } = {}) {
   const s = fold(dir);
+  sameLoops(spec, s);
   if (!s.started) {
     const inputs = { ...spec.inputs, ...overrides };
     for (const [k, v] of Object.entries(inputs)) if (String(v).startsWith('-')) throw new Error(`input "${k}" must not start with "-"`);
@@ -325,6 +334,7 @@ function recordOutcome(spec, dir, s, inst, ok) {
 
 function doneUnlocked(spec, dir, result) {
   const s = fold(dir);
+  sameLoops(spec, s);
   const { node: name, index = 0 } = result;
   const node = spec.nodes[name];
   if (!node) throw new Error(`${name}: unknown node`);

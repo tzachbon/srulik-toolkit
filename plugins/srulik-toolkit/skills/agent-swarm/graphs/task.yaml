@@ -76,7 +76,9 @@ nodes:
       When effort is medium or large, and higher than the level already planned for, which is ${prev.effort-gate.effort}, or ${size.effort} when
       that is null, first run the research and the grill that $srulik-toolkit:create-plan requires at the new level (steps
       1-7) with the owner or the autonomous stand-in, until its readiness gate passes, and put the result in notes. Reuse
-      the answers and evidence earlier rounds already gathered. Otherwise do no other work.
+      the answers and evidence earlier rounds already gathered. When this grill raises the level again, as create-plan's
+      two-wave limit at medium does, do that level's research and grill too and return
+      that level. Otherwise do no other work.
       Keep these earlier notes in notes: ${prev.effort-gate.notes}
       Return JSON {"effort":"trivial|small|medium|large","notes":"<research and answers for a raised level, or empty>"}.
     out: [effort, notes]

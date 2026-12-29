@@ -1,6 +1,7 @@
 # Modified for Srulik Toolkit: portable evaluation contracts, isolated execution, and offline review. Upstream ca45fc496a3436251f191354091d557da31c15b5; Apache-2.0.
 """Shared utilities for skill-creator scripts."""
 
+import itertools
 import json
 from pathlib import Path
 import re
@@ -44,8 +45,11 @@ def parse_skill_md(skill_path: Path) -> tuple[str, str, str]:
             text = " ".join(filter(None, parts))
             if parts and re.fullmatch(r"[>|][0-9+-]*(?:\s+#.*)?", parts[0]):  # block text, where a # is text
                 body = [part for part in raw[1:] if part.strip()]
-                indent = len(body[0]) - len(body[0].lstrip()) if body else 0  # a line indented less than the text is a comment
-                description = " ".join(part.strip() for part in body if len(part) - len(part.lstrip()) >= indent)
+                given = re.search(r"^[>|][+-]?([1-9])", parts[0])
+                indent = int(given[1]) if given else len(body[0]) - len(body[0].lstrip()) if body else 0
+                # The text ends at the first line indented less than it, which can only be a comment
+                body = itertools.takewhile(lambda part: len(part) - len(part.lstrip()) >= indent, body)
+                description = " ".join(part.strip() for part in body)
             elif quoted := re.fullmatch(r"""(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")(?:\s+#.*)?""", text):
                 description = quoted[1].replace("''", "'") if quoted[1] is not None else re.sub(r'\\(["\\/])', r"\1", quoted[2])
             else:

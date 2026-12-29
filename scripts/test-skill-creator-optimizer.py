@@ -263,6 +263,7 @@ def check_descriptions():
                            ('"Use it\n  # here"', "Use it # here"), (">\n  Use it\n  # here", "Use it # here"),
                            ("'Type ''run'' #123 to start'", "Type 'run' #123 to start"), ("'Use it' # it's a note", "Use it"),
                            ('"Say \\"go\\" #1" # A note', 'Say "go" #1'), ("# A note\n  'Use it # here'", "Use it # here"),
+                           (">2-\n    Use\n  it", "Use it"), (">-\n  Use it\n# A note\n  # more", "Use it"),
                            ("\n# A note\n  'Use it'", "Use it"), ("\n# A note\n\n  Use it", "Use it"),
                            (">\n    Use it\n    # here\n  # A note", "Use it # here"), ("|\n  Use it\n# A note", "Use it"),
                            ("\n  # A note\n  >-\n  Use it\n  # here", "Use it # here")):

@@ -182,6 +182,16 @@ module.exports = {
       /loops\.lp: max_rounds must be an integer from 1 to 20/);
     assert.throws(() => check({ ...base, loops: { lp: { nodes: ['a'], until: 'a.stop == true', max_rounds: 2 } }, nodes: { a: { agent: 'a' } } }),
       /loops\.lp: until field "stop" must be listed in a's out/);
+    // a run keeps the loops it started with: a graph whose unfinished loop has other nodes is refused, not half applied
+    const grown = nodes => check({ name: 'v', limits: { max_agents: 9 }, loops: { lp: { nodes, until: 'b.stop == true', max_rounds: 2 } },
+      nodes: { ...(nodes.includes('g') ? { g: { parent: 'g', out: ['x'] } } : {}), a: { agent: 'a', ...(nodes.includes('g') ? { needs: ['g'] } : {}), out: ['x'] }, b: { agent: 'b', needs: ['a'], out: ['stop'] }, z: { agent: 'z', needs: ['b'] } } });
+    const before = grown(['a', 'b']); const after = grown(['g', 'a', 'b']); const { next: step, done: report } = mod('run.js');
+    const mid = temp('graph-'); const [first] = step(before, mid);
+    assert.throws(() => step(after, mid), /loop lp has other nodes than when this run started/);
+    assert.throws(() => report(after, mid, { node: 'a', index: 0, round: 1, output: { x: 1 }, model: 'fake' }), /loop lp has other nodes/);
+    report(before, mid, { node: first.node, index: 0, round: 1, output: { x: 1 }, model: 'fake' });
+    step(before, mid); report(before, mid, { node: 'b', index: 0, round: 1, output: { stop: true }, model: 'fake' });
+    assert.ok(step(after, mid).some(t => t.node === 'z'), 'a run past that loop still resumes');
     // until may also require a field of its node to equal a field of another single node in the loop
     const both = (until, nodes = {}) => check({ name: 'c', limits: { max_agents: 9 }, loops: { lp: { nodes: ['a', 'b'], until, max_rounds: 2 } },
       nodes: { a: { agent: 'a', out: ['level'] }, b: { agent: 'b', needs: ['a'], out: ['stop', 'level'] }, z: { agent: 'z', needs: ['b'], out: ['level'] }, ...nodes } });

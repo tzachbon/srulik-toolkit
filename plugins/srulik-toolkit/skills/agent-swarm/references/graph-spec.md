@@ -102,6 +102,8 @@ A `round` event moves the round's instances, picks, blocks, skips and failures i
 
 `dispatch`, every task and every `done` carry `round`; a report for another round is a duplicate. From round 2 on, `done` refuses a loop node's report without `round`, because attempt numbers restart each round. `pick` events carry the round too; a `pick` whose loop moved to another round while it ran is refused, so pick again. A node outside the loop treats a loop node as unsettled until `loop-exit`, then sees the final round. The round decision happens in the same locked call that settles a round, so `status` never sees a settled round without it.
 
+A run keeps the loops it started with. `next` and `done` refuse a graph file in which an unfinished loop has other nodes, such as one from a newer plugin version. Finish the run with the graph file it started with, or start a new run.
+
 Inside a loop, `${prev.<node>.<field>}` is that loop node's value from the previous round: `null` in round 1, a list for a fan-out node. It adds no edge, so an early node can read a later node's output from the last round. It is valid only in `agent` or `parent` text and only in this three-part form; `check` rejects `${prev.x}` and `prev` in `in` or `for_each`.
 
 `max_agents` covers every round. `check` counts each loop agent node's static count × `max_rounds`. At runtime, fan-out admission counts agents already used in every round and reserves each loop node's static count for every round still to come.

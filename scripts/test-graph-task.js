@@ -140,6 +140,15 @@ module.exports = {
     assert.match(gates[0], /Levels so far: medium, large, null, null\.[^]*higher than the level already planned for, which is null, or medium when\s+that is null,[^]*run the research and the grill/);
     assert.match(gates[1], /Effort: large, budget 60/);
     assert.match(gates[2], /Effort is large/);
+    // the gate's own grill can raise the level again: the prompt asks for the level it ends at, and the draft and approval use it
+    const again = temp('graph-'); const late = {};
+    drive(spec, again, (() => { let n = 0; const a = answers(true, [], [{ clean: true, decided: [] }], () => [], { effort: 'small' });
+      return t => { late[`${t.node}.${t.round ?? 1}`] = t.prompt;
+        if (t.node === 'effort-gate' && t.round === 2) return { effort: 'large', notes: 'third wave needed' };
+        return t.node === 'plan-review' ? { clean: true, effort: ['medium', 'large'][n++], findings: [], followups: [], plan_file: '/p1', hosted: true, tasks: [{ id: 't1' }] } : a(t); }; })(), { request: 'r' });
+    assert.match(late['effort-gate.2'], /When this grill raises the level again[^]*do that level's research and grill too and return\s+that level/);
+    assert.match(late['draft.2'], /Effort: large, budget 60/);
+    assert.match(late['approve.1'], /Effort is large/);
     // a review that never agrees stops the run before approval, whether the level came from sizing or from a review
     for (const [effort, levels] of [['large', ['small']], ['small', ['large', 'small']]]) {
       const { dir, order, exit } = walkLevels(effort, levels);
