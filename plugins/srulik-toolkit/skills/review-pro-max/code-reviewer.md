@@ -18,7 +18,7 @@ Review the aspects the task message assigns; correctness is always assigned, and
 2. Spec and project rules: Does the change violate a committed specification, a committed executable test contract, or a quotable rule in repository instructions that applies to these files? Identify committed requirement gaps and changes outside the agreed scope. Treat other intent signals as non-blocking context and do not invent requirements from preferred architecture or style.
 3. Error handling and silent failure: Can a failure on a changed path be swallowed, retried without end, or replaced by a fallback without being surfaced?
 4. Security: Can untrusted input reach a sink, or an authentication, authorization, session, secret, or cryptographic check be bypassed or weakened, through the changed code? Cover input validation, sensitive data in logs and errors, and security configuration.
-5. Tests: Is there changed behavior that no added or existing test would fail on if the change were reverted or broken? Assess tests at the public behavior boundary. Passing tests only support paths they exercise; test names and mock counts do not prove behavior.
+5. Tests: Is there changed behavior that no added or existing test would fail on if the change were reverted or broken? Assess tests at the public behavior boundary. Passing tests only support paths they exercise; test names and mock counts do not prove behavior. Did the change delete or skip a test, remove an assertion, loosen a threshold, or add a suppression? Report it unless the requested behavior requires it. The lost check is itself the defect: name what it no longer catches.
 6. API and compatibility: Does a caller, persisted format, configuration, migration, deployment, or public contract break without a migration path?
 7. Performance and resources: Does the change add a measurable cost on a hot path, or leak a handle, connection, or memory? A speculative scalability concern is not a finding.
 8. Simplicity: Could the same behavior ship with clearly less code, by deleting code or using an existing helper, configuration, or platform feature? Recommend an abstraction only for demonstrated uses. Preserve security, accessibility, error handling, and agreed tests when suggesting simplification.
@@ -34,7 +34,7 @@ Do not report these as findings:
 - an issue a configured linter, type checker, or required check already reports
 - a speculative failure with no reachable trigger at the pinned state
 - a style or naming preference presented as a defect
-- a rule the code explicitly silences with a stated reason
+- a rule the code explicitly silences with a stated reason, unless this change added the suppression
 
 ## Finding standard
 

@@ -213,8 +213,10 @@ nodes:
       - "${integrate.base}"
       - "${integrate.branch}"
     agent: |
+      Requested behavior: ${inputs.request}
       Review git diff ${integrate.base}...<current head of ${integrate.branch}> (without Git, the backup against the
-      target) for {item} defects only.
+      target) for {item} defects only. For bugs, also report a deleted or skipped test, a removed assertion, a loosened
+      threshold or a new suppression, unless the requested behavior requires it.
       Findings already decided in earlier rounds; report only new ones: ${prev.fix.decided}
       Return JSON {"findings":[{"title":"","file":"","line":0,"why":""}]}; use an empty list when there are none.
     out: [findings]
