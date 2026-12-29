@@ -16,7 +16,7 @@ gaps_contracts = [
     ("agent-swarm/graphs/task.yaml", "\n  verify:\n", "\n  post:\n", [gaps_plan]),
     ("implement-plan/SKILL.md", "## 4. Execute", "## 5. Integrate", [
         "When correctness depends on a dependency API this repository does not use yet, read the installed version and the official documentation for it before writing the call",
-        "Return the documentation link, or mark the API unverified", "A rename or similar edit needs no lookup"]),
+        "Return the link to the page you opened, or mark the API unverified", "A rename or similar edit needs no lookup"]),
     ("create-plan/SKILL.md", "### 9. Right-size", "### 10. Run plan QA", [
         "For a user-facing feature, prefer items that each deliver a complete working path over one item per layer",
         "Among items whose dependencies are met, put first the one most likely to invalidate the plan",
