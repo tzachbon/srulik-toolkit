@@ -4,6 +4,7 @@
   {"query": "stop, that's too much. only do the header", "should_trigger": true},
   {"query": "Draft a reply to this customer email", "should_trigger": true},
   {"query": "Build a general filter that hides noisy notifications", "should_trigger": true},
+  {"query": "The other agent says it is blocked on the browser, is it really?", "should_trigger": true},
   {"query": "What does this regex match?", "should_trigger": false, "instead": "none"},
   {"query": "What is 15% of 2,340?", "should_trigger": false, "instead": "none"},
   {"query": "How does the cache key get built?", "should_trigger": false, "instead": "none"}

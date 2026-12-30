@@ -81,7 +81,7 @@ $execute-task-end-to-end Fix the crash when the config file is empty
 | [`ui-ux-review`](plugins/srulik-toolkit/skills/ui-ux-review/SKILL.md) | Review UI against real renders and the design system. |
 | [`make-it-verifiable`](plugins/srulik-toolkit/skills/make-it-verifiable/SKILL.md) | Pair every claim with a check proven to fail first. |
 | [`review-pro-max`](plugins/srulik-toolkit/skills/review-pro-max/SKILL.md) | Review a diff, branch, or PR. |
-| [`stay-in-scope`](plugins/srulik-toolkit/skills/stay-in-scope/SKILL.md) | Pin what was asked, pull drifting work back to it, and get a generic mechanism's design approved before it is built. |
+| [`stay-in-scope`](plugins/srulik-toolkit/skills/stay-in-scope/SKILL.md) | Pin what was asked, tell the goal from an example, pull drifting work back, check that a blocker is real, and get a generic mechanism's design approved before it is built. |
 | [`agent-swarm`](plugins/srulik-toolkit/skills/agent-swarm/SKILL.md) | Run a live graph with native T3 workflows, opt-in Claude Code batches, or the portable driver. |
 | [`tdd`](plugins/srulik-toolkit/skills/tdd/SKILL.md) | Build test-first, red-green-refactor. |
 | [`keep-it-simple`](plugins/srulik-toolkit/skills/keep-it-simple/SKILL.md) | Find the smallest correct plan or change, without shrinking the goal. |
