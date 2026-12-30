@@ -69,7 +69,17 @@ te_contracts = {
                              "run the research and grill the new level requires before revising the plan",
                              "plus the project's recorded design principles when they exist"],
     "stay-in-scope/SKILL.md": ["Use this at the start of a request to pin what was asked",
-                               "the steps that workflow authorizes are inside the envelope"],
+                               "the steps that workflow authorizes are inside the envelope",
+                               "Separate the goal, the example and the implementation",
+                               "build nothing specific to the example unless they ask for it",
+                               "ask as step 7 says before editing",
+                               "Restoring its intended behavior is not a new generic mechanism; changing what it is meant to match or omit is",
+                               "is a claim and not proof that work cannot proceed",
+                               "If you do not have it, rerun the failed step now when that is safe",
+                               "Never rerun a step that a person declined",
+                               "try it within the authority you already have",
+                               "A real denial still stops that route",
+                               "Do not work around it with another flag, account or tool"],
     "skill-creator/references/claude-code.md": ["`installed_triggers`", "`inconclusive`", "`enabledPlugins`"],
 }
 for te_relative, te_phrases in te_contracts.items():
