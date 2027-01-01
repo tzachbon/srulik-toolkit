@@ -60,7 +60,8 @@ def fixture(root, eval_id=1, config="with_skill", values=(True, False), repeat=1
     return target
 
 
-with tempfile.TemporaryDirectory(prefix="skill-creator-check-") as scratch:
+# The accent proves that helpers can print any path, whatever code page the system uses.
+with tempfile.TemporaryDirectory(prefix="skill-cr\u00e9ator-check-") as scratch:
     root = Path(scratch)
     fixture(root)
     fixture(root, config="without_skill", values=(False, False))

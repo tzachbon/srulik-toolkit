@@ -92,6 +92,8 @@ def generate_html(runs, skill_name, previous=None, benchmark=None, feedback=None
 
 
 def main():
+    for stream in (sys.stdout, sys.stderr):  # a Windows pipe otherwise uses a local code page
+        stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workspace", type=Path)
     parser.add_argument("--skill-name")

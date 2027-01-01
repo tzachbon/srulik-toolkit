@@ -210,6 +210,13 @@ with tempfile.TemporaryDirectory() as temp_dir:
         pass
     else:
         raise SystemExit("the personal path scan missed committed bytecode")
+    (scan_dir / ".git" / "HEAD").unlink()  # git now refuses to run here
+    try:
+        scan_published(scan_dir)
+    except SystemExit:
+        pass
+    else:
+        raise SystemExit("the personal path scan passed although git could not list committed bytecode")
 
 notice = (root / "NOTICE.md").read_text(encoding="utf-8")
 license_text = (plugin / "skills" / "stop-slop" / "LICENSE").read_text(encoding="utf-8")
