@@ -160,10 +160,10 @@ forbidden = [
     "AECCON-",
     "WPX-",
 ]
-def scan_published(folder):
+def scan_published(folder, tracked=()):
     for path in folder.rglob("*"):
-        # Git-ignored bytecode embeds its absolute source path and is never published (#81).
-        if not path.is_file() or (path.suffix == ".pyc" and path.parent.name == "__pycache__"):
+        # Untracked bytecode embeds its absolute source path and is never published (#81). Committed bytecode is.
+        if not path.is_file() or (path.suffix == ".pyc" and path.parent.name == "__pycache__" and path not in tracked):
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         if re.search(r"/Users/[A-Za-z0-9_.-]+|/home/[A-Za-z0-9_.-]+|[A-Za-z]:[\\/]Users[\\/]", text):
@@ -181,7 +181,9 @@ def scan_published(folder):
                 if not resource.is_relative_to(plugin.resolve()) or not resource.exists():
                     raise SystemExit(f"missing or external bundled resource {target!r}: {path.relative_to(folder)}")
 
-scan_published(skill_root)
+# Outside a git checkout this lists nothing, so only the bytecode exception is affected.
+tracked_bytecode = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", "*.pyc"], capture_output=True, encoding="utf-8").stdout
+scan_published(skill_root, {root / name for name in tracked_bytecode.split("\0") if name})
 # An earlier run's bytecode must not fail the next run, and a real personal path must still fail.
 with tempfile.TemporaryDirectory() as temp_dir:
     scan_dir = pathlib.Path(temp_dir)
@@ -195,6 +197,13 @@ with tempfile.TemporaryDirectory() as temp_dir:
         pass
     else:
         raise SystemExit("the personal path scan missed a real path")
+    (scan_dir / "__pycache__" / "note.md").unlink()
+    try:
+        scan_published(scan_dir, {scan_dir / "__pycache__" / "run.cpython-313.pyc"})
+    except SystemExit:
+        pass
+    else:
+        raise SystemExit("the personal path scan missed committed bytecode")
 
 notice = (root / "NOTICE.md").read_text(encoding="utf-8")
 license_text = (plugin / "skills" / "stop-slop" / "LICENSE").read_text(encoding="utf-8")
