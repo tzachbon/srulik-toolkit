@@ -34,6 +34,8 @@ def write_json(path, value):
 def run_helper(script, *args, success=True):
     result = subprocess.run([sys.executable, str(SKILL / script), *map(str, args)],
                             cwd=SKILL, capture_output=True, text=True, encoding="utf-8", timeout=20)
+    # On Windows a decoding error only ends the pipe's reader thread, which leaves the output empty.
+    assert result.stdout or result.stderr, f"{script} printed nothing readable"
     assert (result.returncode == 0) == success, result.stdout + result.stderr
     return result
 

@@ -210,7 +210,7 @@ with tempfile.TemporaryDirectory() as temp_dir:
         pass
     else:
         raise SystemExit("the personal path scan missed committed bytecode")
-    (scan_dir / ".git" / "HEAD").unlink()  # git now refuses to run here
+    (scan_dir / ".git" / "index").write_bytes(b"")  # git now refuses to list files here
     try:
         scan_published(scan_dir)
     except SystemExit:
