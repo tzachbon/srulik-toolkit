@@ -21,8 +21,8 @@ function reduce(s, e) {
     case 'round': nextRound(s, e); break;
     case 'admit': s.admitted[e.node] = e.items; break;
     case 'cap-skipped': s.capSkipped.push(`${e.node} (${e.count} skipped)`); break;
-    case 'dispatch': inst().attempts.push(e.attempt); if (e.taskType === 'parent') inst().parent = true; break;
-    case 'pick': (s.picks[e.node] ??= []).push(e); inst().model = e.model; break;
+    case 'dispatch': inst().attempts.push(e.attempt); inst().picked = null; if (e.taskType === 'parent') inst().parent = true; break;
+    case 'pick': (s.picks[e.node] ??= []).push(e); inst().model = e.model; inst().picked = e; break;
     case 'result': Object.assign(inst(), { result: e.output, model: e.model, file: e.file, summary: e.summary, attachments: e.attachments, settled: true, ...(e.dropped ? { dropped: true } : {}) });
       if (e.write) {
         inst().writeId = e.write.id;
@@ -285,8 +285,9 @@ function nextUnlocked(spec, dir, overrides = {}, { cwd = process.cwd(), resumeDi
         const attempt = (i.failures ?? 0) + 1; const id = key(name, i.index);
         if (i.settled || offered.has(id)) continue;
         const resumed = (i.attempts ?? []).includes(attempt);
-        // Only the exclusive native driver can recover a batch lost before its journal committed.
-        if (resumed && !resumeDispatched && taskType !== 'parent') continue;
+        // An open parent task always comes back. `next --resume` also returns open agent tasks (#82). Only the exclusive
+        // native driver (true) gets run tasks again: exec has no claim, so a second run could repeat a command's effect.
+        if (resumed && taskType !== 'parent' && resumeDispatched !== true && resumeDispatched !== taskType) continue;
         if (i.deps && !i.deps.every(d => list[d].result !== undefined && !list[d].dropped)) continue;
         if (!resumed) emit(dir, s, { type: 'dispatch', node: name, index: i.index, attempt, taskType, item: i.item, src: i.src });
         offered.add(id);
@@ -296,7 +297,9 @@ function nextUnlocked(spec, dir, overrides = {}, { cwd = process.cwd(), resumeDi
         if (i.deps) input.after = i.deps.map(d => ({ id: list[d].item[node.after], file: list[d].file, summary: list[d].summary }));
         const task = { node: name, index: i.index, attempt, round, taskType, item: i.item, prompt: substitute(node.agent ?? node.parent, s, i.item, spec), input,
           graph: join(resolve(dir), 'nodes', 'index.md'), ...(resumed ? { resumed: true } : {}) };
-        tasks.push(taskType === 'agent' ? { ...task, kind: node.kind ?? 'agentic', pick: node.pick ?? null, model: node.model ?? null } : task);
+        const picked = resumeDispatched === 'agent' && resumed ? i.picked : null; // this attempt's pick, never an earlier one's
+        tasks.push(taskType === 'agent' ? { ...task, kind: node.kind ?? 'agentic', pick: node.pick ?? null, model: node.model ?? null,
+          ...(picked ? { picked: { provider: picked.provider, model: picked.model, effort: picked.effort } } : {}) } : task);
       }
     }
     if (settle(spec, dir, s)) changed = true;

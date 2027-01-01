@@ -32,14 +32,14 @@ def learn_env(home, **extra):
 
 def learn_run(home, args, payload=None, run_cwd=None, **extra):
     result = subprocess.run([node, str(learn), *args], input=json.dumps(payload) if payload is not None else "", env=learn_env(home, **extra),
-                            cwd=run_cwd, capture_output=True, text=True, timeout=60)
+                            cwd=run_cwd, capture_output=True, text=True, encoding="utf-8", timeout=60)
     if result.returncode or result.stderr:
         raise SystemExit(f"learn.js {args} failed: {result.stderr}")
     return result.stdout
 
 
 def learn_git(cwd, *args):
-    return subprocess.run(["git", "-C", str(cwd), *args], env=learn_env(cwd), capture_output=True, text=True, check=True, timeout=30).stdout.strip()
+    return subprocess.run(["git", "-C", str(cwd), *args], env=learn_env(cwd), capture_output=True, text=True, encoding="utf-8", check=True, timeout=30).stdout.strip()
 
 
 def learn_project(home):

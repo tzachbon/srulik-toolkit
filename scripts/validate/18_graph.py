@@ -43,7 +43,7 @@ for graph_phrase in ["the Claude family except Haiku, and Gemini 4 Neon", "`outc
                      "engine 2", "| `round` |", "| `loop-exit` |"]:
     if graph_phrase not in graph_spec_ref:
         raise SystemExit(f"graph-spec reference must document: {graph_phrase}")
-for graph_phrase in ["delegate_task", "orchestrator_capabilities", "schedule_task", "sudo -n aa-models usage", "preview_open"]:
+for graph_phrase in ["delegate_task", "orchestrator_capabilities", "schedule_task", "scripts/models.js usage > <run-dir>/usage.json", "preview_open"]:
     if graph_phrase not in graph_t3_ref:
         raise SystemExit(f"agent-swarm T3 reference must map: {graph_phrase}")
 for graph_phrase in ["outlives the turn", "at most one view server", "--port 47812", "Never use `0.0.0.0` or a public address", "pass the printed page URL as `url` when it is not loopback", "listens on the machine's Tailscale address", "never change or restart the T3 server"]:

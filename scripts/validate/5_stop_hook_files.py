@@ -49,7 +49,7 @@ deferred_input = stop_input | {"last_assistant_message": deferred}
 if stop_check(deferred_input | {"stop_hook_active": True}):
     raise SystemExit("Deferred-work check must allow the second stop")
 env_off = os.environ.copy(); env_off["SRULIK_TOOLKIT_DEFERRED_STOP"] = "0"
-if subprocess.run([node, str(plugin / "hooks" / "blocked-stop.js")], input=json.dumps(deferred_input), env=env_off, capture_output=True, text=True, timeout=30, check=True).stdout.strip():
+if subprocess.run([node, str(plugin / "hooks" / "blocked-stop.js")], input=json.dumps(deferred_input), env=env_off, capture_output=True, text=True, encoding="utf-8", timeout=30, check=True).stdout.strip():
     raise SystemExit("Deferred-work opt-out must be silent")
 print("Blocked Stop hook passed")
 
@@ -81,7 +81,7 @@ def check(endpoint, data_root, timeout="2000", cursor=False):
         "SRULIK_TOOLKIT_VERSION_URL": base_url + endpoint,
         "SRULIK_TOOLKIT_VERSION_TIMEOUT_MS": timeout,
     }
-    result = subprocess.run([node, str(plugin / "hooks" / "check-version.js")], env=env, capture_output=True, text=True, timeout=30, check=True)
+    result = subprocess.run([node, str(plugin / "hooks" / "check-version.js")], env=env, capture_output=True, text=True, encoding="utf-8", timeout=30, check=True)
     stdout = result.stdout
     if cursor:
         try:
@@ -160,24 +160,41 @@ forbidden = [
     "AECCON-",
     "WPX-",
 ]
-for path in skill_root.rglob("*"):
-    if not path.is_file():
-        continue
-    text = path.read_text(encoding="utf-8", errors="ignore")
-    if re.search(r"/Users/[A-Za-z0-9_.-]+|/home/[A-Za-z0-9_.-]+|[A-Za-z]:[\\/]Users[\\/]", text):
-        raise SystemExit(f"personal filesystem path: {path.relative_to(root)}")
-    for token in forbidden:
-        if token.lower() in text.lower():
-            raise SystemExit(f"non-portable token {token!r}: {path.relative_to(root)}")
-    if path.suffix == ".md":
-        # Example code may show paths for a user's project, not bundled resources.
-        prose = re.sub(r"```.*?```|`[^`\n]+`", "", text, flags=re.DOTALL)
-        for target in re.findall(r"\]\(([^)\s]+)\)", prose):
-            if re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", target) or target.startswith("#"):
-                continue
-            resource = (path.parent / target.split("#", 1)[0]).resolve()
-            if not resource.is_relative_to(plugin.resolve()) or not resource.exists():
-                raise SystemExit(f"missing or external bundled resource {target!r}: {path.relative_to(root)}")
+def scan_published(folder):
+    for path in folder.rglob("*"):
+        # Git-ignored bytecode embeds its absolute source path and is never published (#81).
+        if not path.is_file() or (path.suffix == ".pyc" and path.parent.name == "__pycache__"):
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if re.search(r"/Users/[A-Za-z0-9_.-]+|/home/[A-Za-z0-9_.-]+|[A-Za-z]:[\\/]Users[\\/]", text):
+            raise SystemExit(f"personal filesystem path: {path.relative_to(folder)}")
+        for token in forbidden:
+            if token.lower() in text.lower():
+                raise SystemExit(f"non-portable token {token!r}: {path.relative_to(folder)}")
+        if path.suffix == ".md":
+            # Example code may show paths for a user's project, not bundled resources.
+            prose = re.sub(r"```.*?```|`[^`\n]+`", "", text, flags=re.DOTALL)
+            for target in re.findall(r"\]\(([^)\s]+)\)", prose):
+                if re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", target) or target.startswith("#"):
+                    continue
+                resource = (path.parent / target.split("#", 1)[0]).resolve()
+                if not resource.is_relative_to(plugin.resolve()) or not resource.exists():
+                    raise SystemExit(f"missing or external bundled resource {target!r}: {path.relative_to(folder)}")
+
+scan_published(skill_root)
+# An earlier run's bytecode must not fail the next run, and a real personal path must still fail.
+with tempfile.TemporaryDirectory() as temp_dir:
+    scan_dir = pathlib.Path(temp_dir)
+    (scan_dir / "__pycache__").mkdir()
+    (scan_dir / "__pycache__" / "run.cpython-313.pyc").write_bytes(b"\0/home/" + b"someone/run.py")
+    scan_published(scan_dir)
+    (scan_dir / "__pycache__" / "note.md").write_text("/home/" + "someone", encoding="utf-8")
+    try:
+        scan_published(scan_dir)
+    except SystemExit:
+        pass
+    else:
+        raise SystemExit("the personal path scan missed a real path")
 
 notice = (root / "NOTICE.md").read_text(encoding="utf-8")
 license_text = (plugin / "skills" / "stop-slop" / "LICENSE").read_text(encoding="utf-8")

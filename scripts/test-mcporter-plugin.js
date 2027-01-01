@@ -252,15 +252,25 @@ const dotfile = path.join(tmp, "dotfiles-settings.json");
 const settingsSaved = fs.readFileSync(settingsFile, "utf8");
 fs.writeFileSync(dotfile, JSON.stringify({ model: "keep" }));
 fs.rmSync(settingsFile);
-fs.symlinkSync(dotfile, settingsFile);
-const dotBefore = fs.readFileSync(dotfile, "utf8");
-const linked = JSON.parse(run("scripts/setup.js", ["apply", "--servers", "inv"]));
-assert.ok(fs.lstatSync(settingsFile).isSymbolicLink());
-assert.notEqual(fs.readFileSync(dotfile, "utf8"), dotBefore);
-execFileSync("sh", ["-c", linked.undo], { env, cwd: proj });
-assert.ok(fs.lstatSync(settingsFile).isSymbolicLink());
-assert.equal(fs.readFileSync(dotfile, "utf8"), dotBefore);
-fs.rmSync(settingsFile);
+let linkable = true;
+try {
+  fs.symlinkSync(dotfile, settingsFile);
+} catch (err) {
+  // A Windows account without symlink rights skips only this case. CI must run it.
+  if (err.code !== "EPERM" || process.env.CI) throw err;
+  linkable = false;
+  console.error("SKIP symlinked settings.json: this account cannot create symlinks");
+}
+if (linkable) {
+  const dotBefore = fs.readFileSync(dotfile, "utf8");
+  const linked = JSON.parse(run("scripts/setup.js", ["apply", "--servers", "inv"]));
+  assert.ok(fs.lstatSync(settingsFile).isSymbolicLink());
+  assert.notEqual(fs.readFileSync(dotfile, "utf8"), dotBefore);
+  execFileSync("sh", ["-c", linked.undo], { env, cwd: proj });
+  assert.ok(fs.lstatSync(settingsFile).isSymbolicLink());
+  assert.equal(fs.readFileSync(dotfile, "utf8"), dotBefore);
+}
+fs.rmSync(settingsFile, { force: true });
 fs.writeFileSync(settingsFile, settingsSaved);
 
 // An inline-table Codex server with `cwd` is refused too.

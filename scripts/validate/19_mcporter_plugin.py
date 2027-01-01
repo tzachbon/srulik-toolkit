@@ -20,6 +20,9 @@ for hooks, failure in [(mcp_hooks, "PostToolUseFailure"), (codex_hooks, "PostToo
     for event, script in [("SessionStart", "session-hint.js"), ("PreToolUse", "redirect-mcp.js"), (failure, "auth-notice.js")]:
         if script not in hooks[event][0]["hooks"][0]["command"] or not (mcp_plugin / "hooks" / script).is_file():
             raise SystemExit(f"mcporter-plugin {event} hook must run hooks/{script}")
+# At 3 s a busy machine cancelled these hooks, which normally take about 120 ms (#99).
+if any(h["hooks"][0].get("timeout", 0) < 10 for hooks in (mcp_hooks, codex_hooks) for h in (e[0] for e in hooks.values())):
+    raise SystemExit("mcporter-plugin hooks need a timeout of at least 10 seconds")
 # Under Code Mode an unanswered PreToolUse hook refuses the call; these hooks only advise.
 if any(h["hooks"][0].get("onFailure") != "continue" for h in (e[0] for e in mcp_hooks.values())):
     raise SystemExit("mcporter-plugin Claude hooks must set onFailure: continue")

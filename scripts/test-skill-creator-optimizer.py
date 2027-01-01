@@ -120,7 +120,7 @@ time.sleep(10)
                     failures.append(f"{mode}: {error}")
                 assert not list((root / ".claude").rglob("*-skill-*.md")), "temporary command leaked"
                 try:
-                    os.kill(int((root / "pid").read_text()), 0)
+                    os.kill(int((root / "pid").read_text(encoding="utf-8")), 0)
                 except ProcessLookupError:
                     pass
                 else:
@@ -184,11 +184,11 @@ def check_accounting(root):
         raise AssertionError("duplicate queries were merged into one verdict")
 
     (root / "skill").mkdir()
-    (root / "skill/SKILL.md").write_text("---\nname: fixture\ndescription: Synthetic fixture\n---\nDo it.\n")
+    (root / "skill/SKILL.md").write_text("---\nname: fixture\ndescription: Synthetic fixture\n---\nDo it.\n", encoding="utf-8")
     (root / "evals.json").write_text(json.dumps([{"query": "assistant-later", "should_trigger": True},
-                                                {"query": "timeout", "should_trigger": False}]))
+                                                {"query": "timeout", "should_trigger": False}]), encoding="utf-8")
     result = subprocess.run([sys.executable, "-m", "scripts.run_eval", "--eval-set", "evals.json", "--skill-path", "skill",
-                             "--runs-per-query", "1", "--timeout", "1"], cwd=root, capture_output=True, text=True, timeout=15,
+                             "--runs-per-query", "1", "--timeout", "1"], cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=15,
                             env={**os.environ, "PYTHONPATH": str(SKILL)})
     assert result.returncode == 1 and "1 inconclusive" in result.stderr, result.stderr
     assert json.loads(result.stdout)["summary"]["passed"] == 1, "completed results were discarded"
@@ -205,7 +205,7 @@ def check_inconclusive_loop():
 
     with tempfile.TemporaryDirectory(prefix="creator-inconclusive-") as scratch:
         root = Path(scratch)
-        (root / "SKILL.md").write_text("---\nname: fixture\ndescription: Synthetic fixture\n---\nDo it.\n")
+        (root / "SKILL.md").write_text("---\nname: fixture\ndescription: Synthetic fixture\n---\nDo it.\n", encoding="utf-8")
         with patch.object(run_loop, "find_project_root", return_value=root), \
                 patch.object(run_loop, "run_eval", return_value=results(row("slow", None))), \
                 patch.object(run_loop, "improve_description") as improve:
@@ -226,7 +226,7 @@ def check_inconclusive_loop():
                 patch.object(run_loop, "run_eval", side_effect=holdout_unknown):
             output = run_loop.run_loop(queries, root, None, 1, 1, 3, 1, 0.5, 0.5, "fake-model", False,
                                        live_report_path=root / "live.html")
-        assert "<strong>Best:</strong> N/A" in (root / "live.html").read_text(), "the live report named an unscored best"
+        assert "<strong>Best:</strong> N/A" in (root / "live.html").read_text(encoding="utf-8"), "the live report named an unscored best"
         assert output["exit_reason"].startswith("inconclusive"), output["exit_reason"]
         assert output["best_description"] is None and output["best_score"] is None, output["best_score"]
         page = generate_report.generate_html(output, skill_name="fixture")
@@ -254,7 +254,7 @@ def check_descriptions():
         root = Path(scratch)
         for form in ("Use it here.", '"Use it here."', ">\n  Use it\n  here.", ">-\n  Use it\n\n  here.", "|+\n  Use it\n  here.",
                      "\n  Use it\n  here.", "Use it\n  here."):
-            (root / "SKILL.md").write_text(f"---\nname: fixture\ndescription: {form}\nlicense: MIT\n---\nDo it.\n")
+            (root / "SKILL.md").write_text(f"---\nname: fixture\ndescription: {form}\nlicense: MIT\n---\nDo it.\n", encoding="utf-8")
             parsed = utils.parse_skill_md(root)[:2]
             assert parsed == ("fixture", "Use it here."), (form, parsed)
         for form, text in ((">\n  Use when the user says \"run\"", 'Use when the user says "run"'), ("Use for 'run'", "Use for 'run'"),
@@ -267,14 +267,25 @@ def check_descriptions():
                            ("\n# A note\n  'Use it'", "Use it"), ("\n# A note\n\n  Use it", "Use it"),
                            (">\n    Use it\n    # here\n  # A note", "Use it # here"), ("|\n  Use it\n# A note", "Use it"),
                            ("\n  # A note\n  >-\n  Use it\n  # here", "Use it # here")):
-            (root / "SKILL.md").write_text(f"---\nname: fixture\ndescription: {form}\n---\nDo it.\n")
+            (root / "SKILL.md").write_text(f"---\nname: fixture\ndescription: {form}\n---\nDo it.\n", encoding="utf-8")
             assert utils.parse_skill_md(root)[1] == text, (form, utils.parse_skill_md(root)[1])
+
+
+def check_report_streams():
+    """The report carries a check mark, so a pipe in a local Windows code page must still work."""
+    data = {"history": [{"iteration": 1, "description": "caf\u00e9 \u2713", "passed": 1, "total": 1, "results": [
+        {"query": "caf\u00e9 \u2713", "should_trigger": True, "pass": True, "triggers": 1, "runs": 1}]}]}
+    result = subprocess.run([sys.executable, "-m", "scripts.generate_report", "-"], cwd=SKILL, capture_output=True,
+                            input=json.dumps(data, ensure_ascii=False).encode("utf-8"), timeout=15,
+                            env={**os.environ, "PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1255", "PYTHONDONTWRITEBYTECODE": "1"})
+    assert result.returncode == 0, result.stderr.decode("utf-8", "replace")[-300:]
+    assert "caf\u00e9 \u2713" in result.stdout.decode("utf-8"), "the report lost its text"
 
 
 def check_holdout():
     with tempfile.TemporaryDirectory(prefix="creator-holdout-") as scratch:
         root = Path(scratch)
-        (root / "SKILL.md").write_text("---\nname: fixture\ndescription: Synthetic fixture\n---\nDo it.\n")
+        (root / "SKILL.md").write_text("---\nname: fixture\ndescription: Synthetic fixture\n---\nDo it.\n", encoding="utf-8")
         tiny = [{"query": "positive", "should_trigger": True},
                 {"query": "negative", "should_trigger": False}]
 
@@ -323,7 +334,7 @@ def check_holdout():
 
 if __name__ == "__main__":  # evaluation workers import this file under the spawn and forkserver start methods
     failures = []
-    for check in (check_triggers, check_inconclusive_loop, check_descriptions, check_holdout):
+    for check in (check_triggers, check_inconclusive_loop, check_descriptions, check_report_streams, check_holdout):
         try:
             check()
             print(f"PASS {check.__name__}")

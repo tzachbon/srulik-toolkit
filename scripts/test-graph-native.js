@@ -461,3 +461,31 @@ nodes:
   assert.equal(result.state, 'done');
   assert.equal(log(config.runDir).filter(e => e.type === 'write-applied').length, 3);
 };
+
+// #82: a dispatched agent task whose `next` output was lost comes back from `next --resume`, with its pick.
+exports.C74 = () => {
+  const { spec, runDir, cwd } = fixture('nodes:\n  a:\n    agent: work\n    out: [x]\n  b:\n    needs: [a]\n    run: [node, --version]\n');
+  const cli = (...args) => JSON.parse(require('node:child_process').execFileSync(process.execPath, [join(PLUGIN, 'scripts', 'graph.js'), ...args], { cwd, encoding: 'utf8' }));
+  const ids = tasks => tasks.map(t => t.node);
+  assert.deepEqual(ids(cli('next', spec, runDir)), ['a']);
+  assert.deepEqual(cli('next', spec, runDir), [], 'plain next offers an agent attempt once, so polling never dispatches it twice');
+  fs.appendFileSync(join(runDir, 'run.jsonl'), JSON.stringify({ t: 1, type: 'pick', node: 'a', index: 0, provider: 'p', model: 'm', effort: 'high' }) + '\n');
+  const [lost] = cli('next', spec, runDir, '--resume');
+  assert.equal(lost?.node, 'a', 'next --resume returns the open agent task');
+  assert.equal(lost.resumed, true);
+  assert.deepEqual(lost.picked, { provider: 'p', model: 'm', effort: 'high' });
+  assert.equal(log(runDir).filter(e => e.type === 'dispatch').length, 1, 'resuming does not dispatch again');
+  const graph = mod('spec').check(mod('yaml').parse(readFileSync(spec, 'utf8')));
+  mod('run').done(graph, runDir, { node: 'a', index: 0, attempt: 1, output: { x: 1 }, model: 'm' });
+  assert.deepEqual(ids(cli('next', spec, runDir, '--resume')), ['b'], 'a recorded task is not resumed');
+  assert.deepEqual(cli('next', spec, runDir, '--resume'), [], 'a run task is never re-offered, so exec cannot repeat its effect');
+  // a retry that was never picked must not carry the failed attempt's model
+  const retry = fixture('nodes:\n  a:\n    agent: work\n');
+  cli('next', retry.spec, retry.runDir);
+  fs.appendFileSync(join(retry.runDir, 'run.jsonl'), JSON.stringify({ t: 1, type: 'pick', node: 'a', index: 0, provider: 'p', model: 'failed', effort: 'high' }) + '\n');
+  mod('run').done(mod('spec').check(mod('yaml').parse(readFileSync(retry.spec, 'utf8'))), retry.runDir, { node: 'a', index: 0, attempt: 1, failed: 'crashed' });
+  assert.equal(cli('next', retry.spec, retry.runDir)[0].attempt, 2);
+  const [again] = cli('next', retry.spec, retry.runDir, '--resume');
+  assert.equal(again.attempt, 2);
+  assert.equal(again.picked, undefined, 'a retry without a pick carries none');
+};
