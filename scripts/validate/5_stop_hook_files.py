@@ -160,7 +160,13 @@ forbidden = [
     "AECCON-",
     "WPX-",
 ]
-def scan_published(folder, tracked=()):
+scan_env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+def scan_published(folder):
+    # GIT_DIR and friends, set inside a git hook, would point at another repository.
+    listed = subprocess.run(["git", "-C", str(folder), "ls-files", "-z", "--", "*.pyc"], capture_output=True, encoding="utf-8", env=scan_env)
+    if listed.returncode and any((parent / ".git").exists() for parent in [folder.resolve(), *folder.resolve().parents]):
+        raise SystemExit(f"git could not list committed bytecode: {listed.stderr.strip()}")
+    tracked = {folder / name for name in listed.stdout.split("\0") if name}
     for path in folder.rglob("*"):
         # Untracked bytecode embeds its absolute source path and is never published (#81). Committed bytecode is.
         if not path.is_file() or (path.suffix == ".pyc" and path.parent.name == "__pycache__" and path not in tracked):
@@ -181,9 +187,7 @@ def scan_published(folder, tracked=()):
                 if not resource.is_relative_to(plugin.resolve()) or not resource.exists():
                     raise SystemExit(f"missing or external bundled resource {target!r}: {path.relative_to(folder)}")
 
-# Outside a git checkout this lists nothing, so only the bytecode exception is affected.
-tracked_bytecode = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", "*.pyc"], capture_output=True, encoding="utf-8").stdout
-scan_published(skill_root, {root / name for name in tracked_bytecode.split("\0") if name})
+scan_published(skill_root)
 # An earlier run's bytecode must not fail the next run, and a real personal path must still fail.
 with tempfile.TemporaryDirectory() as temp_dir:
     scan_dir = pathlib.Path(temp_dir)
@@ -198,8 +202,10 @@ with tempfile.TemporaryDirectory() as temp_dir:
     else:
         raise SystemExit("the personal path scan missed a real path")
     (scan_dir / "__pycache__" / "note.md").unlink()
+    for scan_git in (["init", "-q"], ["add", "-f", "."]):
+        subprocess.run(["git", "-C", str(scan_dir), *scan_git], check=True, env=scan_env)
     try:
-        scan_published(scan_dir, {scan_dir / "__pycache__" / "run.cpython-313.pyc"})
+        scan_published(scan_dir)
     except SystemExit:
         pass
     else:
