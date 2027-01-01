@@ -165,6 +165,8 @@ def generate_markdown(benchmark):
 
 
 def main():
+    for stream in (sys.stdout, sys.stderr):  # a Windows pipe otherwise uses a local code page
+        stream.reconfigure(encoding="utf-8", errors=stream.errors)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("benchmark_dir", type=Path)
     parser.add_argument("--skill-name", default="")

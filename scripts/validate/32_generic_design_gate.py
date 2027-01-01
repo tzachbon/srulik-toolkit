@@ -32,6 +32,6 @@ for gate_root in ("PLUGIN_ROOT", "CURSOR_PLUGIN_ROOT"):
     with tempfile.TemporaryDirectory() as temporary:
         gate_env = {k: v for k, v in os.environ.items() if k not in {"CURSOR_PLUGIN_ROOT", "PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT"}}
         gate_env |= {gate_root: str(plugin), "PLUGIN_DATA": temporary, "SRULIK_TOOLKIT_VERSION_URL": "http://127.0.0.1:9/"}
-        gate_hint = subprocess.run([node, str(plugin / "hooks" / "check-version.js")], env=gate_env, capture_output=True, text=True, timeout=30, check=True).stdout
+        gate_hint = subprocess.run([node, str(plugin / "hooks" / "check-version.js")], env=gate_env, capture_output=True, text=True, encoding="utf-8", timeout=30, check=True).stdout
         if "explicitly approved its technical design" not in gate_hint:
             raise SystemExit(f"startup hint is missing the generic design gate ({gate_root})")

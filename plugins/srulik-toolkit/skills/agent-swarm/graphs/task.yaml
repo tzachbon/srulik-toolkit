@@ -171,8 +171,9 @@ nodes:
       Design approval on record: ${design.approval}
       Build a generic mechanism, as $srulik-toolkit:stay-in-scope defines it, only as that approval describes. When the
       task needs one it does not cover, build nothing for it and report this task failed, with the design the owner must approve.
-      Follow $srulik-toolkit:implement-plan step 4 with $srulik-toolkit:tdd. Work on your own branch, based on the
-      branches in input.after (the tasks you wait for) or on the plan's base when there are none. With no Git repository,
+      Follow $srulik-toolkit:implement-plan step 4 with $srulik-toolkit:tdd. Work in your own worktree on your own branch,
+      never switching the shared checkout's branch, based on the branches in input.after (the tasks you wait for)
+      or on the plan's base when there are none. With no Git repository,
       back up each file first, change the target in place, and return the backup directory as branch.
       When step 4's dependency API lookup applies, checks also holds the documentation link it opened and any
       "unverified" mark.

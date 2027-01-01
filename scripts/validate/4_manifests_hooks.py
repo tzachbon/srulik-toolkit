@@ -133,7 +133,7 @@ def stop_check(payload, disabled=False):
     result = subprocess.run(
         [node, str(plugin / "hooks" / "blocked-stop.js")],
         input=payload if isinstance(payload, str) else json.dumps(payload),
-        env=env, capture_output=True, text=True, timeout=30, check=True,
+        env=env, capture_output=True, text=True, encoding="utf-8", timeout=30, check=True,
     )
     if result.stderr:
         raise SystemExit(f"Stop hook wrote stderr: {result.stderr}")

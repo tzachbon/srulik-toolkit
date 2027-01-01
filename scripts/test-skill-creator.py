@@ -20,7 +20,7 @@ unsupported = subprocess.run([sys.executable, "-B", "-c",
     "import sys,runpy,pathlib; sys.version_info=(3,9,0); "
     "pathlib.Path.glob=lambda *_: iter(()); "
     f"runpy.run_path({str(runner)!r},run_name='__main__')"],
-    capture_output=True, text=True, timeout=10)
+    capture_output=True, text=True, encoding="utf-8", timeout=10)
 assert unsupported.returncode != 0 and "Python 3.10" in unsupported.stderr
 subprocess.run(["node", str(Path(__file__).with_name("test-skill-creator-feedback.js"))],
                check=True, timeout=10)
@@ -33,7 +33,9 @@ def write_json(path, value):
 
 def run_helper(script, *args, success=True):
     result = subprocess.run([sys.executable, str(SKILL / script), *map(str, args)],
-                            cwd=SKILL, capture_output=True, text=True, timeout=20)
+                            cwd=SKILL, capture_output=True, text=True, encoding="utf-8", timeout=20)
+    # On Windows a decoding error only ends the pipe's reader thread, which leaves the output empty.
+    assert result.stdout or result.stderr, f"{script} printed nothing readable"
     assert (result.returncode == 0) == success, result.stdout + result.stderr
     return result
 
@@ -60,12 +62,13 @@ def fixture(root, eval_id=1, config="with_skill", values=(True, False), repeat=1
     return target
 
 
-with tempfile.TemporaryDirectory(prefix="skill-creator-check-") as scratch:
+# The accent proves that helpers can print any path, whatever code page the system uses.
+with tempfile.TemporaryDirectory(prefix="skill-cr\u00e9ator-check-") as scratch:
     root = Path(scratch)
     fixture(root)
     fixture(root, config="without_skill", values=(False, False))
     run_helper("scripts/aggregate_benchmark.py", root, "--skill-name", "fixture")
-    benchmark = json.loads((root / "benchmark.json").read_text())
+    benchmark = json.loads((root / "benchmark.json").read_text(encoding="utf-8"))
     assert benchmark["run_summary"]["with_skill"]["tokens"] is None, "missing tokens became character counts"
 
     rounded = root / "rounded"
@@ -73,11 +76,11 @@ with tempfile.TemporaryDirectory(prefix="skill-creator-check-") as scratch:
                                   (2, (True,) + (False,) * 7, 0.13)]:
         for config in ("with_skill", "without_skill"):
             grade_file = fixture(rounded, eval_id, config, values) / "grading.json"
-            grade = json.loads(grade_file.read_text())
+            grade = json.loads(grade_file.read_text(encoding="utf-8"))
             grade["summary"]["pass_rate"] = rate
             write_json(grade_file, grade)
     run_helper("scripts/aggregate_benchmark.py", rounded)
-    rounded_results = json.loads((rounded / "benchmark.json").read_text())["runs"]
+    rounded_results = json.loads((rounded / "benchmark.json").read_text(encoding="utf-8"))["runs"]
     assert all(row["result"]["pass_rate"] == {1: 2/3, 2: 1/8}[row["eval_id"]]
                for row in rounded_results), "rounded grade rates changed measured benchmark rates"
     grade["summary"]["pass_rate"] = 0.5
@@ -87,7 +90,7 @@ with tempfile.TemporaryDirectory(prefix="skill-creator-check-") as scratch:
     out_of_range = root / "out-of-range"
     for config in ("with_skill", "without_skill"):
         grade_file = fixture(out_of_range, config=config, values=(True,)) / "grading.json"
-    grade = json.loads(grade_file.read_text())
+    grade = json.loads(grade_file.read_text(encoding="utf-8"))
     grade["summary"]["pass_rate"] = 1.004
     write_json(grade_file, grade)
     run_helper("scripts/aggregate_benchmark.py", out_of_range, success=False)
@@ -98,7 +101,7 @@ with tempfile.TemporaryDirectory(prefix="skill-creator-check-") as scratch:
             for repeat in range(1, count+1):
                 fixture(asymmetric, eval_id, config, (eval_id == 1,), repeat)
     run_helper("scripts/aggregate_benchmark.py", asymmetric, "--skill-name", "fixture")
-    summary = json.loads((asymmetric / "benchmark.json").read_text())["run_summary"]
+    summary = json.loads((asymmetric / "benchmark.json").read_text(encoding="utf-8"))["run_summary"]
     assert summary["with_skill"]["pass_rate"]["mean"] == 0.5, "repetition imbalance changed fixture weights"
     assert summary["without_skill"]["pass_rate"]["mean"] == 0.5
     assert float(summary["delta"]["pass_rate"]) == 0
@@ -107,7 +110,7 @@ with tempfile.TemporaryDirectory(prefix="skill-creator-check-") as scratch:
     fixture(improvement, values=(True,))
     fixture(improvement, config="old_skill", values=(False,))
     run_helper("scripts/aggregate_benchmark.py", improvement, "--skill-name", "fixture")
-    improved = json.loads((improvement / "benchmark.json").read_text())
+    improved = json.loads((improvement / "benchmark.json").read_text(encoding="utf-8"))
     assert list(improved["run_summary"])[:2] == ["with_skill", "old_skill"], "baseline sorted before primary"
     assert improved["metadata"]["runs_per_configuration"] == 1
     assert improved["metadata"]["model"] == "fake-model"
@@ -120,22 +123,22 @@ with tempfile.TemporaryDirectory(prefix="skill-creator-check-") as scratch:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("Synthetic task deliverable", encoding="utf-8")
     run_helper("eval-viewer/generate_review.py", improvement, "--static", viewer)
-    embedded = json.loads(viewer.read_text().split("const EMBEDDED_DATA = ", 1)[1].split(";\n", 1)[0])
+    embedded = json.loads(viewer.read_text(encoding="utf-8").split("const EMBEDDED_DATA = ", 1)[1].split(";\n", 1)[0])
     outputs = next(run["outputs"] for run in embedded["runs"] if "/with_skill/" in run["id"])
     assert deliverables <= {file["name"] for file in outputs}, "task deliverables were hidden from review"
-    assert '"prompt": "Synthetic fixture"' in viewer.read_text(), "canonical metadata was not shown"
-    assert 'fetch(' not in viewer.read_text(), "static review attempts network feedback"
-    assert 'cdn.sheetjs.com' not in viewer.read_text(), "static review loads remote code"
+    assert '"prompt": "Synthetic fixture"' in viewer.read_text(encoding="utf-8"), "canonical metadata was not shown"
+    assert 'fetch(' not in viewer.read_text(encoding="utf-8"), "static review attempts network feedback"
+    assert 'cdn.sheetjs.com' not in viewer.read_text(encoding="utf-8"), "static review loads remote code"
 
     run_helper("eval-viewer/generate_review.py", improvement, success=False)
     payload = '</script><script id="fixture-injection">throw Error("injected")</script>&'
     metadata_file = improvement / "eval-1-fixture/eval_metadata.json"
-    metadata = json.loads(metadata_file.read_text())
+    metadata = json.loads(metadata_file.read_text(encoding="utf-8"))
     metadata["prompt"] = payload
     write_json(metadata_file, metadata)
-    (improvement / "eval-1-fixture/with_skill/run-1/outputs/unsafe.svg").write_text(payload)
+    (improvement / "eval-1-fixture/with_skill/run-1/outputs/unsafe.svg").write_text(payload, encoding="utf-8")
     run_helper("eval-viewer/generate_review.py", improvement, "--static", viewer)
-    document = viewer.read_text()
+    document = viewer.read_text(encoding="utf-8")
     assert payload not in document and "\\u003c/script>" in document
 
     class Scripts(HTMLParser):
@@ -157,7 +160,7 @@ with tempfile.TemporaryDirectory(prefix="skill-creator-check-") as scratch:
     parsed = Scripts()
     parsed.feed(document)
     assert len(parsed.blocks) == 1, "generated content created an executable script"
-    syntax = subprocess.run(["node", "--check"], input=parsed.blocks[0], capture_output=True, text=True)
+    syntax = subprocess.run(["node", "--check"], input=parsed.blocks[0], capture_output=True, text=True, encoding="utf-8")
     assert syntax.returncode == 0, syntax.stderr
 
     # Exercise the actual benchmark renderer, including text used in attributes.
@@ -179,7 +182,7 @@ const document = {
 const EMBEDDED_DATA = ''' + json.dumps({"benchmark": hostile}) + ";\n" + utility + renderer + '''
 renderBenchmark();
 process.stdout.write(nodes["benchmark-content"].innerHTML);
-''', capture_output=True, text=True, timeout=10)
+''', capture_output=True, text=True, encoding="utf-8", timeout=10)
     assert rendered.returncode == 0, rendered.stderr
 
     class InertBenchmark(HTMLParser):
@@ -203,7 +206,7 @@ process.stdout.write(nodes["benchmark-content"].innerHTML);
     feedback = root / "downloaded-feedback.json"
     write_json(feedback, {"status": "complete", "reviews": reviews})
     run_helper("eval-viewer/generate_review.py", improvement, "--feedback", feedback)
-    assert json.loads((improvement / "feedback.json").read_text())["reviews"] == reviews
+    assert json.loads((improvement / "feedback.json").read_text(encoding="utf-8"))["reviews"] == reviews
     write_json(feedback, {"status": "complete", "reviews": reviews + [reviews[0]]})
     run_helper("eval-viewer/generate_review.py", improvement, "--feedback", feedback, success=False)
     write_json(feedback, {"status": "in_progress", "reviews": reviews})
@@ -215,7 +218,7 @@ process.stdout.write(nodes["benchmark-content"].innerHTML);
     fixture(measured, eval_id=2)
     fixture(measured, eval_id=2, config="without_skill", timing={"total_tokens": 12, "total_duration_seconds": 2})
     run_helper("scripts/aggregate_benchmark.py", measured)
-    measurements = json.loads((measured / "benchmark.json").read_text())["run_summary"]
+    measurements = json.loads((measured / "benchmark.json").read_text(encoding="utf-8"))["run_summary"]
     assert measurements["with_skill"]["tokens"]["mean"] == 0
     assert measurements["with_skill"]["tokens"]["samples"] == 1
     assert measurements["delta"]["tokens"] is None
@@ -225,20 +228,20 @@ process.stdout.write(nodes["benchmark-content"].innerHTML);
     current = fixture(invalid)
     fixture(invalid, config="without_skill")
     grade_file = current / "grading.json"
-    original = json.loads(grade_file.read_text())
+    original = json.loads(grade_file.read_text(encoding="utf-8"))
     for changed in [{**original, "expectations": []},
                     {**original, "summary": {**original["summary"], "total": 99}},
                     {**original, "timing": {"total_duration_seconds": float("nan")}}]:
         write_json(grade_file, changed)
         run_helper("scripts/aggregate_benchmark.py", invalid, success=False)
-    grade_file.write_text("{bad JSON")
+    grade_file.write_text("{bad JSON", encoding="utf-8")
     run_helper("scripts/aggregate_benchmark.py", invalid, success=False)
     grade_file.unlink()
     run_helper("scripts/aggregate_benchmark.py", invalid, success=False)
     write_json(grade_file, original)
 
     outside = root / "private.txt"
-    outside.write_text("outside the selected workspace")
+    outside.write_text("outside the selected workspace", encoding="utf-8")
     linked = current / "outputs/linked.txt"
     try:
         linked.symlink_to(outside)
@@ -286,12 +289,12 @@ if mode == "exited-parent":
     sys.exit(0)
 name = next(Path(".claude/commands").glob("*.md")).stem
 print(json.dumps({"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":name}}]}}), flush=True)
-''')
+''', encoding="utf-8")
         fake.chmod(0o700)
         target = project / "target"
         target.mkdir()
         skill_file = target / "SKILL.md"
-        skill_file.write_text("---\nname: fixture\ndescription: Synthetic fixture\n---\nDo the fixture.")
+        skill_file.write_text("---\nname: fixture\ndescription: Synthetic fixture\n---\nDo the fixture.", encoding="utf-8")
         eval_set = project / "evals.json"
         write_json(eval_set, [{"query": "Synthetic task", "should_trigger": True}])
         environment = {**os.environ, "PATH": str(binary)+os.pathsep+os.environ["PATH"], "PYTHONPATH": str(SKILL)}
@@ -300,7 +303,7 @@ print(json.dumps({"type":"assistant","message":{"content":[{"type":"tool_use","n
             result = subprocess.run([sys.executable, "-m", "scripts.run_eval", "--eval-set", str(eval_set),
                                      "--skill-path", str(target), "--num-workers", "1", "--runs-per-query", "1", "--timeout", "1"],
                                     cwd=project, env={**environment, "FIXTURE_CLAUDE_MODE": mode},
-                                    capture_output=True, text=True, timeout=15)
+                                    capture_output=True, text=True, encoding="utf-8", timeout=15)
             assert (result.returncode == 0) == success, result.stdout + result.stderr
             assert not list((project / ".claude").rglob("*-skill-*.md")), "temporary command leaked"
             return result
@@ -309,7 +312,7 @@ print(json.dumps({"type":"assistant","message":{"content":[{"type":"tool_use","n
         write_json(eval_set, [{"query": "Synthetic non-trigger", "should_trigger": False}])
         optimizer("failure", False)
         optimizer("timeout", False)
-        pid = int((project / "fake-pid").read_text())
+        pid = int((project / "fake-pid").read_text(encoding="utf-8"))
         try:
             os.kill(pid, 0)
         except ProcessLookupError:
@@ -333,13 +336,13 @@ def exited_parent(*args, **kwargs):
 run_eval.subprocess.Popen = exited_parent
 run_eval.run_single_query('Synthetic task', 'fixture', 'Synthetic fixture', 1, str(Path.cwd()))
 '''], cwd=project, env={**environment, "FIXTURE_CLAUDE_MODE": "exited-parent"},
-                capture_output=True, text=True, timeout=3)
+                capture_output=True, text=True, encoding="utf-8", timeout=3)
             assert bounded.returncode != 0 and "timed out" in bounded.stderr
             assert time.monotonic() - started < 2.5, "descendant pipe bypassed trigger timeout"
         finally:
             if (project / "fake-pid").exists():
                 try:
-                    os.killpg(int((project / "fake-pid").read_text()), signal.SIGKILL)
+                    os.killpg(int((project / "fake-pid").read_text(encoding="utf-8")), signal.SIGKILL)
                 except ProcessLookupError:
                     pass
                 (project / "fake-pid").unlink()
@@ -347,9 +350,9 @@ run_eval.run_single_query('Synthetic task', 'fixture', 'Synthetic fixture', 1, s
             [sys.executable, "-B", "-c", "from scripts.improve_description import _call_claude; "
              "_call_claude('Synthetic proposal', 'fake-model', timeout=1)"],
             cwd=project, env={**environment, "FIXTURE_CLAUDE_MODE": "proposal-timeout"},
-            capture_output=True, text=True, timeout=15)
+            capture_output=True, text=True, encoding="utf-8", timeout=15)
         assert proposal.returncode != 0 and "TimeoutExpired" in proposal.stderr
-        child_pid = int((project / "fake-child-pid").read_text())
+        child_pid = int((project / "fake-child-pid").read_text(encoding="utf-8"))
         try:
             deadline = time.monotonic() + 2
             while True:
@@ -358,7 +361,7 @@ run_eval.run_single_query('Synthetic task', 'fixture', 'Synthetic fixture', 1, s
                 except ProcessLookupError:
                     break
                 state = Path(f"/proc/{child_pid}/stat")
-                if state.exists() and state.read_text().split()[2] == "Z":
+                if state.exists() and state.read_text(encoding="utf-8").split()[2] == "Z":
                     break  # A terminated orphan can await the OS reaper.
                 assert time.monotonic() < deadline, "proposal timeout left an owned descendant running"
                 time.sleep(0.02)
@@ -368,7 +371,7 @@ run_eval.run_single_query('Synthetic task', 'fixture', 'Synthetic fixture', 1, s
             except ProcessLookupError:
                 pass
         (project / "fake-pid").unlink()
-        skill_file.write_text("---\nname: ../escaped\ndescription: Synthetic fixture\n---\nDo it.")
+        skill_file.write_text("---\nname: ../escaped\ndescription: Synthetic fixture\n---\nDo it.", encoding="utf-8")
         optimizer("success", False)
         assert not (project / "fake-pid").exists(), "invalid target name reached the process boundary"
 
