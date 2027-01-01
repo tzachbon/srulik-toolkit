@@ -280,6 +280,13 @@ def check_report_streams():
                             env={**os.environ, "PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1255", "PYTHONDONTWRITEBYTECODE": "1"})
     assert result.returncode == 0, result.stderr.decode("utf-8", "replace")[-300:]
     assert "caf\u00e9 \u2713" in result.stdout.decode("utf-8"), "the report lost its text"
+    with tempfile.TemporaryDirectory(prefix="creator-report-") as scratch:
+        report = Path(scratch) / "report.html"
+        report.write_text("earlier report", encoding="utf-8")
+        result = subprocess.run([sys.executable, "-m", "scripts.generate_report", "-", "-o", str(report)], cwd=SKILL, capture_output=True,
+                                input=b'{"best_description":"\xff","history":[]}', timeout=15,
+                                env={**os.environ, "PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1255:surrogateescape", "PYTHONDONTWRITEBYTECODE": "1"})
+        assert result.returncode and report.read_text(encoding="utf-8") == "earlier report", "input that is not UTF-8 must not empty an earlier report"
 
 
 def check_holdout():

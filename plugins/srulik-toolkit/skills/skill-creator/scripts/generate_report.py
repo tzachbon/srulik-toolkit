@@ -305,7 +305,7 @@ def main():
     args = parser.parse_args()
 
     for stream in (sys.stdin, sys.stdout):  # a Windows pipe otherwise uses a local code page
-        stream.reconfigure(encoding="utf-8", errors=stream.errors)
+        stream.reconfigure(encoding="utf-8")
 
     if args.input == "-":
         data = json.load(sys.stdin)
