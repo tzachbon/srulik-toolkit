@@ -125,6 +125,30 @@ with tempfile.TemporaryDirectory() as temporary:
 with tempfile.TemporaryDirectory() as temporary:
     if "is available" in check("/slow", pathlib.Path(temporary), "50"):
         raise SystemExit("timed-out upstream request must be silent")
+
+def upgrade_notice(installed, upstream):
+    """What the startup hook adds to its hint for an installed version and a fresh cached upstream version."""
+    with tempfile.TemporaryDirectory() as temporary:
+        for name, value in (("VERSION", installed), ("upstream-version", upstream)):
+            (pathlib.Path(temporary) / name).write_text(value + "\n", encoding="utf-8")
+        env = {k: v for k, v in os.environ.items() if k not in {"CURSOR_PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT"}} | {
+            "PLUGIN_ROOT": temporary, "PLUGIN_DATA": temporary, "SRULIK_TOOLKIT_VERSION_URL": base_url + "/bad"}
+        result = subprocess.run([node, str(plugin / "hooks" / "check-version.js")], env=env, capture_output=True, text=True, encoding="utf-8", timeout=30, check=True)
+        return "\n".join(result.stdout.splitlines()[1:])
+
+# The day-old cache can still hold the release before the installed one, so only a newer version is an upgrade.
+# Oldest to newest, with the prerelease order from the example in semver.org rule 11.
+release_order = ["0.9.0", "1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta", "1.0.0-beta", "1.0.0-beta.2", "1.0.0-beta.11",
+                 "1.0.0-rc.1", "1.0.0", "1.9.9", "1.10.0", "1.53.0", "1.53.1", "2.0.0"]
+for older, newer in zip(release_order, release_order[1:]):
+    stale_notice = upgrade_notice(newer, older)
+    if stale_notice:
+        raise SystemExit(f"an older upstream version must not be offered as an upgrade: {stale_notice}")
+    if not upgrade_notice(older, newer).startswith(f"Srulik Toolkit {older} is installed; {newer} is available."):
+        raise SystemExit(f"{newer} must be offered as an upgrade from {older}")
+for installed, upstream in (("1.53.1", "1.53.1"), ("1.0.0-rc.1", "1.0.0-rc.1"), ("1.53.1", "1.53.1+build.7"), ("1.53.1+build.7", "1.53.1")):
+    if upgrade_notice(installed, upstream):
+        raise SystemExit(f"{upstream} has the same precedence as {installed} and must not be offered as an upgrade")
 server.shutdown()
 print("Startup version checker passed")
 

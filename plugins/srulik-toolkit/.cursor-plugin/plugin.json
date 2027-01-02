@@ -2,7 +2,7 @@
   "name": "srulik-toolkit",
   "displayName": "Srulik Toolkit",
   "description": "Thirty portable skills for request triage, research, project goals and design principles, planning, plan execution, skill authoring, explanation, code and UI/UX review, verification contracts, scoped implementation, writing, session recaps, handoffs, picking up stale or handed-off work, retrospectives, and pull request maintenance.",
-  "version": "1.53.1",
+  "version": "1.53.2",
   "author": {
     "name": "Zach Bonfil"
   },
