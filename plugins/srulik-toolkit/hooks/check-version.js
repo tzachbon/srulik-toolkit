@@ -18,6 +18,19 @@ function valid(value) {
   return versionPattern.test(value);
 }
 
+// SemVer precedence. Build metadata does not count, and a prerelease comes before its release.
+function newer(left, right) {
+  const [a, b] = [left, right].map((version) => {
+    const [, core, prerelease] = /^([\d.]+)(?:-([^+]+))?/.exec(version);
+    return [...core.split("."), ...(prerelease ? prerelease.split(".") : [])];
+  });
+  const at = [...a, ...b].findIndex((_, index) => a[index] !== b[index]);
+  const [x, y] = [a[at], b[at]];
+  if (x === undefined || y === undefined) return at === 3 ? y !== undefined : x !== undefined;
+  const [xNumber, yNumber] = [x, y].map((part) => /^\d+$/.test(part));
+  return xNumber && yNumber ? Number(x) > Number(y) : xNumber === yNumber ? x > y : yNumber;
+}
+
 async function upstreamVersion() {
   try {
     const cached = fs.readFileSync(cache, "utf8").trim();
@@ -57,7 +70,7 @@ async function upstreamVersion() {
   try {
     const installed = fs.readFileSync(path.join(pluginRoot, "VERSION"), "utf8").trim();
     const upstream = valid(installed) && await upstreamVersion();
-    if (upstream && upstream !== installed) {
+    if (upstream && newer(upstream, installed)) {
       emit(`Srulik Toolkit ${installed} is installed; ${upstream} is available. Upgrade the plugin, then restart your coding agent.`);
     }
   } catch {}
